@@ -89,6 +89,36 @@ Script 09 broke rules 1, 2 and 4 and is superseded by script 11.
 
 **Status:** not yet approved (written 2026-10-26, before the gate).
 
+### 1.3 Mouse grid, AL_0048 2026-07-10 block 6 (`scripts/mouse_01_load_grid.py`)
+
+- **Source** (read only): server `AL_0048/2026-07-10/3`, `corr/` V as recomputed on 2026-11-03 (500 components) with the
+  timestamps beside it (blue frame times, mid-exposure), the first 500 components of `blue/svdSpatialComponents.npy` and
+  `blue/meanImage.npy`. Frames from 5 s before the first pulse to 5 s after the last. The GDM_capsule export of this day
+  holds the correction the lab retired; only its pulse times, site positions and behaviour traces are used.
+- **Channels:** i = 1..52 are the sites. Ū_iq is the mean of spatial component q over the 20×20 px patch at site i (rows and
+  columns from −10 to +9 px of its rounded pixel, as in brain_paper's grid work); M_i is the mean image over that patch; t is
+  the frame: `y_i(t) = 100 Σ_{q=1..500} Ū_iq V_q(t) / M_i`, % dF/F.
+- **Rate:** `ȳ_i(s) = decimate(y_i, 2, zero_phase)` (default IIR filter), from 35.0 Hz to 17.5 Hz; s is the new sample index.
+  This drops the band that the hemodynamic correction's 9 to 14 Hz band-stop empties. The filter is zero-phase, so some of the
+  response is smeared to before the pulse, and samples are 57 ms apart.
+- **Segments:** consecutive 30 s blocks n of the decimated record (the last may be shorter): `x_i(s) = ȳ_i(s) − mean over
+  segment n`. Nothing is fitted across a boundary. No other high-pass (`corr` already has one at 0.01 Hz) and no scaling.
+- **Laser input:** s_m is the first sample stamped at or after the onset of pulse m. `u_{i,a}(s) = 1` if a pulse of power
+  a ∈ {1, 2} mW at site i has s_m = s + 1, else 0. Through `x(s+1) = Σ_k A_k x(s−k+1) + B u(s) + e(s)` the light then first
+  acts on sample s_m. The structure of B is not fixed here.
+- **Kept:** all 52 sites and all 5,200 pulses (none is flagged on this day). Pupil and face motion are stored with their own
+  times and not used here.
+
+**Differs (found by the checks, `cache/mouse_01_run.log`; Aditya's decision is open, §14).**
+- Decimation leaves an empty band of its own: the median-channel PSD is 2.2e-7 %²/Hz at 8 to 9 Hz against 3.8e-2 at 6 to 7 Hz,
+  so the reason given for it (dropping the empty band) is not met.
+- With the new correction the left response at the stimulated site starts before the onset frame. At 35 Hz, 2 mW, n = 1,300,
+  lags −3 to 0 frames: −0.157, −0.104, +0.260, +1.289 % (baseline: the three frames before onset). The old correction gives
+  −0.031, +0.052, −0.021, +0.653. The band-stop of the new correction runs forwards and backwards.
+
+**Status:** approved by Aditya 2026-12-02, "Approve" (gate block "preprocess 07-10 block 6 into 52 channels at 17.5 Hz, in 30 s
+segments, with the laser as an input").
+
 ## 2. The scheduling variable p
 
 Labels are per target sample; −1 means the sample is not used. Times t are in ms re target onset.
@@ -713,6 +743,7 @@ transcripts stamp UTC. No research-log entry has the `Math approved by Aditya` l
 | 1.1, 2.4 | default fit: Δ = 1 overlapping bins with the step mask, scripts 13, 14 and 18 (`--overlap 0 --no-mask` for the old fit) | approved | 2026-12-01 | "ok lets finalize the method, dont do the ppt anymore" | "make 1-bin overlapping bins plus the step mask the default fit in scripts 13, 18 and 14" | L-2026-12-01-a |
 | 8.7 | null test: fixed GDAR plus each trial's real evoked wave | approved | 2026-11-23 | "Approve" | same block | L-2026-11-23-c |
 | 1.2 | OS-Pulse rules | not yet approved | | | | L-2026-10-26-b |
+| 1.3 | mouse grid AL_0048 07-10 block 6: source, channels, rate, segments, laser input | approved | 2026-12-02 | "Approve" | "preprocess 07-10 block 6 into 52 channels at 17.5 Hz, in 30 s segments, with the laser as an input" | L-2026-12-02-a |
 | 2 | phases, go-locked bins, warped bins | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-a |
 | 2.4 | overlapping bins: weights split over a window of Δ bins, across events; scoring by the own bin | approved | 2026-11-23 | "Approve" | "fit each bin's operator on its own samples plus part of its left and right neighbours' (crossing target, go and touch), with borrowed samples' weight split; predict each sample with its own bin's operator" | L-2026-11-23-b |
 | 3 | evoked kernels | not yet approved | | | | L-2026-11-02-a |
@@ -765,3 +796,6 @@ Each needs Aditya's decision through the gate. The current method is listed firs
 9. **Review M1, M3 to M5** (ridge chosen with a test fold; `fit_windowed` averages coefficients where its docstring says it
    concatenates; the soft sum-to-one in `_barycentric`; the hold operator inside h-step VAF).
 10. **Strict diffusion or edge-wise** (§4.4), open since stage 1. The IOS work uses Felix's symmetric class instead of either.
+11. **Mouse grid rate and onset smear** (§1.3): the approved zero-phase decimation by 2 (current); every other frame with no
+    filter; 35 Hz with the band left empty; or another correction for the onset (the replaced one, or uncorrected blue). No fit
+    has been run on any of them.
