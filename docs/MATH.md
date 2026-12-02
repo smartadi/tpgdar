@@ -125,6 +125,51 @@ Script 09 broke rules 1, 2 and 4 and is superseded by script 11.
 segments, with the laser as an input"). Rate changed to every other frame, approved by Aditya 2026-12-02, "Approve" (gate block
 "replace the decimation in MATH §1.3 with every other frame, no filter").
 
+### 1.4 Mouse grid: first GDAR vs TP-GDAR fit (`scripts/mouse_02_tp_vs_gdar.py`)
+
+Data from §1.3: x(s) ∈ R^52, s at 17.5 Hz, in segments n; u(s) ∈ {0, 1}^104, one input per (site j, power a).
+
+**Model.** For a target x(s+1):
+
+```
+x(s+1) = Σ_{k=1..K} A_k(p) x(s−k+1) + Σ_{q=1..2} B_q(p) u(s−q+1) + e(s),      e ~ N(0, Σ)
+```
+
+- A_k (52 × 52): symmetric, nonzero only on the diagonal and on the 1 mm graph: sites i, j share an edge if 0 < ‖pos_i − pos_j‖
+  ≤ 1.0 mm (88 edges, edges across the midline kept). K (52 + 88) numbers, `sym_tp.symmetric_basis`.
+- B_q (52 × 104): column (j, a) is nonzero at row j and at the rows of j's graph neighbours, one number each and not symmetric:
+  52 + 2 · 88 = 228 numbers per lag and power, 912 for q = 1, 2 (0 to 114 ms). Built in the script; `gdar_tp/` is unchanged.
+- One parameter vector φ = [A numbers; B numbers] gives Θ = [A_1 … A_K | B_1 B_2]; TP-GDAR is §5.1 on this Θ:
+  `Θ(p_g) = Σ_{j=1..r} W_gj Θ_j`, so B varies with p as A does.
+
+**Scheduling variable.** p_s = mean face motion over the behaviour frames in (t_s − 2 s, t_s], t_s the time of sample s. Its
+quantile coordinate τ_s = 8 F̂(p_s), F̂ the empirical CDF of p over every sample of the session (τ ∈ [0, 8)). A target x(s+1)
+takes τ_{s+1}. Bins g = 1..8, overlap Δ = 1 bin: the weights a_g(τ) of §2.4 with P = 8. Each held-out target is scored with its
+own bin ⌊τ⌋ (§2.4, scoring).
+
+**Samples.** Within each segment, targets from index 12 to the end (the first target sees 12 lags for every K); statistics
+(§0) are summed within segments only. Folds: segment n is in fold n mod 5.
+
+**Order K.** Held-out ℓ (§8.1) of GDAR with input alone, one bin, over K ∈ {1, 2, 3, 4, 6, 8, 12} (57 to 686 ms), on that one
+sample set; the best K is then fixed for every model.
+
+**Models,** each fitted on the training folds: GDAR without input (B = 0); GDAR with input (the baseline, §4.3: φ_OLS, Σ̂, then
+GLS); TP-GDAR at r = 2 and 3 (§6, joint fit, metric Σ̂ of the baseline, 25 sweeps); a separate GLS fit per bin (§7.1). On all
+the data: the same, plus the stable regular hull of r + 1 vertices (§9.6) with each vertex's spectral radius (§11.1) and
+weights λ.
+
+**Score.** Gain over GDAR with input, in nats per held-out target (§8.1), each model with its own Σ from its training residuals,
+shrunk 1 % (§8.2); fold SE (§8.5).
+
+**Null.** The p traces are moved between segments by a random permutation (seed 0): the 85 full segments among themselves, the
+short last segment takes the first 367 values of a full segment's trace. Bins, fits and scores are then repeated. A gain that
+remains is not from face motion.
+
+**Sources.** The new correction (§1.3) first; then the uncorrected `blue` V through the same §1.3 steps, as a check.
+
+**Status:** approved by Aditya 2026-12-02, "Approve" (gate block "the first GDAR vs TP-GDAR fit on the 07-10 grid, with
+p = face motion").
+
 ## 2. The scheduling variable p
 
 Labels are per target sample; −1 means the sample is not used. Times t are in ms re target onset.
@@ -751,6 +796,7 @@ transcripts stamp UTC. No research-log entry has the `Math approved by Aditya` l
 | 1.2 | OS-Pulse rules | not yet approved | | | | L-2026-10-26-b |
 | 1.3 | mouse grid AL_0048 07-10 block 6: source, channels, rate, segments, laser input | approved | 2026-12-02 | "Approve" | "preprocess 07-10 block 6 into 52 channels at 17.5 Hz, in 30 s segments, with the laser as an input" | L-2026-12-02-a |
 | 1.3 | mouse grid rate: every other frame, no filter (replaces the zero-phase decimation) | approved | 2026-12-02 | "Approve" | "replace the decimation in MATH §1.3 with every other frame, no filter" | L-2026-12-02-b |
+| 1.4 | mouse grid first fit: graph-supported A, neighbour-footprint B (2 lags), p = 2 s face motion, 8 quantile bins with Δ = 1, K by CV, folds by segment, null by moving p between segments, both sources | approved | 2026-12-02 | "Approve" | "the first GDAR vs TP-GDAR fit on the 07-10 grid, with p = face motion" | L-2026-12-02-c |
 | 2 | phases, go-locked bins, warped bins | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-a |
 | 2.4 | overlapping bins: weights split over a window of Δ bins, across events; scoring by the own bin | approved | 2026-11-23 | "Approve" | "fit each bin's operator on its own samples plus part of its left and right neighbours' (crossing target, go and touch), with borrowed samples' weight split; predict each sample with its own bin's operator" | L-2026-11-23-b |
 | 3 | evoked kernels | not yet approved | | | | L-2026-11-02-a |

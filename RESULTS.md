@@ -1064,3 +1064,48 @@ match 0.91 / 0.98; every fold's vertices stable (largest radius 0.974 to 0.983 /
 scripts read `s13.CACHE`, which now names the default cache, so redrawing them would show the default fit.
 
 Figures: `figures/14_days_comparison_overlap1_mask.png`, `figures/14_vertices_*_r2_overlap1_mask.png`.
+
+## Mouse grid, AL_0048 2026-07-10 block 6: first GDAR vs TP-GDAR fit, p = face motion (`mouse_02_tp_vs_gdar.py`), 2026-12-02
+
+Math in MATH §1.3 and §1.4, approved by Aditya 2026-12-02. Sources: `cache/mouse_02_run.log` (new correction),
+`cache/mouse_02_run_null.log` (p moved between segments), `cache/mouse_02_run_blue.log` (uncorrected blue V); data logs
+`cache/mouse_01_run.log`, `cache/mouse_01_run_blue.log`.
+
+**Data.** 52 sites (20×20 px patches, 500 components), % dF/F at 17.5 Hz, 86 segments of 30 s, 5,200 laser pulses as 104
+inputs (site × power). p = face motion averaged over 2 s; 8 quantile bins of about 5,500 targets each, edges 0.804 to 0.991
+(face-motion units). Folds: segment n in fold n mod 5.
+
+**Order.** Held-out ℓ of GDAR with input rises with K over the whole grid: −12.18 (K = 1), −10.12 (4), −9.86 (8), −9.82 (12)
+nats/target, so K = 12 (686 ms) is chosen at the top of the grid, as on IOS Reach. 2,592 numbers per operator (1,680 for A,
+912 for B).
+
+**Held-out gain over GDAR with input, nats per target (fold SE).**
+
+| model | new correction | null (p moved between segments) | uncorrected blue |
+|---|---|---|---|
+| GDAR without input | −0.2814 (0.0068) | −0.2814 (0.0068) | −0.2850 (0.0087) |
+| separate fit per bin | +0.0617 (0.0189) | −0.1271 (0.0112) | +0.0471 (0.0174) |
+| TP-GDAR rank 2 | **+0.1325 (0.0131)** | −0.0286 (0.0043) | +0.1240 (0.0115) |
+| TP-GDAR rank 3 | +0.1202 (0.0151) | −0.0550 (0.0060) | +0.1128 (0.0138) |
+
+- The laser input is worth 0.28 nats/target to GDAR.
+- TP-GDAR gains on every fold (rank 2: +0.093 to +0.175). With p moved between segments it loses on every fold (−0.013 to
+  −0.036), so the gain needs face motion at the right time; it does not come from the extra numbers alone.
+- Rank 3 does not beat rank 2. The separate per-bin fits gain less than rank 2, and lose in the low bins.
+- By bin (rank 2, new correction), low to high face motion: +0.076, +0.083, +0.064, +0.048, +0.064, +0.130, +0.249, +0.345.
+  The two highest bins (face motion above 0.902) hold 56 % of the summed gain.
+- The uncorrected blue V gives the same picture (rank 2 +0.1240), so the correction's pre-onset response (MATH §1.3) does not
+  decide this result.
+
+**Vertices (all data, stable hull §9.6).** GDAR with input: spectral radius 0.968. Rank 2: stable at the first candidate,
+vertex radii 0.923, 0.982, 0.970. Weights λ by bin, low to high face motion, on vertices (1, 2, 3): bins 1 to 3 are 0.94 to 0.98
+on vertex 3; bin 8 is 1.00 on vertex 2; bins 4 to 7 move between them (vertex 2: 0.08, 0.33, 0.53, 0.79). Vertex 1 never takes
+more than 0.09. So the rank 2 fit reads as two states, low and high face motion, with a graded mix in between. Rank 3: stable at
+candidate 5, radii 0.925, 0.966, 0.986, 0.981, the same low-to-high order spread over three vertices. Blue: weights within 0.026 of these
+(rank 2). Null: a much smaller simplex (rank 2 size h 0.180 against 0.506); its weights still split bins 1 and 2 (vertex 2:
+1.00, 0.87) from bins 4 to 8 (vertex 1: 0.80 to 0.98), on held-out data that split scores below GDAR.
+
+**Limits.** One day, one mouse. Face motion is a readout of movement, and movement can also move the brain or the blood signal;
+the blue V keeps the blood signal and gives the same gain, which does not rule out motion of the brain under the camera. K is at
+the top of its grid. The vertex maps (which edges and which laser gains change) are not looked at yet. Pupil as p and a second
+day or mouse are not run.

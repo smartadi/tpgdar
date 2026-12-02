@@ -10,12 +10,15 @@ Writes cache/mouse_grid_AL0048_0710.npz (git-ignored) and prints the checks list
 """
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / "cache" / "mouse_grid_AL0048_0710.npz"
+SOURCE = "blue" if "--blue" in sys.argv else "corr"     # --blue: the uncorrected blue V through the same steps (MATH 1.4)
+CACHE = ROOT / "cache" / ("mouse_grid_AL0048_0710.npz" if SOURCE == "corr" else "mouse_grid_AL0048_0710_blue.npz")
+V_FILE = {"corr": ("corr", "svdTemporalComponents_corr"), "blue": ("blue", "svdTemporalComponents")}[SOURCE]
 REC = Path(r"\\sahale.biostr.washington.edu\data\Subjects\AL_0048\2026-07-10\3")       # read only
 EXPORT = Path(r"C:\Users\aditya\Documents\projects\GDM_capsule\data\AL0048_widefield_opto\2026-07-10_exp6")  # read only
 
@@ -53,7 +56,7 @@ def build():
     ok = np.array([int(r["cmd_ok"]) for r in trials]) == 1
     assert ok.all() and set(power) == set(POWERS)
 
-    ft = np.load(REC / "corr" / "svdTemporalComponents_corr.timestamps.npy").ravel()
+    ft = np.load(REC / V_FILE[0] / f"{V_FILE[1]}.timestamps.npy").ravel()
     f0, f1 = np.searchsorted(ft, onset.min() - PAD_S), np.searchsorted(ft, onset.max() + PAD_S)
     t = ft[f0:f1]
     dt = np.diff(t)
@@ -62,9 +65,10 @@ def build():
     assert dt.max() < 1.5 * np.median(dt), "the corrected frames have a gap: decimation assumes even spacing"
     fs = (t.size - 1) / (t[-1] - t[0])                              # the stamps are rounded to 0.5 ms, so not 1 / median
 
-    V = np.load(REC / "corr" / "svdTemporalComponents_corr.npy", mmap_mode="r")
-    assert V.shape == (ft.size, N_COMPS), V.shape
-    V = np.asarray(V[f0:f1], float)
+    V = np.load(REC / V_FILE[0] / f"{V_FILE[1]}.npy", mmap_mode="r")
+    assert V.shape[0] == ft.size and V.shape[1] >= N_COMPS, V.shape
+    print(f"source {SOURCE}: V {V.shape} on the server, first {N_COMPS} components read")
+    V = np.asarray(V[f0:f1, :N_COMPS], float)
     U = np.load(REC / "blue" / "svdSpatialComponents.npy", mmap_mode="r")
     print("spatial components on the server:", U.shape, "| reading the first", N_COMPS)
     U = np.asarray(U[:, :, :N_COMPS])
@@ -162,7 +166,7 @@ def checks(D):
         a, n = onset_mean(D["y35"], D["t35"], D["onset"], D["site"], D["power"], D["hemi"], H, p, lags)
         b, _ = onset_mean(ye, te, D["onset"], D["site"], D["power"], D["hemi"], H, p, lags)
         c, nb = onset_mean(yb, tb, D["onset"], D["site"], D["power"], D["hemi"], H, p, lags)
-        print(f"   {H}, n={n}: new corr                       {np.round(a, 3)}")
+        print(f"   {H}, n={n}: this source ({SOURCE:4s})              {np.round(a, 3)}")
         print(f"   {H}: the export (old corr, 50 comps)       {np.round(b, 3)}")
         print(f"   {H}, n={nb}: uncorrected blue, 500 comps  {np.round(c, 3)}")
     from scipy.signal import welch
