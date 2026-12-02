@@ -13,7 +13,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import decimate
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "cache" / "mouse_grid_AL0048_0710.npz"
@@ -73,7 +72,7 @@ def build():
     Ubar, M = patch_mean(U, xp, yp), patch_mean(mean_img[..., None], xp, yp)[:, 0]
 
     y = 100.0 * (Ubar @ V.T) / M[:, None]                           # (N, T), % dF/F at 35 Hz
-    ybar = decimate(y, DEC, axis=1, zero_phase=True).T              # (T', N)
+    ybar = y[:, ::DEC].T                                            # (T', N): every other frame, no filter (MATH 1.3)
     ts = t[::DEC]
     assert ybar.shape[0] == ts.size
 
@@ -100,7 +99,17 @@ def build():
         hemi=np.array([s["hemi"] for s in sites]), mean_img=M, beh_t=beh_t, **beh)
     return dict(x=x, ybar=ybar, seg=seg, t=ts, fs=fs / DEC, u=u, s_m=s_m, onset=onset, site=site, power=power,
                 ml=np.array([float(s["ml_mm"]) for s in sites]), ap=np.array([float(s["ap_mm"]) for s in sites]),
-                hemi=np.array([s["hemi"] for s in sites]), M=M, y35=y, t35=t, n_seg=n)
+                hemi=np.array([s["hemi"] for s in sites]), M=M, Ubar=Ubar, y35=y, t35=t, n_seg=n)
+
+
+def blue_channels(D):
+    """The same 52 patches from the uncorrected blue V (no hemodynamic correction, no filter), for check 7 only."""
+    tb = np.load(REC / "blue" / "svdTemporalComponents.timestamps.npy").ravel()
+    f0, f1 = np.searchsorted(tb, D["t35"][0]), np.searchsorted(tb, D["t35"][-1], side="right")
+    Vb = np.load(REC / "blue" / "svdTemporalComponents.npy", mmap_mode="r")
+    print(f"   blue V on the server: {Vb.shape}, fortran {Vb.flags.f_contiguous}; frames {f0} to {f1}")
+    Vb = np.asarray(Vb[f0:f1, :N_COMPS], float)
+    return 100.0 * (D["Ubar"] @ Vb.T) / D["M"][:, None], tb[f0:f1]
 
 
 def export_channels():
@@ -147,15 +156,19 @@ def checks(D):
           f"{np.median(D['t'][D['s_m']] - D['onset']) * 1e3:.1f}, max {np.max(D['t'][D['s_m']] - D['onset']) * 1e3:.1f}")
     lags = np.arange(-3, 9)
     ye, te = export_channels()
+    print("5 and 7. stimulated site, 2 mW, 35 Hz frames, lags -3..8, minus the mean of lags -3..-1 (% dF/F)")
+    yb, tb = blue_channels(D)
     for H, p in (("L", 2.0), ("R", 2.0)):
         a, n = onset_mean(D["y35"], D["t35"], D["onset"], D["site"], D["power"], D["hemi"], H, p, lags)
         b, _ = onset_mean(ye, te, D["onset"], D["site"], D["power"], D["hemi"], H, p, lags)
-        print(f"5. {H}, {p:g} mW, own site, n={n}, 35 Hz, lags -3..8 (frames): new corr {np.round(a, 3)}")
-        print(f"   the export (old corr, 50 comps)                        : {np.round(b, 3)}")
+        c, nb = onset_mean(yb, tb, D["onset"], D["site"], D["power"], D["hemi"], H, p, lags)
+        print(f"   {H}, n={n}: new corr                       {np.round(a, 3)}")
+        print(f"   {H}: the export (old corr, 50 comps)       {np.round(b, 3)}")
+        print(f"   {H}, n={nb}: uncorrected blue, 500 comps  {np.round(c, 3)}")
     from scipy.signal import welch
     f, P = welch(D["ybar"], D["fs"], nperseg=1024, axis=0)
     P = np.median(P, 1)
-    print("6. median-channel PSD after decimation (%^2/Hz):",
+    print("6. median-channel PSD at 17.5 Hz (%^2/Hz):",
           {f"{lo}-{lo + 1} Hz": f"{P[(f >= lo) & (f < lo + 1)].mean():.2e}" for lo in range(0, 9)})
 
 
