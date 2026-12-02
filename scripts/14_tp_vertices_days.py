@@ -12,7 +12,12 @@ windows (-20..60 and 860..960 ms re target, as in iosreach lti_phase), on both t
 Vertices: script 13's regular hull on r + 1 vertices (MATH §9.6, from 2026-11-22), with its rotation
 and tightness sweep.
 
-Run:  .venv\Scripts\python scripts/14_tp_vertices_days.py [--plot]
+Overlapping bins and step mask as script 13 (default since 2026-12-01, approved by Aditya 2026-12-01): each bin's bowl takes
+part of its neighbours' samples over D = 1 bin (MATH §2.4), and targets next to the noart steps are dropped (MATH §1.1) on every
+day; script 12c found the steps at the same times on 08-23.  On 11-11 the light artefact windows already contain them.
+--overlap 0 --no-mask gives the fit used before (cache/14_days.pkl); the default run writes cache/14_days_overlap1_mask.pkl.
+
+Run:  .venv\Scripts\python scripts/14_tp_vertices_days.py [--overlap D] [--no-mask] [--plot]
 """
 
 from __future__ import annotations
@@ -32,7 +37,7 @@ s12 = importlib.import_module("12_tp_vs_gdar_ios")
 s13 = importlib.import_module("13_tp_vertices_ios")
 from gdar_tp.sym_tp import theta_of  # noqa: E402
 
-CACHE = os.path.join(ROOT, "cache", "14_days.pkl")
+CACHE = os.path.join(ROOT, "cache", f"14_days{s13.SUFFIX}.pkl")
 RUNS = {"08-23 no stim": ("2021-08-23", None), "11-11 no light": ("2021-11-11", 0), "11-11 light": ("2021-11-11", 1)}
 ART = ((-20.0, 60.0), (860.0, 960.0))
 K = s13.K
@@ -61,15 +66,12 @@ def load(date, stimmed):
                 ang=z["angle"][ok].astype(int) % 360, ch=ch[keep])
 
 
-def mask_artefact(lab, t):
-    """Drop targets whose own sample or any of their K lags lies in an artefact window."""
+def artefact_targets(t):
+    """Targets whose own sample or any of their K lags lies in a light artefact window."""
     art = np.zeros(len(t), bool)
     for a, b in ART:
         art |= (t >= a) & (t < b)
-    bad = np.convolve(art, np.ones(K + 1), mode="full")[:len(t)] > 0
-    out = lab.copy()
-    out[:, bad] = -1
-    return out
+    return np.convolve(art, np.ones(K + 1), mode="full")[:len(t)] > 0
 
 
 def main():
@@ -78,15 +80,26 @@ def main():
         log(f"\n===== {name} =====")
         D = load(date, stimmed)
         lab = s13.warped_labels(D)
+        wts = s13.bin_weights(D, lab)          # from the unmasked labels; None at overlap 0
+        bad = np.zeros(len(D["t"]), bool)
         if stimmed is not None:
-            lab = mask_artefact(lab, D["t"])
-        log(f"{D['X'].shape[0]} trials, {D['X'].shape[2]} channels, {int(D['A'].sum()/2)} edges; samples per bin:",
+            bad |= artefact_targets(D["t"])
+        if s13.MASK:
+            bad |= s13.step_mask(D["t"])
+        lab[:, bad] = -1
+        if wts is not None:
+            wts[:, bad] = 0.0
+        log(f"{D['X'].shape[0]} trials, {D['X'].shape[2]} channels, {int(D['A'].sum()/2)} edges; "
+            f"{int(bad.sum())} of {len(bad)} target times dropped; samples per bin:",
             [int((lab == g).sum()) for g in range(16)])
+        if wts is not None:
+            log(f"overlapping bins, window {s13.OVERLAP:g} bins (MATH §2.4); weighted samples per bin:",
+                [round(float(x)) for x in wts.sum((0, 1))])
         fo = s12.folds(D["ang"])
         Z = s12.evoked_design(D)
         out[name] = dict(ch=D["ch"], A=D["A"], n_trials=D["X"].shape[0])
         for v in ("felix", "induced"):
-            out[name][v] = s13.run_variant(D, lab, fo, Z, v)
+            out[name][v] = s13.run_variant(D, lab, fo, Z, v, wts)
             with open(CACHE, "wb") as f:
                 pickle.dump(out, f)
     log("done")
@@ -165,14 +178,14 @@ def plot():
         ax.set_xlabel("correlation with 11-12")
         ax.set_title(f"{'CF'[row]}  Move-minus-rest edges")
     fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="outside lower center", ncol=4, fontsize=9, frameon=False)
-    fig.savefig(os.path.join(s12.FIG, "14_days_comparison.png"), dpi=170)
+    fig.savefig(os.path.join(s12.FIG, f"14_days_comparison{s13.SUFFIX}.png"), dpi=170)
     log("wrote comparison")
     for rn, r in out.items():
         D = load(*RUNS[rn])
         for v, name in (("felix", "evoked left in"), ("induced", "evoked removed")):
             f = s13.fig_variant(r[v], D, 2, f"TP-GDAR rank 2, 3 vertices, H {rn}, {name}: K = {K}, held-out gain "
                                             f"{r[v]['full'][2]['gain'].sum()/r[v]['cnt'].sum():+.3f} nats/sample")
-            f.savefig(os.path.join(s12.FIG, f"14_vertices_{rn.replace(' ', '_')}_{v}_r2.png"), dpi=170)
+            f.savefig(os.path.join(s12.FIG, f"14_vertices_{rn.replace(' ', '_')}_{v}_r2{s13.SUFFIX}.png"), dpi=170)
             plt.close(f)
 
 

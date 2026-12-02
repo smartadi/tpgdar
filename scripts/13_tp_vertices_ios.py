@@ -19,14 +19,18 @@ lists them for comparison.
 
 Overlapping bins (MATH §2.4, approved by Aditya 2026-11-23): with --overlap D (D > 0, in bins) each bin's bowl also takes part of
 its neighbours' samples, across target, go and touch, with each sample's weight split over a window of D bins.  Held-out samples
-are still scored with their own bin's operator, so D = 0 is the run above.  Caches and figures carry the D.
+are still scored with their own bin's operator, so D = 0 gives the hard bins of §2.3.  Caches and figures carry the D.
 
-Step mask (approved by Aditya 2026-11-23): --mask drops every target whose sample or any of its K lags falls in -3..15 or
+Step mask (approved by Aditya 2026-11-23): drops every target whose sample or any of its K lags falls in -3..15 or
 897..915 ms after target, where `noart` has steps that raw `lfp` doesn't (script 12c, MATH §1.1).
+
+Default since 2026-12-01 (approved by Aditya 2026-12-01, MATH §2.4 and §1.1): D = 1 with the step mask on.  --overlap 0 and
+--no-mask give the fit used before (caches without a suffix); the default run's caches end in _overlap1_mask.
+
 Null test (approved by Aditya 2026-11-23): --null fits the simulated data of script 20 (a fixed GDAR plus each trial's real
 evoked wave) instead of the recordings; --null-nowave fits the fixed GDAR alone.
 
-Run:  .venv\Scripts\python scripts/13_tp_vertices_ios.py [--overlap D] [--mask] [--null | --null-nowave] [--plot]
+Run:  .venv\Scripts\python scripts/13_tp_vertices_ios.py [--overlap D] [--no-mask] [--null | --null-nowave] [--plot]
 """
 
 from __future__ import annotations
@@ -54,8 +58,8 @@ NSUB = 4
 RANKS = (2, 3)
 TAUS = (1.0, 1.25, 1.5, 2.0)
 N_ROT3 = 100
-OVERLAP = float(sys.argv[sys.argv.index("--overlap") + 1]) if "--overlap" in sys.argv else 0.0   # MATH §2.4, in bins
-MASK = "--mask" in sys.argv
+OVERLAP = float(sys.argv[sys.argv.index("--overlap") + 1]) if "--overlap" in sys.argv else 1.0   # MATH §2.4, in bins; default 1 since 2026-12-01
+MASK = "--no-mask" not in sys.argv     # MATH §1.1 step mask; on by default since 2026-12-01
 NULL = "nowave" if "--null-nowave" in sys.argv else ("wave" if "--null" in sys.argv else None)
 SUFFIX = ((f"_overlap{OVERLAP:g}" if OVERLAP else "") + ("_mask" if MASK else "")
           + {None: "", "wave": "_null", "nowave": "_nullnowave"}[NULL])

@@ -54,15 +54,18 @@ and script 13's are not comparable.
 - **Graph:** electrode positions from Felix's `32ch_mmad` file; channels i, j share an edge if 0 < ‖pos_i − pos_j‖ ≤ 1.5
   position units (`GRAPH_TH`).
 - **Stimulation day (script 14):** a target is dropped, on lit and unlit trials alike, if it or any of its K lags falls in
-  −20..60 ms or 860..960 ms re target (`ART`, `mask_artefact`).
-- **Step mask (scripts 13 and 18, `--mask`; off by default):** `noart` has steps at 0→1, 10→11, 900→901 and 910→911 ms re
-  target that raw `lfp` doesn't. With `--mask`, every target whose sample or any of its K lags falls in −3..15 or 897..915 ms is
-  dropped, as in script 12c: 44 of 667 target times on 11-12 (−2 to 61 and 898 to 961 ms). In script 18 the dropped targets
-  also leave the weight windows (§10); a window with none left gets no estimate, and a target whose causal window has none is
-  scored in no row. Approved by Aditya 2026-11-23, "Approve" (gate block "add scripts/20_null_evoked.py ...; keep the step mask
-  (a) and the --null options already added to scripts 13 and 18"). Without `--mask` (scripts 12 to 14) the steps stay in.
+  −20..60 ms or 860..960 ms re target (`ART`, `artefact_targets`).
+- **Step mask (scripts 13, 14 and 18; on by default since 2026-12-01, `--no-mask` turns it off):** `noart` has steps at 0→1,
+  10→11, 900→901 and 910→911 ms re target that raw `lfp` doesn't (script 12c found them at the same times on 11-12 and 08-23).
+  Every target whose sample or any of its K lags falls in −3..15 or 897..915 ms is dropped, as in script 12c: 44 of 667 target
+  times on 11-12 (−2 to 61 and 898 to 961 ms). With overlapping bins (§2.4) a dropped target has weight 0 in every bin. On the
+  stimulation day these windows lie inside the light artefact windows above. In script 18 the dropped targets also leave the
+  weight windows (§10); a window with none left gets no estimate, and a target whose causal window has none is scored in no row.
+  Approved by Aditya 2026-11-23, "Approve" (gate block "add scripts/20_null_evoked.py ...; keep the step mask (a) and the --null
+  options already added to scripts 13 and 18"); made the default by Aditya 2026-12-01 (§2.4). Scripts 12, 12b, 12d and 19 keep
+  the steps in.
 
-Code: `scripts/12_tp_vs_gdar_ios.py: load`, `scripts/14_tp_vertices_days.py: load, mask_artefact`,
+Code: `scripts/12_tp_vs_gdar_ios.py: load`, `scripts/14_tp_vertices_days.py: load, artefact_targets`,
 `scripts/13_tp_vertices_ios.py: step_mask`.
 
 **Differs:** none from the code. Not reported elsewhere: on 11-11 the artefact drop leaves plan 1/4 (§2.3) with 246 unlit and
@@ -114,7 +117,7 @@ are cut, so late-touch trials have a short or empty post 4/4. p_grid = (0, …, 
 
 **Status:** not yet approved.
 
-### 2.4 Overlapping bins (scripts 13 and 18, `--overlap Δ`; `gdar_tp/bins.py`)
+### 2.4 Overlapping bins (scripts 13, 14 and 18, `--overlap Δ`, default Δ = 1 since 2026-12-01; `gdar_tp/bins.py`)
 
 Each bin's bowl (§6.1) draws on part of its neighbours' samples, across target, go and touch, so the bin after an event also has
 to predict the end of the phase before it. Warped time of a target sample at time t in phase k = 0..3 with the limits [a, b) of
@@ -149,11 +152,18 @@ from the training samples' residuals under their own bins' operators. Script 18'
 gives the earlier results exactly (`bins.overlap_weights` returns the §2.3 one-hot weights, and the scripts then use the hard
 statistics).
 
-Runs: Δ = 0, 0.5, 1, 2 on H 2021-11-12, evoked left in and removed. Choosing one Δ is Aditya's.
+Runs: Δ = 0, 0.5, 1, 2 on H 2021-11-12, evoked left in and removed (RESULTS.md, 2026-11-23).
+
+**Default (2026-12-01):** Δ = 1 with the step mask of §1.1, in scripts 13, 14 and 18. `--overlap 0 --no-mask` gives the hard bins
+of §2.3 with the steps left in, the fit used before; its caches carry no suffix, the default's end in `_overlap1_mask`. Reasons
+given in the gate block, all from 11-12: held-out gain about the same (rank 3, evoked left in, +0.2242 against +0.2222), every
+vertex's spectral radius 0.985 or less (0.997 before), lowest fold-to-full vertex match 0.91 and 0.98 (left in, removed) against
+0.70 and 0.92.
 
 **Status:** approved by Aditya 2026-11-23, "Approve" (gate block "fit each bin's operator on its own samples plus part of its left
 and right neighbours' (crossing target, go and touch), with borrowed samples' weight split; predict each sample with its own bin's
-operator").
+operator"). Default Δ = 1 with the step mask approved by Aditya 2026-12-01, "ok lets finalize the method, dont do the ppt anymore"
+(gate block "make 1-bin overlapping bins plus the step mask the default fit in scripts 13, 18 and 14").
 
 ## 3. Evoked kernels (the "evoked removed" variant)
 
@@ -700,6 +710,7 @@ transcripts stamp UTC. No research-log entry has the `Math approved by Aditya` l
 |---|---|---|---|---|---|---|
 | 1.1 | IOS Reach preprocessing | not yet approved | | | | L-2026-11-02-a |
 | 1.1 | step mask (`--mask`, scripts 13 and 18) | approved | 2026-11-23 | "Approve" | "add scripts/20_null_evoked.py, which builds the null data you approved as (b); keep the step mask (a) and the --null options already added to scripts 13 and 18" | L-2026-11-23-c |
+| 1.1, 2.4 | default fit: Δ = 1 overlapping bins with the step mask, scripts 13, 14 and 18 (`--overlap 0 --no-mask` for the old fit) | approved | 2026-12-01 | "ok lets finalize the method, dont do the ppt anymore" | "make 1-bin overlapping bins plus the step mask the default fit in scripts 13, 18 and 14" | L-2026-12-01-a |
 | 8.7 | null test: fixed GDAR plus each trial's real evoked wave | approved | 2026-11-23 | "Approve" | same block | L-2026-11-23-c |
 | 1.2 | OS-Pulse rules | not yet approved | | | | L-2026-10-26-b |
 | 2 | phases, go-locked bins, warped bins | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-a |

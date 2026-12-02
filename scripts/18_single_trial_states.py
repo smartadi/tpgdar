@@ -27,10 +27,11 @@ Vertices of each fold are put in the order of script 13's full-data fit (the per
 
 Overlapping bins (MATH §2.4, approved by Aditya 2026-11-23): with --overlap D the fold fit's bins also take part of their
 neighbours' samples, as in script 13 (whose cache with the same D gives the vertex order).  The clock weights stay the own
-bin's weights.  With --mask the targets next to the noart steps are dropped (script 13's step_mask) from the fit, the scores
-and the weight windows.
+bin's weights.  With the step mask the targets next to the noart steps are dropped (script 13's step_mask) from the fit, the
+scores and the weight windows.  Defaults as script 13 (since 2026-12-01, approved by Aditya): D = 1 with the step mask on;
+--overlap 0 --no-mask gives the fit used before.
 
-Run:  .venv\Scripts\python scripts/18_single_trial_states.py [--overlap D] [--mask] [--plot]
+Run:  .venv\Scripts\python scripts/18_single_trial_states.py [--overlap D] [--no-mask] [--plot]
 """
 
 from __future__ import annotations

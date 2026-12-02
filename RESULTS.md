@@ -1023,4 +1023,44 @@ channel: recordings 955, null 773, wave alone 53 µV².
 - Go is still not recoverable from the weights (r −0.02 to +0.07 in every setup); touch r +0.35 to +0.49.
 
 Open for Aditya: the overlap window, whether the mask becomes the default, and whether to look into the +0.02 the removal step
-leaves on the null.
+leaves on the null. (Overlap and mask decided 2026-12-01, next section.)
+
+## Default fit: 1-bin overlap with the step mask (`13`, `14`, `18`), 2026-12-01
+
+Approved by Aditya 2026-12-01 (MATH §2.4 and §1.1): scripts 13, 14 and 18 now fit with Δ = 1 and the step mask unless run with
+`--overlap 0 --no-mask`. Source: `cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`, `cache/18_run_overlap1_mask.log`,
+compared with `cache/13_vertices_H_2021-11-12.pkl` and `cache/14_days.pkl` (the fit before).
+
+**H 2021-11-12.** The default results are the overlap 1, masked runs of the section above. Script 13 run with no flags gives the
+same log apart from run times, the same gains and identical vertex weights. Script 18 with the default, evoked left in / removed:
+clock +0.1671 / +0.2199, 30 ms +0.2044 / +0.2584, 60 ms +0.2253 / +0.2817, 120 ms +0.2247 / +0.2831; lowest fold-to-full vertex
+match 0.91 / 0.98; every fold's vertices stable (largest radius 0.974 to 0.983 / 0.989 to 0.998).
+
+**Other days (script 14).** Held-out gain over GDAR, nats/sample, before → default. Each cell: evoked left in / removed.
+
+| day | rank 2 | rank 3 | 16 separate fits | largest vertex radius, rank 2 / rank 3 (left in; removed) |
+|---|---|---|---|---|
+| 11-12 no stim | +0.1898 → +0.1957 / +0.2475 → +0.2585 | +0.2222 → +0.2242 / +0.3233 → +0.3197 | +0.2108 → +0.2186 / +0.3918 → +0.3801 | 0.968, 0.997 → 0.968, 0.981; 0.965, 0.993 → 0.964, 0.985 |
+| 08-23 no stim | +0.2211 → +0.2348 / +0.2662 → +0.2788 | +0.2542 → +0.2665 / +0.3167 → +0.3316 | +0.2783 → +0.2893 / +0.3837 → +0.3909 | 0.968, 0.995 → 0.969, 0.994; 0.962, 0.999 → 0.968, 0.995 |
+| 11-11 no light | +0.1930 → +0.1927 / +0.2773 → +0.2773 | +0.2338 → +0.2339 / +0.3349 → +0.3349 | +0.2096 → +0.2328 / +0.3889 → +0.4012 | 0.968, 0.976 → 0.969, 0.975; 1.000, 0.996 → 1.000, 0.993 |
+| 11-11 light | +0.2418 → +0.2418 / +0.4004 → +0.4003 | +0.2867 → +0.2867 / +0.4964 → +0.4963 | +0.2917 → +0.3174 / +0.6102 → +0.6258 | 0.981, 0.991 → 0.979, 1.000; 1.025, 1.028 → 1.027, 1.001 |
+
+- Target times dropped: 44 of 667 on 08-23 (the step mask, new), 92 of 667 on 11-11 (the light artefact windows, which contain
+  the step windows, so 11-11 drops nothing new). Scored samples: 11-12 180,412 → 166,332; 08-23 221,205 → 203,429; 11-11
+  unchanged (samples per bin identical). On 08-23 the mask leaves plan 1/4 with 3,512 samples, against 11,872 before. Where the
+  mask is new the gains are scored on different samples, so before and after are not strictly comparable.
+- The rank 2 and rank 3 gains move by 0.0003 or less on 11-11, where only the overlap changed. The 16 separate fits gain more
+  there (+0.2096 → +0.2328 unlit, left in). Plan 1/4 keeps 246 samples on 11-11 unlit (228 lit), and with overlap it takes
+  1,233 (1,266) weighted samples from its neighbours.
+- A stable rotation exists for 14 of the 16 fits, as before. The same two have none: 11-11 lit trials, evoked removed, rank 2
+  (least unstable vertex 1.027, was 1.025) and rank 3 (1.001, was 1.028). Two kept vertices have radius 1.000 to 3 decimals,
+  below 1: 11-11 unlit removed rank 2 (as before) and 11-11 lit left in rank 3 (new).
+- Movement-vertex timing repeats across days as before (`figures/14_days_comparison_overlap1_mask.png`). With evoked removed,
+  lit trials still jump at plan 1/4 (0.83), at light onset.
+- Move-minus-rest edge r with 11-12 (rest rule not approved, MATH §11.4): 0.088 / 0.454 (08-23), 0.216 / 0.207 (11-11 unlit),
+  0.250 / 0.162 (11-11 lit), against 0.132 / 0.473, 0.119 / 0.153, 0.214 / 0.131 before. Still low except 08-23 removed.
+
+**Not moved to the default:** scripts 12, 12b, 12c, 12d and 19, and the figure scripts of the decks already made. Those figure
+scripts read `s13.CACHE`, which now names the default cache, so redrawing them would show the default fit.
+
+Figures: `figures/14_days_comparison_overlap1_mask.png`, `figures/14_vertices_*_r2_overlap1_mask.png`.
