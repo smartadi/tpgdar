@@ -17,7 +17,7 @@ the pooled training Sigma the fit uses.  Windows are 10, 20 and 40 samples (30, 
      end inside the data).  Scored by the correlation with the true time, with a permutation p, and the median error
      against guessing the training median.  Movement time (touch less go) too, since touch alone could follow go.
   2. Agreement with the clock.  Per trial, the correlation of centred lam_hat with the clock weights from its own go and
-     touch: all three weights, each less its trial mean, so vertex order doesn't matter.  Reference: the same against a
+     touch: all four weights, each less its trial mean, so vertex order doesn't matter.  Reference: the same against a
      clock built from the training median go and touch, i.e. the clock without this trial's events.
   3. Without the clock.  Held-out one-step gain over GDAR with lam_hat from the window before t only, against the clock
      weights.  Every row is scored with GDAR's Sigma, as the leave-one-bin-out rows, on the same samples.

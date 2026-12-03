@@ -1,12 +1,13 @@
 # GDAR-TP: the math as the code runs it
 
 This is the one math document for the repo. It replaces `docs/MODEL.md` (2026-10-26), whose content is kept here in §1.2, §4.4,
-§5.2, §6.8 and §7.4. Each section describes what the code does at commit 5651b9e, with every symbol defined, and names the code
+§5.2, §6.8 and §7.4. Each section describes what the code does (last checked against commit 55a4708), with every symbol defined, and names the code
 (`file: function`). Where an older document, log entry or slide says something different, the section says so under **Differs**.
 Each section ends with its approval status (research-hub `rules/hub-math.md`), and §13 collects them. A change to anything here
 goes through the method gate first. Code comments cite sections as `MATH §n`.
 
-Written 2026-11-21 from the code, not from earlier descriptions. Nothing in this document changes a method.
+Written 2026-11-21 from the code, not from earlier descriptions. Checked again against the code and the run logs on 2026-12-03
+(L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. Nothing in this document changes a method.
 
 ## 0. Notation and conventions
 
@@ -68,8 +69,9 @@ and script 13's are not comparable.
 Code: `scripts/12_tp_vs_gdar_ios.py: load`, `scripts/14_tp_vertices_days.py: load, artefact_targets`,
 `scripts/13_tp_vertices_ios.py: step_mask`.
 
-**Differs:** none from the code. Not reported elsewhere: on 11-11 the artefact drop leaves plan 1/4 (§2.3) with 246 unlit and
-228 lit targets against about 10,000 in the other bins (`cache/14_run.log`).
+**Differs:** none from the code. On 11-11 the artefact drop leaves plan 1/4 (§2.3) with 246 unlit and 228 lit targets, against
+5,740 to 12,452 (unlit) and 6,227 to 12,132 (lit) in the other bins; with Δ = 1 (§2.4) its weighted count, its own samples plus
+the shares it borrows from its neighbours, is 1,233 and 1,266. On 08-23 the step mask leaves plan 1/4 with 3,512 targets (`cache/14_run_overlap1_mask.log`).
 
 **Status:** not yet approved.
 
@@ -181,7 +183,7 @@ variant subtracts a linear fit of event-locked kernels first.
 X_removed = X − Z β        (applied to training and test trials)
 ```
 
-Held-out scores refit β on the training trials of each fold (scripts 12, 12b, 12c, 12d, 13 folds, 18). Full-data fits use all
+Held-out scores refit β on the training trials of each fold (scripts 12, 12b, 12c, 12d, 13 and 14 folds, 18). Full-data fits use all
 trials: script 12's interpretation operators and split-half check, and the vertex fits of scripts 13 and 14. The kernels sit at
 each trial's own go and touch, so the removed data carry those event times (why script 18 skips its timing test for this variant).
 
@@ -299,8 +301,9 @@ strict stop moved the held-out gains by at most 0.0001 (L-2026-11-04-d); other d
 ### 6.6 Stopping
 
 Stop when |J_{k−1} − J_k| ≤ 10⁻⁷ |J_k| or after n_iter sweeps: 60 by default (script 12, leave-one-bin-out), 25 in the fold fits
-of scripts 12d, 13 and 18, 40 in script 13's full-data fit. Script 13 and 14's full-data fits stopped after 5 to 15 sweeps
-(`cache/13_run.log`, `cache/14_run.log`), so the tolerance, not the cap, ended them.
+of scripts 12d, 13 and 18, 40 in script 13's full-data fit (also script 14's). With the default fit (§2.4) the full-data fits of
+scripts 13 and 14 stopped after 5 to 13 sweeps (`cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`), so the tolerance,
+not the cap, ended them.
 
 ### 6.7 Bracket
 
@@ -400,7 +403,7 @@ h's training data (seen, for reference). Each is scored on bin h of the test tri
 
 **Differs:** `MODEL.md` §3c said each model always uses its own Σ. §8.6 and §10 don't, and `RESULTS.md` mixes the two rules: the
 same sum-to-one rank 3 model scores +0.214 / +0.313 with its own Σ (review checks, 2026-11-05) and +0.156 / +0.207 with GDAR's
-(script 18's clock row, `cache/18_run.log`).
+(script 18's clock row before 2026-11-22, `cache/18_run.2026-11-05.log`).
 
 **Status:** §8.6's shared Σ approved 2026-11-05 (§13). The rest is not yet approved.
 
@@ -585,6 +588,13 @@ toward uniform weights of the deck's Transformation 2, Z = (bI + 11ᵀ)/(V + b),
 there are three. Script 18 solves its single-trial weights (§10) on the 4-vertex simplex by the face enumeration of §9.5,
 batched. The jackknife of §8.5 is unchanged: each fold's fitted family is expressed on the full-data vertices.
 
+**Which weights are convex.** The weights that are reported, plotted and would feed control (§12.1) are λ: every entry ≥ 0 and
+every row sums to 1, the convex-hull constraint. On the default 11-12 fit (`cache/13_vertices_H_2021-11-12_overlap1_mask.pkl`, ranks
+2 and 3, evoked left in and removed) the smallest λ is −6.0e-17 and every row sums to 1 within 6.7e-16; the "−0.00" in the logs is
+that rounding. The joint fit's own weights W (§5.1, §6.4) are coordinates, not convex weights: on the same fits they run from
+−1.68 to +1.88 and their row sums from −1.95 to +3.62. They are never reported as vertex weights. The fold weights of §8.5 come
+from NNLS with a sum-to-one row (§9.4), so they are ≥ 0 and sum to 1 too.
+
 **Checks:** `tests/test_regular_hull.py` (exact rebuild for r = 1, 2, 3 and τ = 1, 1.3, 2; weights ≥ 0 and summing to one;
 equal edges; a zero-weight bin per vertex at τ = 1; the τ identity; end bins at r = 1; the smallest rotation beats 200 random
 ones; the 120° period; gauge invariance), `tests/test_script18_solver.py` (the batched solver against `simplex_qp`, V = 3, 4).
@@ -598,17 +608,22 @@ order and every smaller candidate is unstable, or none is stable and the least u
 
 ## 10. Single-trial weights (`scripts/18_single_trial_states.py`)
 
-The rank 3 fold fit (§6, 25 sweeps) and its vertices (§9) are fixed. From 2026-11-22 the vertices are §9.6's four (τ = 1,
-smallest rotation), so λ̂ lives on Δ_4; before, it was the three of §9.3. Fold vertices are put in the order of script 13's full-data
-fit: the permutation whose 16-bin weights correlate best. Then on each trial, at each target index t:
+The rank 3 fold fit (§6, 25 sweeps) and its vertices (§9) are fixed. From 2026-11-22 the vertices are §9.6's four, with the
+rotation rule (τ = 1, the smallest simplex whose vertices are all stable; `stable_regular_hull`), so λ̂ lives on Δ_4; before, it
+was the three of §9.3. Since 2026-12-01 the fold fit is the default of §2.4: Δ = 1 overlapping bins with the step mask, and the
+masked targets also leave the weight windows (§1.1). Fold vertices are put in the order of script 13's full-data fit with the same
+settings: the permutation whose 16-bin weights correlate best. The clock weights λ_{bin(t)} are the own bin's §9.6 weights. Then on
+each trial, at each target index t:
 
 ```
 λ̂(t) = argmin_{λ ≥ 0, Σ_v λ_v = 1}  Σ_{s ∈ window(t)} ‖ x(s+1) − Σ_v λ_v Θ_v z(s) ‖²_{Σ̂⁻¹}
 ```
 
 Σ̂ is the fold's GLS Σ (§4.3), the fit's own metric. Windows of w = 10, 20, 40 targets (30, 60, 120 ms): **causal**, the w targets
-before t (for prediction), or **centred** on t (for timing and agreement). Solved exactly for three vertices: the best of the three
-clipped edge solutions and the interior KKT point where it is feasible (`simplex_qp`).
+before t (for prediction), or **centred** on t (for timing and agreement). Solved exactly on the 4-vertex simplex by the face
+enumeration of §9.5, batched over trials and times (`18: simplex_qp`, checked against `sym_tp.simplex_qp` in
+`tests/test_script18_solver.py`). Before 2026-11-22 it was the 3-vertex solver: the best of the three clipped edge solutions and
+the interior KKT point where it is feasible.
 
 - **Test 3, prediction:** causal λ̂ against the clock weights λ_{bin(t)} of §9. Gain over GDAR, all rows with GDAR's scoring Σ
   (§8.2); the log det terms cancel, so the gain is −½ times the difference in Σ⁻¹-weighted squared error.
@@ -617,7 +632,8 @@ clipped edge solutions and the interior KKT point where it is feasible (`simplex
 - **Test 1, timing (evoked left in only):** template = training trials' mean λ̂ aligned at the event over −200..+300 ms; a test
   trial's event time is the grid time minimising the mean squared distance to it (go 150..700 ms, touch 250..1135 ms, the latter on
   trials with touch ≤ 1135 ms). Scored by Pearson r with the true time, a permutation p (10,000), and the median absolute error
-  against guessing the training median.
+  against guessing the training median. Movement time (estimated touch less estimated go) is scored the same way, since touch
+  alone could follow go.
 
 **Status:** approved 2026-11-05 (§13). The docstring records it.
 
@@ -704,7 +720,9 @@ S(p) = S_0 + p S_1 + p² S_2, 1 ≤ p ≤ 2.
 ## 13. Approval register
 
 Approvals came through the method gate: a decision block in chat, then Aditya's next message. Dates are local (Pacific); the
-transcripts stamp UTC. No research-log entry has the `Math approved by Aditya` line yet; each row below gives the words.
+transcripts stamp UTC. Each row below gives the words. The research-log entries of the approvals from 2026-11-21 on carry the
+`Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a);
+the earlier ones don't.
 
 | § | What | Status | Date | Aditya's words | Gate block (its first line) | Log |
 |---|---|---|---|---|---|---|
@@ -757,11 +775,20 @@ Each needs Aditya's decision through the gate. The current method is listed firs
    removed, ranks 2 and 3: largest vertex radius 1.025 and 1.028), the least unstable is kept and flagged; what to do there is
    open. The rule can pick quite different rotations in different folds (script 18's fold-to-full vertex match fell to 0.70 in
    one fold).*
+   *2026-12-01, with the default fit (Δ = 1 and the step mask, §2.4): the same two fits have no stable rotation (least unstable
+   vertex 1.027 at rank 2, 1.001 at rank 3; `cache/14_run_overlap1_mask.log`). Script 18's lowest fold-to-full vertex match is
+   0.91 evoked left in and 0.98 removed, and every fold's vertices are stable (`cache/18_run_overlap1_mask.log`).*
 4. **Gauge** (§6.4): unit-RMS columns or orthonormal columns. It matters only through §9.1.
 5. **K = 16 at the top of the CV grid** (§8.4); GDAR's held-out ℓ still rises at K = 32.
 6. **The 1% shrink of the scoring Σ** (§8.2).
 7. **Starts** (§6.5): pooled only, or pooled and svd, on real data.
 8. **Masking** (§1.1): the `noart` steps at target onset; the near-empty plan 1/4 bin on 11-11.
+   *The step mask was approved on 2026-11-23 and became the default on 2026-12-01. Still open: plan 1/4 on 11-11 keeps 246 unlit and
+   228 lit targets (1,233 and 1,266 weighted with Δ = 1).*
 9. **Review M1, M3 to M5** (ridge chosen with a test fold; `fit_windowed` averages coefficients where its docstring says it
    concatenates; the soft sum-to-one in `_barycentric`; the hold operator inside h-step VAF).
 10. **Strict diffusion or edge-wise** (§4.4), open since stage 1. The IOS work uses Felix's symmetric class instead of either.
+11. **The rest vertex of script 14** (§11.4): with 3 or more vertices, the vertex with the largest mean hold weight. Made while
+    coding, not approved.
+12. **The gain the evoked removal leaves on the null** (§8.7): +0.0207 at rank 3 with evoked removed, with or without the wave.
+    Not explained.

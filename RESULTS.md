@@ -1051,7 +1051,7 @@ match 0.91 / 0.98; every fold's vertices stable (largest radius 0.974 to 0.983 /
   mask is new the gains are scored on different samples, so before and after are not strictly comparable.
 - The rank 2 and rank 3 gains move by 0.0003 or less on 11-11, where only the overlap changed. The 16 separate fits gain more
   there (+0.2096 → +0.2328 unlit, left in). Plan 1/4 keeps 246 samples on 11-11 unlit (228 lit), and with overlap it takes
-  1,233 (1,266) weighted samples from its neighbours.
+  1,233 (1,266) weighted samples, its own plus the shares it borrows from its neighbours.
 - A stable rotation exists for 14 of the 16 fits, as before. The same two have none: 11-11 lit trials, evoked removed, rank 2
   (least unstable vertex 1.027, was 1.025) and rank 3 (1.001, was 1.028). Two kept vertices have radius 1.000 to 3 decimals,
   below 1: 11-11 unlit removed rank 2 (as before) and 11-11 lit left in rank 3 (new).
