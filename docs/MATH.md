@@ -167,8 +167,26 @@ remains is not from face motion.
 
 **Sources.** The new correction (§1.3) first; then the uncorrected `blue` V through the same §1.3 steps, as a check.
 
+**Vertex maps** (`scripts/mouse_03_vertex_maps.py`), rank 2 stable hull, vertices v = 1, 2, 3 with weights λ_gv:
+- Naming: "high" is the vertex with the largest λ in bin 8 (highest face motion); "low" the one with the largest mean λ over bins
+  1 to 3. The third is drawn and left out of differences.
+- Edge map `E_v = Σ_{k=1..K} A_k^(v)` (52 × 52, symmetric, on the graph and diagonal): edge values E_v[i, j] on the 88 edges,
+  self terms E_v[i, i]; `ΔE = E_high − E_low`.
+- Laser gain at the lit site `b_v(j, a) = Σ_{q=1,2} B_q^(v)[j, (j, a)]`; the neighbours' entries of column (j, a) are listed
+  apart.
+- Predicted pulse response: vertex v run from x = 0 with u(0) = e_(j,a) and no noise, `x(h) = Σ_k A_k^(v) x(h−k) + B_1^(v) u(h−1)
+  + B_2^(v) u(h−2)`, h = 1..10; `R_v(j, a) = (1/10) Σ_{h=1..10} x(h)[j]`, the mean at the lit site over 0 to 571 ms.
+- Data: for each pulse m, the mean of x[s_m + h − 1][j] over h = 1..10 (inside its segment), averaged over the pulses at (j, a)
+  whose first driven sample s_m is in bins 1 to 3, and over those in bin 8.
+- Split half: rank 2 and its stable hull refitted on even and on odd segments (same K, bins and rules), vertices named as above;
+  Pearson r between the halves of ΔE (88 edges and 52 self terms) and of R_high − R_low (104 values); the same r between the new
+  correction and blue.
+- Figures: sites at (ML, AP), edges as coloured lines, sites as coloured dots; low, high and high − low share one colour scale
+  (one for edges, one for self terms); nothing thresholded.
+
 **Status:** approved by Aditya 2026-12-02, "Approve" (gate block "the first GDAR vs TP-GDAR fit on the 07-10 grid, with
-p = face motion").
+p = face motion"). Vertex maps approved by Aditya 2026-12-02, "Approve" (gate block "how to draw the mouse vertex maps (edges,
+laser gains, predicted pulse response) and check whether they repeat").
 
 ## 2. The scheduling variable p
 
@@ -797,6 +815,7 @@ transcripts stamp UTC. No research-log entry has the `Math approved by Aditya` l
 | 1.3 | mouse grid AL_0048 07-10 block 6: source, channels, rate, segments, laser input | approved | 2026-12-02 | "Approve" | "preprocess 07-10 block 6 into 52 channels at 17.5 Hz, in 30 s segments, with the laser as an input" | L-2026-12-02-a |
 | 1.3 | mouse grid rate: every other frame, no filter (replaces the zero-phase decimation) | approved | 2026-12-02 | "Approve" | "replace the decimation in MATH §1.3 with every other frame, no filter" | L-2026-12-02-b |
 | 1.4 | mouse grid first fit: graph-supported A, neighbour-footprint B (2 lags), p = 2 s face motion, 8 quantile bins with Δ = 1, K by CV, folds by segment, null by moving p between segments, both sources | approved | 2026-12-02 | "Approve" | "the first GDAR vs TP-GDAR fit on the 07-10 grid, with p = face motion" | L-2026-12-02-c |
+| 1.4 | mouse grid vertex maps: naming rule, Σ_k A_k edge maps, lit-site laser gain, predicted pulse response over 571 ms, data by bin, split-half and blue r | approved | 2026-12-02 | "Approve" | "how to draw the mouse vertex maps (edges, laser gains, predicted pulse response) and check whether they repeat" | L-2026-12-02-d |
 | 2 | phases, go-locked bins, warped bins | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-a |
 | 2.4 | overlapping bins: weights split over a window of Δ bins, across events; scoring by the own bin | approved | 2026-11-23 | "Approve" | "fit each bin's operator on its own samples plus part of its left and right neighbours' (crossing target, go and touch), with borrowed samples' weight split; predict each sample with its own bin's operator" | L-2026-11-23-b |
 | 3 | evoked kernels | not yet approved | | | | L-2026-11-02-a |

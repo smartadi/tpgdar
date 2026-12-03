@@ -1109,3 +1109,38 @@ candidate 5, radii 0.925, 0.966, 0.986, 0.981, the same low-to-high order spread
 the blue V keeps the blood signal and gives the same gain, which does not rule out motion of the brain under the camera. K is at
 the top of its grid. The vertex maps (which edges and which laser gains change) are not looked at yet. Pupil as p and a second
 day or mouse are not run.
+
+### Vertex maps of the rank 2 fit (`mouse_03_vertex_maps.py`), same day
+
+Definitions in MATH §1.4, "Vertex maps", approved by Aditya 2026-12-02. Source: `cache/mouse_03_run.log`. Figures (local):
+`figures/mouse_03_edges.png`, `mouse_03_laser.png`, `mouse_03_repeat.png`.
+
+**Naming.** Low face motion = vertex 3, high = vertex 2 (new correction and blue alike); vertex 1 never takes more than 0.09
+(0.10 in blue).
+
+**Edges and self terms, summed over the 12 lags (new correction).**
+
+| | self terms, mean (range) | edges left–left | edges right–right | edges across the midline |
+|---|---|---|---|---|
+| low | 0.897 (0.867 to 0.921) | −0.0035 | −0.0027 | −0.0076 |
+| high | 0.915 (0.859 to 0.950) | +0.0006 | +0.0018 | +0.0023 |
+| high − low | +0.0178 (88 % of sites positive) | +0.0042 | +0.0045 | +0.0099 |
+
+77 % of the 88 edges are larger in the high state, and the largest increases are across the midline and in posterior sites
+(AP −2 to −4). Blue gives the same pattern (high − low across the midline +0.0072, 74 % of edges positive).
+
+**Does it repeat?** Rank 2 refitted on even and on odd segments (22,059 and 21,901 targets): both hulls stable, the same
+low-to-high weights. r between the halves of high − low: edge map 0.84 (edges 0.82, self terms 0.84); predicted pulse
+response 0.35. New correction against blue: 0.90 and 0.93 (same data, so this measures the correction, not sampling).
+
+**Laser.** Lit-site gain b, mean over sites, left / right, low → high: 2 mW +0.261 → +0.283 / −0.143 → −0.129; 1 mW +0.149 →
++0.147 / −0.121 → −0.145. Predicted response over 0 to 571 ms, 2 mW: +0.167 → +0.191 / −0.078 → −0.069 % dF/F. Neighbour gains
+average +0.008 (low) and +0.003 (high), range −0.57 to +1.25. In the data, pulses per (site, power) number 18 in the low bins
+(median; 11 to 30) and 6 in bin 8 (1 to 13). Data 2 mW, left / right: low +0.389 / −0.117, high −0.058 / −0.345. r between
+model and data high − low over the 104 (site, power): 0.04; between model and data levels in the low bins: 0.27.
+
+**Reading.** The state difference in the network repeats: at high face motion the summed coupling is less negative or
+positive, most across the midline, and each site's own term is slightly larger. This is consistent with more widespread,
+slower shared activity while the face moves; it is an association with face motion, not a test of cause. The state difference
+in the laser response does not repeat (halves r 0.35) and does not match the data (r 0.04). With 6 pulses per site in the
+high bin, the data can't settle it on this day.
