@@ -1126,8 +1126,9 @@ Definitions in MATH §1.4, "Vertex maps", approved by Aditya 2026-12-02. Source:
 | high | 0.915 (0.859 to 0.950) | +0.0006 | +0.0018 | +0.0023 |
 | high − low | +0.0178 (88 % of sites positive) | +0.0042 | +0.0045 | +0.0099 |
 
-77 % of the 88 edges are larger in the high state, and the largest increases are across the midline and in posterior sites
-(AP −2 to −4). Blue gives the same pattern (high − low across the midline +0.0072, 74 % of edges positive).
+77 % of the 88 edges are larger in the high state. By position, high − low averages +0.0084 on the 37 edges with both ends at
+AP ≤ −2 mm and +0.0017 on the 43 with both ends at AP ≥ −1 mm; the 8 midline edges average +0.0099 and the rest +0.0043.
+Blue gives the same pattern (high − low across the midline +0.0072, 74 % of edges positive).
 
 **Does it repeat?** Rank 2 refitted on even and on odd segments (22,059 and 21,901 targets): both hulls stable, the same
 low-to-high weights. r between the halves of high − low: edge map 0.84 (edges 0.82, self terms 0.84); predicted pulse
