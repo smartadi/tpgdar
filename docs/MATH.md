@@ -67,6 +67,11 @@ z_i(k) = \begin{bmatrix} x_i(k) \cr x_i(k-1) \cr \vdots \cr x_i(k-K+1) \end{bmat
 
 Statistics are summed within a trial, never across a trial boundary. A target belongs to the bin of its own time $t_{k+1}$.
 
+*Why.* This is the regression itself. GDAR and TP-GDAR both predict $x_i(k+1)$ from $z_i(k)$ and differ only in the operator. Lags
+stop at the trial's edge, because joining one trial's end to the next trial's start would add $K$ false transitions at every
+boundary (§1.2). $K_0$ removes no target from the default fit. Hold starts at −400 ms, so the first target in a phase is sample 34
+(−398 ms), and no target in a phase comes before sample 33 (checked on 11-12, 2026-12-04).
+
 **D6. Warped time and bins** (§2.3, §2.4). The four phases $q = 0, 1, 2, 3$ (hold, plan, move, post) have limits, in ms,
 
 ```math
@@ -81,6 +86,12 @@ and only targets at $t \le 1400$ ms are used. A target at time $t \in [a_q, b_q)
 
 The bins are named "hold 1/4" to "post 4/4". Targets outside the four phases are not used.
 
+*Why.* TP-GDAR writes the operator as $\Theta(p)$, and D6 defines $p$. The joint fit (O2) needs the targets grouped into bins to form
+each bin's statistics (D11). Time is warped because go and touch times differ between trials. On 11-12, go falls 269 to 568 ms
+after target onset and touch 658 to 1,214 ms (5th to 95th percentile of the 320 trials), so on the plain clock a bin at 400 to
+500 ms holds planning on some trials and moving on others. In warped time, plan 2/4 is the second quarter of the plan phase on
+every trial. In a fit without bins (§15, model B) the weights come from the data, and D6's bins only give the starting vertices.
+
 **D7. Overlap weights** (§2.4, $\Delta = 1$). A target with warped time $\tau$ counts in bin $g$ with weight
 
 ```math
@@ -90,6 +101,13 @@ a_g(\tau) = \frac{\big\lvert [\tau - \tfrac12, \tau + \tfrac12] \cap [g, g+1) \b
 These are the weights of linear interpolation between the bin centres $g + \tfrac12$, constant on $[0, \tfrac12)$ and
 $[15\tfrac12, 16)$ (checked numerically, §15.2). They are used to fit; scoring uses the own bin $g(\tau)$.
 
+*Why.* A choice, not a requirement (approved 2026-11-23, the default since 2026-12-01, §2.4). Each bin also fits on the nearer half
+of each neighbouring bin, with weights that fall linearly from ½ at the shared edge to 0 at the neighbour's centre, so a target near
+a bin edge counts in both bins it borders. It did not change prediction. On 11-12 (rank 3, evoked left in, steps masked) the gain
+was +0.2252 with hard bins and +0.2242 with $\Delta = 1$. It changed the vertices (steps not masked). With hard bins one vertex had
+spectral radius 0.997 and carried plan 1/4 and late post. With any overlap that vertex went away, and the largest radius was 0.975
+to 0.980 (RESULTS.md, 2026-11-23).
+
 **D8. Mask** (§1.1). Target $x_i(k+1)$ is dropped when its own time or the time of any of its $K$ lags falls in a step window:
 
 ```math
@@ -98,6 +116,14 @@ t_{k+1-j} \in [-3, 15) \cup [897, 915)\ \text{ms for some } j \in \lbrace 0, \do
 
 On 11-11 the light artefact windows $[-20, 60) \cup [860, 960)$ ms are used the same way; they contain the step windows. A dropped
 target has weight 0 in every bin.
+
+*Why.* `noart` has jumps at 0, 10, 900 and 910 ms after target onset that the raw LFP does not have (script 12c, on 11-12 and
+08-23), so they come from the processing that made `noart`. A jump cannot be predicted from the 48 ms before it, so a fit without
+the mask would treat it as network dynamics. On 11-12 the mask drops 14,080 of the 180,412 targets in the four phases. The jumps
+at 0 and 10 ms touch hold 4/4 and plan 1/4 only; those at 900 and 910 ms touch move 2/4 to post 4/4, mostly post 1/4 and 2/4
+(checked 2026-12-04). The mask increased the rank 3 gain from +0.2222 to +0.2252, on fewer scored targets, and script 18's 30 ms
+window from +0.1669 to +0.2027 (RESULTS.md, 2026-11-23). Every model needs it. In §15's model B an unmasked jump at 0 ms would
+probably be absorbed by the target-onset kick.
 
 **D9. Targets used and folds** (§8.3). $\mathcal{T}$ is the set of pairs $(i, k)$ whose target $x_i(k+1)$ lies in one of the four
 phases and is not masked. The trials are split into $F = 5$ folds: within each reach direction a random permutation (seed 0),
