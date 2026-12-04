@@ -15,6 +15,7 @@ figures/*.png
 figures/*.pdf
 figures/*.svg
 !figures/.gitkeep
+docs/MATH.html
 
 # duplicate of docs/PLAN.md dropped at repo root
 /gdar_tp_plan.md
