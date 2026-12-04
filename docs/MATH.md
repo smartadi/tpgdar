@@ -7,7 +7,8 @@ Each section ends with its approval status (research-hub `rules/hub-math.md`), a
 goes through the method gate first. Code comments cite sections as `MATH §n`.
 
 Written 2026-11-21 from the code, not from earlier descriptions. Checked again against the code and the run logs on 2026-12-03
-(L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. Nothing in this document changes a method.
+(L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal, not approved (L-2026-12-03-b).
+Nothing in this document changes a method.
 
 ## 0. Notation and conventions
 
@@ -751,6 +752,7 @@ the earlier ones don't.
 | 11 (rest) | model spectrum, radius, edge maps, VAF, reliability | not yet approved | | | | L-2026-11-02-a |
 | 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
+| 15 | fit without bins: the clock without bins (A); weights from the data with event kicks (B) | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -792,3 +794,213 @@ Each needs Aditya's decision through the gate. The current method is listed firs
     coding, not approved.
 12. **The gain the evoked removal leaves on the null** (§8.7): +0.0207 at rank 3 with evoked removed, with or without the wave.
     Not explained.
+13. **Bins or no bins, and how events enter** (§15, proposed 2026-12-03): the clock without bins (A), or weights read from the
+    data with brief event kicks as inputs (B).
+
+## 15. Proposed: a fit without bins, with event kicks (not approved)
+
+Written 2026-12-03 at Aditya's request ("Yes, write it up"). Nothing here is coded. His questions: "why bin? we could do a single
+shot system ID over whole data set with the weight constraint ?" and "we will not have input info so we wont be able to identify
+what cause the dynamics to get perturbed, how to tackle it, add input through kick added by motion or phase change?". The weights
+stay convex in every model below: λ_v ≥ 0 and Σ_v λ_v = 1 ("its actually a convex hull constraint", 2026-12-03).
+
+### 15.1 What the bins do now
+
+At Δ = 0 the joint fit (§6.1) is already one objective over every target of every trial:
+
+```
+J(W, Φ) = Σ_n Σ_t ‖ x_n(t+1) − Σ_j W_{g_n(t), j} Θ_j z_n(t) ‖²_{Σ⁻¹} + const        g_n(t): the §2.3 bin of target t on trial n
+```
+
+The bins fix one thing: the weights are piecewise constant in warped time, one vector per bin, the same on every trial. Three
+reasons led to that:
+
+- The TP model transformation starts from a grid: "The first step samples the given functions over a hyper rectangular grid"
+  (Baranyi 2004, p. 391, Method 3, step 1, eqs. 33 and 34; the PDF is in `docs/`).
+- Each bin's weights rest on many targets: 4,167 to 11,586 per bin (hard counts) on the default 11-12 fit
+  (`cache/13_vertices_H_2021-11-12_overlap1_mask.pkl`). The hull of §9.6 is wrapped around 16 averaged points.
+- The fit and all 5 folds run from 16 Gram matrices.
+
+Two side effects. With Δ = 1 (§2.4) the fit weights each sample into its own bin and the nearer neighbour, but each sample is
+scored with its own bin's operator, so the fitted objective is not the likelihood of the scored model. And the warped clock is not
+causal: in the move phase τ = 8 + 4 (t − go)/(touch − go), so it needs the touch time before the touch happens.
+
+### 15.2 Model A: the clock without bins
+
+The operator changes linearly in warped time between bin centres:
+
+```
+Θ(τ) = Σ_g a_g(τ) Θ_g,      Θ_g = Σ_j W_gj Θ_j  (free fit)  =  Σ_v λ_gv Θ_v  (vertex form, §9.6)
+λ(τ) = Σ_g a_g(τ) λ_g
+```
+
+| symbol | meaning |
+|---|---|
+| τ | warped time of a target, in bins (§2.4) |
+| a_g(τ) | the §2.4 weights at Δ = 1. They are linear interpolation between the bin centres g + ½, flat on [0, ½) and [15½, 16): over 160,000 values of τ, `bins.overlap_weights(τ, 1, 16)` and those interpolation weights differ by at most 8.9e-16 (scratch check, 2026-12-03) |
+| Θ_g, λ_g | operator and convex weights at bin centre g, as now |
+
+λ(τ) is convex: λ_v(τ) = Σ_g a_g(τ) λ_gv ≥ 0 because a_g ≥ 0 and λ_gv ≥ 0, and Σ_v λ_v(τ) = Σ_g a_g(τ) = 1. So the §9.6 hull of
+the 16 bin centres holds every τ, and Θ(τ) = Σ_v λ_v(τ) Θ_v exactly.
+
+The fit uses the model it scores:
+
+```
+J_A(W, Φ) = Σ_{g,h} (W_g Φ) H_gh (W_h Φ)ᵀ − 2 Σ_g (W_g Φ) h_g
+H_gh = Rᵀ (G_gh ⊗ Σ⁻¹) R,     G_gh = Σ_s a_g(τ_s) a_h(τ_s) z(s) z(s)ᵀ
+h_g  = Rᵀ vec(Σ⁻¹ C_gᵀ),       C_g  = Σ_s a_g(τ_s) z(s) x(s+1)ᵀ
+```
+
+G_gh is zero unless |g − h| ≤ 1, so the fit runs from 31 Gram matrices (16 own, 15 neighbour pairs) instead of 16.
+
+- W-step (Φ fixed): Σ_h (Φ H_gh Φᵀ) W_hᵀ = Φ h_g for every g, one block-tridiagonal system in all of W (16 r unknowns). The bins
+  are no longer solved one at a time, because a target near a bin edge is predicted by two bins.
+- Φ-step (W fixed): block (j, k) = Σ_{g,h} W_gj W_hk H_gh, right side block j = Σ_g W_gj h_g, solved as in §6.3.
+- Both are exact block minimisers, so J_A never increases. Gauge, starts and stopping as §6.4 to §6.6; Σ as §6.1.
+- Held-out targets are scored with Θ(τ) at their own τ (§8.1).
+
+**Limiting case:** with the one-hot weights of §2.3 every G_gh with g ≠ h is zero and J_A is §6.1's J.
+
+**What A estimates:** the same schedule as now, shared by all trials, as a continuous function of warped time. It removes the
+mismatch between fit and score of §2.4. It is still tied to the clock.
+
+### 15.3 Model B: weights from the data, with event kicks
+
+No clock. Every trial has its own weights, constant within windows, and the task events enter as brief inputs (kicks):
+
+```
+x_n(t+1) = Σ_v λ_{n,ω(t),v} Θ_v z_n(t) + k_n(t) + e_n(t),        e_n(t) ~ N(0, Σ)
+k_n(t)   = Σ_e Σ_{ℓ=0..L−1} b_{e,ℓ} · 1[t = t_{n,e} + ℓ]
+λ_{n,ω} ∈ Δ_V = { λ : λ_v ≥ 0, Σ_v λ_v = 1 }
+```
+
+| symbol | meaning |
+|---|---|
+| n, t | trial; target index (the target is x_n(t+1)) |
+| ω(t) | the window holding target t: consecutive blocks of w targets within a trial |
+| V = r + 1 | vertices; each Θ_v symmetric and graph-supported (§4.1), K = 16 |
+| λ_{n,ω} | convex weights of window ω on trial n |
+| e | an event. On IOS the phase changes: target onset, go, touch. Motion onset where a movement trace exists |
+| t_{n,e} | sample of event e on trial n. The kick at t drives x(t+1), the input timing of §0 |
+| L | kick length, in samples |
+| b_{e,ℓ} ∈ R^N | kick of event e, ℓ samples after it, in µV, the same on every trial |
+| μ ≥ 0 | spread penalty on the vertices, as §9.5 |
+| n_tr | number of training targets, so μ is per sample, as §9.5 |
+
+```
+J_B(Λ, Φ, b) = Σ_n Σ_t ‖ x_n(t+1) − k_n(t) − Σ_v λ_{n,ω(t),v} Θ_v z_n(t) ‖²_{Σ⁻¹}  +  μ n_tr Σ_v ‖φ_v − φ̄‖²_H̄
+```
+
+A kick enters the target x(t+1), so through the lags it reaches every later prediction: the network spreads and damps it. The
+evoked kernels of §3 instead are subtracted from x before the fit, regressors included, so the network never sees them.
+
+**Steps,** each an exact block minimiser, so J_B never increases:
+
+- λ-step, every window: λ = argmin_{λ ∈ Δ_V} λᵀ Q λ − 2 λᵀ q, with Q_vu = Σ_{t∈ω} (Θ_v z(t))ᵀ Σ⁻¹ (Θ_u z(t)) and
+  q_v = Σ_{t∈ω} (Θ_v z(t))ᵀ Σ⁻¹ (x(t+1) − k(t)). Solved exactly by face enumeration (`simplex_qp`, §9.5); script 18 already
+  solves this, batched.
+- Φ-step: §9.5's, with windows in place of bins:
+  (Σ_{n,ω} λ λᵀ ⊗ H_{n,ω} + μ n_tr (I_V − 11ᵀ/V) ⊗ H̄) vec Φ = Σ_{n,ω} λ ⊗ h_{n,ω}, where H_{n,ω}, h_{n,ω} are §4.2's forms of
+  the window's statistics with x(t+1) − k(t) as the target. It needs V(V+1)/2 weighted Gram sums Σ λ_v λ_u G_{n,ω} (10 at V = 4),
+  rebuilt every sweep from all targets.
+- b-step: with every channel free and one Σ for all targets, the GLS solution is the residual averaged over trials,
+  b_{e,ℓ} = mean_n [ x_n(t+1) − Σ_v λ_v Θ_v z_n(t) ] at t = t_{n,e} + ℓ (masked targets left out), wherever no two kicks
+  overlap on a trial. Where they do (go and touch less than L samples apart), the joint least-squares solution.
+
+**Start:** the vertices of the current fit (§9.6), weights from script 18's window solver, b = 0. **Stop:** |ΔJ_B| ≤ 10⁻⁷ |J_B| or
+n_iter sweeps. **Σ:** fixed during the fit, from the fixed network fitted with kicks (§4.3 with the kick columns added), as §6.1
+uses GDAR's Σ̂.
+
+**Held-out scoring:** test trials' weights from the causal window (the w targets before t, as §10 test 3) and the training b. The
+kicks are causal too: a kick follows its event, so it needs only event times that have already happened. Every row is scored with
+one Σ, that of the fixed network with kicks on the training folds, on the same targets:
+
+| row | weights | events |
+|---|---|---|
+| GDAR | none (one operator) | none |
+| fixed network + kicks | none | kicks |
+| current fit (§9.6) | clock, by bin | none (or §3 removal) |
+| A | clock, interpolated | none (or §3 removal) |
+| two-stage (script 18 now) | causal windows, on the binned vertices | none |
+| B without kicks | causal windows | none |
+| B with kicks | causal windows | kicks |
+
+The evidence for a network that changes beyond the events is B with kicks against the fixed network with the same kicks.
+
+**Control:** the quadratic-stability LMI of §12.2 holds at every λ in the simplex, however fast λ changes, and its single gain needs
+no λ at all. A controller with one gain per vertex, u(t) = −(Σ_v λ_v(t) F_v) x(t) (Baranyi 2004, eq. 14), needs λ(t) as it
+happens; B's causal weights give it with no clock and no event time that has not yet passed.
+
+**Size on 11-12** (default sample set: 166,332 targets, N = 22, 4 reach directions): the rank 3 binned model has 3,495 numbers.
+Windows of 10 targets add about 49,900 weights (about 16,600 windows, 3 free weights each). Kicks shared by the directions add
+22 × L × 3 numbers: 66, 198 and 660 at L = 1, 3 and 10; per direction, 4 times as many. The data hold 3.66 million numbers.
+
+### 15.4 What B needs: a size rule, a window, a kick length
+
+- **Size.** At μ = 0 the weight constraint does not fix the vertices. Any simplex that contains the fitted one fits at least as
+  well: every old mix is still a mix, and a window whose own best fit lies outside can now reach it. So the fit grows the simplex
+  until it holds every window's own best fit, and the vertices sit at the noisiest of about 16,600 windows (w = 10 on 11-12)
+  instead of around 16 averages. The same tie exists with bins (§9.5, Properties), where §9.6's regular simplex settles it.
+  Proposed: μ chosen by held-out likelihood inside each training set, as §9.5, from {0, 10⁻³, 10⁻², 10⁻¹, 1}. On script 15's
+  synthetic plants μ = 10⁻³ and 10⁻² moved §9.5's vertices away from the truth, so the synthetic checks of §15.7 include the size
+  rule. B has no stability rule for its vertices: their spectral radii are reported, and a constraint would be new math.
+- **Window.** w sets how fast the network may change. Proposed: w ∈ {10, 20, 40} targets (30, 60, 120 ms), chosen by held-out
+  likelihood inside each training set. In script 18, with the binned vertices fixed, 60 and 120 ms gave about the same gain:
+  +0.2253 and +0.2247 evoked left in, +0.2817 and +0.2831 removed, against the clock's +0.1671 and +0.2199
+  (`cache/18_run_overlap1_mask.log`).
+- **Kick length.** L is the assumption that separates an input from a change of the network, so it is set, not fitted. A kick
+  moves the state once and the network carries it on. A change of the network changes how every later target follows from its
+  past. Anything lasting longer than L after an event is credited to the network. Held-out likelihood would tend to favour longer
+  kicks, which can take over part of the dynamics. Proposed: report L = 1, 3 and 10 samples (3, 9, 30 ms), all shorter than the
+  shortest window.
+
+### 15.5 Inputs without event times
+
+On data with no event times, kick times would have to come from the data: targets whose residual is far larger than Σ predicts
+(r(t)ᵀ Σ⁻¹ r(t) above a χ²_N quantile), or jumps in the estimated weights. A detected kick can be a real fast change of the
+network, so this separates the two less well than known events do. Not proposed for IOS, where the events are known. Listed for
+the general API (`docs/API_PLAN.md`).
+
+### 15.6 Three ways to treat the evoked response
+
+| | what is modelled | what the network sees |
+|---|---|---|
+| evoked left in (now) | nothing; the changing operator can take it up | the whole wave |
+| evoked removed (§3, now) | free kernels per event and reach direction, 9 ms bins over windows up to 2 s, fitted and subtracted before the fit | none of the fitted wave |
+| kicks (proposed) | b_{e,ℓ} for L samples after each event, inside the model | the kick, which it spreads and damps |
+
+On the §8.7 null (fixed network plus each trial's wave, Δ = 1, masked) the clock fit gains +0.0214 at rank 3, against +0.2242 on
+the recordings. Window weights could also follow trial-to-trial changes in the wave, which that null does not contain. Which of
+the three describes the recordings better is testable: fixed network with §3 removal against fixed network with kicks, on the same
+held-out targets.
+
+### 15.7 Checks before any real-data run
+
+1. Synthetic: a fixed network driven by known kicks, no change of state. B with kicks gains nothing over the fixed network with
+   kicks, and its weights stay near constant. B without kicks shows how much it takes up.
+2. Synthetic: a planted two-vertex network that switches once per trial, at a different time on each trial, no kicks. B recovers
+   each trial's switch time and the operators the trials visit (the family; the vertices are one choice of coordinates, §9.6),
+   and its fitted kicks stay near 0.
+3. Both together, with the size rule and the window chosen inside training sets.
+4. Numerics: the b-step's closed form against brute-force least squares; the λ-step against `sym_tp.simplex_qp`; J_A and J_B
+   never increase; A equals §6 with one-hot weights; V = 1 with kicks equals the fixed network with kicks.
+5. Null at the recordings' scale: the fixed network fitted with kicks, driven by Gaussian noise with its Σ, plus the fitted kicks,
+   each trial's scaled by the factor that best fits that trial's own residual (least squares), so the null keeps the real
+   trial-to-trial changes in kick size. Any gain of B with kicks on it is taken up input.
+
+Limiting cases: V = 1 is GDAR plus kicks; L = 0 is B without kicks; w = a whole trial gives one weight vector per trial. Units: b
+in µV like x; λ and μ have none.
+
+### 15.8 Decisions for Aditya
+
+1. A: run next to the current fit and choose on the held-out numbers.
+2. B's window: w by held-out likelihood inside training sets, from {10, 20, 40}.
+3. B's size rule: μ by held-out likelihood inside training sets, as §9.5.
+4. Kick length: report L = 1, 3 and 10.
+5. Events: target, go and touch; kicks shared by the 4 reach directions first, per direction as a check (the §3 kernels are per
+   direction).
+6. Order: the synthetic checks first, then A and B on 11-12 with script 18's folds, then the null.
+
+The current fit (§9.6 on the 16 warped bins, Δ = 1 with the step mask) stays the default until Aditya decides.
+
+**Status:** proposed 2026-12-03, not approved.
