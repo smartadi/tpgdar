@@ -188,6 +188,61 @@ remains is not from face motion.
 p = face motion"). Vertex maps approved by Aditya 2026-12-02, "Approve" (gate block "how to draw the mouse vertex maps (edges,
 laser gains, predicted pulse response) and check whether they repeat").
 
+### 1.5 Mouse spontaneous, AL_0046 2026-02-12/1 (`scripts/mouse_04_behaviour_al0046.py`, `mouse_05_load_spont.py`, `mouse_06_spont_fit.py`)
+
+**Session.** Of 118 widefield sessions of AL mice with eye and face video, 6 have no laser, flat expStartStop and photodiode
+channels (no stimulus program), the fixed hemodynamic correction (47ac650) and no frame problem in the lab's 2026-11 frame-times
+audit. AL_0046 2026-02-12/1 (82.9 min, 174,124 widefield frames) is the one of them where the pupil is clear in 6 of 6 survey
+frames (survey note of 2026-12-03, shared notes folder).
+
+**Widefield** (read only): `corr/` V (500 components) with its timestamps, the first 500 components of
+`blue/svdSpatialComponents.npy`, `blue/meanImage.npy`; the whole record.
+- **Sites:** the 52 AL_0048 grid positions in mm (ML, AP from its `sites.csv`, a 1 mm lattice, ML −3.5 to 3.5, AP −4 to 3),
+  placed at `x = b_x + 57.8 ML`, `y = b_y − 57.8 AP` px (the DataBrowser and GDM_capsule convention; it reproduces AL_0048's
+  `x_px`, `y_px`). b is bregma in this day's widefield pixels. No bregma file exists for this day; until Aditya marks one,
+  b = (301.2, 227.9), the centroid of the dark spot at the midline of the blue mean image (provisional, `--bregma x,y` to change).
+- **Channels, rate, segments:** as §1.3: 20 × 20 px patches, `y_i(t) = 100 Σ_q Ū_iq V_q(t) / M_i` (% dF/F), every other frame
+  (17.5 Hz), consecutive 30 s segments n, each channel mean-centred within its segment. No input.
+- **Rewards:** 17 water rewards at times r (`rewardTimes.npy`, Timeline clock). A target x(s+1) with t_{s+1} in [r, r + 5 s) for
+  any r is dropped from the fit and the score; its sample still serves as a lag for later targets.
+
+**Behaviour** (`mouse_04`, run in the facemap conda env, which has OpenCV). Camera frames c = 1..348,251 at the times in
+`frameTimes.timestamps.npy` (68.97 Hz on the Timeline clock); face and eye frames are matched to them by index.
+- **Face motion** m_c: facemap's ROI motion energy (`face_proc.npy`, `motion[1]`), ROI x 192–475, y 20–616 px of the 784 × 624
+  face frame (snout, whiskers, mouth; `figures/mouse_04_face_roi.png`).
+- **Pupil** d_c: `seg_pupil`, copied unchanged from GDM_capsule `extract_behavior_al0048.py` with its defaults, on the grey eye
+  frame inside the ROI x 130–430, y 70–410 px of the 624 × 598 frame, set by inspection; the previous frame's pupil centre is
+  passed for continuity. d_c is the diameter of the circle with the pupil blob's area, in px. No blob that passes the finder's
+  tests gives NaN (blinks). Runs of NaN up to 0.5 s (34 frames) are filled by linear interpolation; longer runs stay NaN.
+
+**Scheduling variable**, for either trace v_c (pupil or face motion): `p_s = mean of v_c over the camera frames in (t_s − 2 s,
+t_s]`; NaN if any of them is NaN, or if there is none. τ_s = 8 F̂(p_s), F̂ the empirical CDF over the samples with a p. A target
+x(s+1) takes τ_{s+1}; a target without p is dropped. Bins g = 1..8, Δ = 1, scored with its own bin, as §1.4.
+
+**Model.** `x(s+1) = Σ_{k=1..K} A_k(p) x(s−k+1) + e(s)`, e ~ N(0, Σ); A_k symmetric on the diagonal and the 88 edges of the 1 mm
+graph, as §1.4. GDAR is one A for all p (the baseline, §4.3); TP-GDAR is §5.1.
+
+**Samples.** Within each segment, targets from index 24 (each sees 24 lags for every K), less the dropped ones; statistics summed
+within segments only. Folds: segment n in fold n mod 5.
+
+**Order K.** Held-out ℓ of GDAR alone, one bin, over K ∈ {1, 2, 3, 4, 6, 8, 12, 16, 24} (57 to 1,371 ms); the best is then fixed
+for every model of that run.
+
+**Models, score, null.** As §1.4 without the input: GDAR, a separate fit per bin, TP-GDAR r = 2 and 3 (joint fit, 25 sweeps); on
+all data the stable regular hull (§9.6). Gain over GDAR in nats per held-out target, own Σ shrunk 1 %, fold SE. Null: p moved
+between segments by a random permutation (seed 0), as §1.4. Each run is done twice: p = pupil and p = face motion.
+
+**Checks.** The finder on 24 frames spread over the session, without the previous frame (`figures/mouse_04_pupil_check.png`):
+on the pupil in 22; the two misses (75.1 and 82.1 min) are brighter frames with a small pupil. In the full pass: the share of
+frames with a pupil, gap lengths, the mean ROI brightness over time, and a second set of frames. In the loader: channel sd, PSD,
+rank, share of targets dropped, and the correlation between the pupil and face-motion p.
+
+**Status:** approved by Aditya 2026-12-03, "Approve" (gate block "fit GDAR and TP-GDAR on AL_0046 2026-02-12/1, a recording with
+no stimulation. p is either pupil diameter or face motion, fitted separately."). Aditya then asked for the math in full ("wait,
+just give me math first"); the equations of this section, with the finder's tests and facemap's motion energy written out, were
+approved 2026-12-03, "Approve" (gate block "the math of the spontaneous fit on AL_0046 2026-02-12/1, before anything is
+fitted"). Bregma is provisional (above).
+
 ## 2. The scheduling variable p
 
 Labels are per target sample; −1 means the sample is not used. Times t are in ms re target onset.
@@ -816,6 +871,7 @@ transcripts stamp UTC. No research-log entry has the `Math approved by Aditya` l
 | 1.3 | mouse grid rate: every other frame, no filter (replaces the zero-phase decimation) | approved | 2026-12-02 | "Approve" | "replace the decimation in MATH §1.3 with every other frame, no filter" | L-2026-12-02-b |
 | 1.4 | mouse grid first fit: graph-supported A, neighbour-footprint B (2 lags), p = 2 s face motion, 8 quantile bins with Δ = 1, K by CV, folds by segment, null by moving p between segments, both sources | approved | 2026-12-02 | "Approve" | "the first GDAR vs TP-GDAR fit on the 07-10 grid, with p = face motion" | L-2026-12-02-c |
 | 1.4 | mouse grid vertex maps: naming rule, Σ_k A_k edge maps, lit-site laser gain, predicted pulse response over 571 ms, data by bin, split-half and blue r | approved | 2026-12-02 | "Approve" | "how to draw the mouse vertex maps (edges, laser gains, predicted pulse response) and check whether they repeat" | L-2026-12-02-d |
+| 1.5 | mouse spontaneous AL_0046 02-12/1: same 52 sites placed from bregma, §1.3 channels without input, rewards + 5 s dropped, pupil (GDM_capsule finder, 0.5 s gap fill) and facemap face motion as two separate p, K grid to 24, otherwise §1.4 | approved | 2026-12-03 | "Approve" (twice) | "fit GDAR and TP-GDAR on AL_0046 2026-02-12/1, a recording with no stimulation. p is either pupil diameter or face motion, fitted separately."; "the math of the spontaneous fit on AL_0046 2026-02-12/1, before anything is fitted" | L-2026-12-03-a |
 | 2 | phases, go-locked bins, warped bins | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-a |
 | 2.4 | overlapping bins: weights split over a window of Δ bins, across events; scoring by the own bin | approved | 2026-11-23 | "Approve" | "fit each bin's operator on its own samples plus part of its left and right neighbours' (crossing target, go and touch), with borrowed samples' weight split; predict each sample with its own bin's operator" | L-2026-11-23-b |
 | 3 | evoked kernels | not yet approved | | | | L-2026-11-02-a |
@@ -871,3 +927,5 @@ Each needs Aditya's decision through the gate. The current method is listed firs
 11. **Mouse grid source** (§1.3): the new correction (current), whose filter moves part of the left response to before the
     pulse; uncorrected `blue` V, which keeps the blood signal; or a correction with a one-way filter. The rate was settled on
     2026-12-02 (every other frame). No fit has been run on any source.
+12. **Bregma for AL_0046 2026-02-12** (§1.5): the centroid of the dark midline spot (current, provisional), or Aditya's mark in
+    DataBrowser. The visible midline looks a little left of the spot (by eye).
