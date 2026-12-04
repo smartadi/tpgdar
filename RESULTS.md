@@ -1150,7 +1150,9 @@ high bin, the data can't settle it on this day.
 
 Math in MATH §1.5, approved by Aditya 2026-12-03. Sources: `cache/mouse_06_run_face.log`, `_face_null.log`, `_pupil.log`,
 `_pupil_null.log`; data `cache/mouse_05_run.log`, pupil pass `cache/mouse_04_run.log`. Shares by bin, rank differences and
-the face / pupil ratios come from a scratch read of `cache/mouse_06_results_*.pkl` (`spont_summary.py`, not in the repo).
+the face / pupil ratios come from a scratch read of the result files, now kept in `cache/darkspot/mouse_06_results_*.pkl`
+(`spont_summary.py`, not in the repo). These runs used the provisional dark-spot bregma; the refit with Aditya's bregma mark
+(2026-12-04, below) replaces them.
 
 **Data.** No laser, no visual stimulus. 52 sites placed from a provisional bregma (MATH §14 item 12), % dF/F at 17.5 Hz,
 87,062 samples, 166 segments of 30 s (the last 25 s), no input. 17 rewards; the 680 possible targets within 5 s after one are
@@ -1199,3 +1201,32 @@ different targets (the pupil run drops 2,444 more), so each gain is against its 
 by the spout, so licking counts as face motion. Pupil and face motion are correlated (r 0.64); these fits do not say whether
 pupil adds anything once face motion is known. The pupil finder misses bright frames and most of the last 2 minutes. The
 vertex maps of this session are not drawn.
+
+### Refit with Aditya's bregma mark, 2026-12-04
+
+Aditya marked bregma in DataBrowser at (292.3, 223.5) px, 9.9 px (0.17 mm) left of and above the dark spot (301.2, 227.9); he
+noted the focus may be a bit off on this session. Sites move by the same 0.17 mm. Sources: `cache/mouse_05_run_marked.log`,
+`cache/mouse_06_run_face_marked.log`, `_face_null_marked.log`, `_pupil_marked.log`, `_pupil_null_marked.log`; differences
+from a scratch read of the new result files against `cache/darkspot/` (`spont_compare.py`, not in the repo).
+
+**Data.** Channel sd median 2.641 % dF/F (2.654 with the dark spot), condition 2.38e4 (1.89e4). p, bins and targets are the
+same as before.
+
+**Held-out gain over GDAR, nats per target (fold SE).** K = 24 again, at the top of the grid (held-out ℓ at K = 12, 16, 24:
+−17.8605, −17.8564, −17.8491 on face targets).
+
+| model | face motion | null | pupil | null |
+|---|---|---|---|---|
+| separate fit per bin | +0.3248 (0.0181) | −0.1025 (0.0097) | +0.1285 (0.0137) | −0.1084 (0.0123) |
+| TP-GDAR rank 2 | +0.3073 (0.0095) | −0.0257 (0.0030) | +0.1702 (0.0088) | −0.0277 (0.0039) |
+| TP-GDAR rank 3 | **+0.3420 (0.0110)** | −0.0434 (0.0027) | **+0.1761 (0.0109)** | −0.0493 (0.0056) |
+
+- Against the dark spot, TP gains rise by +0.0101 (rank 2) and +0.0099 (rank 3) with face motion, and by +0.0058 and +0.0054
+  with pupil. They rise on every fold (face +0.0080 to +0.0125, pupil +0.0004 to +0.0107). The nulls move by 0.0013 or less.
+- Everything else reads as before. TP gains on every fold and the nulls lose on every fold. Face gives 1.94 times the pupil's
+  gain at rank 3. Rank 3 beats rank 2 by +0.0348 (face) and +0.0059 (pupil), on every fold. Bins 1 and 8 hold 43.6 % (face) and
+  50.5 % (pupil) of the rank 3 gain.
+- **Vertices.** Rank 2 weights move by at most 0.016 (face) and 0.024 (pupil) from the dark-spot fit; hulls stable at the first
+  candidate (face radii 0.931, 0.976, 0.988; pupil 0.936, 0.987, 0.967), the same low-to-high order.
+
+**Limits.** As above, without the provisional bregma. The mark's precision is limited by the image's focus.

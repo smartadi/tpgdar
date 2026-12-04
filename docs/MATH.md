@@ -199,8 +199,10 @@ frames (survey note of 2026-12-03, shared notes folder).
 `blue/svdSpatialComponents.npy`, `blue/meanImage.npy`; the whole record.
 - **Sites:** the 52 AL_0048 grid positions in mm (ML, AP from its `sites.csv`, a 1 mm lattice, ML −3.5 to 3.5, AP −4 to 3),
   placed at `x = b_x + 57.8 ML`, `y = b_y − 57.8 AP` px (the DataBrowser and GDM_capsule convention; it reproduces AL_0048's
-  `x_px`, `y_px`). b is bregma in this day's widefield pixels. No bregma file exists for this day; until Aditya marks one,
-  b = (301.2, 227.9), the centroid of the dark spot at the midline of the blue mean image (provisional, `--bregma x,y` to change).
+  `x_px`, `y_px`). b is bregma in this day's widefield pixels. Aditya marked it in DataBrowser on 2026-12-04:
+  b = (292.3, 223.5), read from the session's `bregma.npy` (he noted the focus may be a bit off on this session). Before that,
+  b = (301.2, 227.9), the centroid of the dark spot at the midline of the blue mean image (provisional, 9.9 px or 0.17 mm right
+  of and below his mark); `--bregma x,y` overrides the file.
 - **Channels, rate, segments:** as §1.3: 20 × 20 px patches, `y_i(t) = 100 Σ_q Ū_iq V_q(t) / M_i` (% dF/F), every other frame
   (17.5 Hz), consecutive 30 s segments n, each channel mean-centred within its segment. No input.
 - **Rewards:** 17 water rewards at times r (`rewardTimes.npy`, Timeline clock). A target x(s+1) with t_{s+1} in [r, r + 5 s) for
@@ -927,5 +929,5 @@ Each needs Aditya's decision through the gate. The current method is listed firs
 11. **Mouse grid source** (§1.3): the new correction (current), whose filter moves part of the left response to before the
     pulse; uncorrected `blue` V, which keeps the blood signal; or a correction with a one-way filter. The rate was settled on
     2026-12-02 (every other frame). No fit has been run on any source.
-12. **Bregma for AL_0046 2026-02-12** (§1.5): the centroid of the dark midline spot (current, provisional), or Aditya's mark in
-    DataBrowser. The visible midline looks a little left of the spot (by eye).
+12. **Bregma for AL_0046 2026-02-12** (§1.5): settled 2026-12-04. Aditya marked it in DataBrowser, (292.3, 223.5); it replaces
+    the provisional dark spot (301.2, 227.9). Its precision is limited by the focus of this session's image.

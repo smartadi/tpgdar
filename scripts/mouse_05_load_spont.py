@@ -7,8 +7,8 @@ facemap's face_proc.npy. Site positions in mm come from the AL_0048 grid export.
 cache/mouse_04_behaviour_AL0046_0212.npz (`mouse_04_behaviour_al0046.py`); without it p_pupil is left empty and the
 script says so. Writes cache/mouse_spont_AL0046_0212.npz (git-ignored) and figures/mouse_05_*.png.
 
-    python scripts/mouse_05_load_spont.py                       # bregma = the provisional dark spot (MATH 1.5)
-    python scripts/mouse_05_load_spont.py --bregma 295.0,228.0  # bregma in widefield px (x, y)
+    python scripts/mouse_05_load_spont.py                       # bregma = Aditya's DataBrowser mark (bregma.npy, MATH 1.5)
+    python scripts/mouse_05_load_spont.py --bregma 301.2,227.9  # bregma in widefield px (x, y); this one is the dark spot
 """
 import csv
 import sys
@@ -43,9 +43,15 @@ def patch_mean(img, xp, yp):
 
 
 def bregma():
+    """--bregma x,y if given; else Aditya's DataBrowser mark (REC/bregma.npy: x, y in mean-image px, 0-based); else the
+    provisional dark spot (MATH 1.5)."""
     if "--bregma" in sys.argv:
         bx, by = (float(v) for v in sys.argv[sys.argv.index("--bregma") + 1].split(","))
         return (bx, by), "given"
+    f = REC / "bregma.npy"
+    if f.is_file():
+        bx, by = np.asarray(np.load(f, allow_pickle=False), float).ravel()
+        return (bx, by), "DataBrowser bregma.npy"
     return BREGMA_SPOT, "provisional dark spot"
 
 
