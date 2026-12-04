@@ -1145,3 +1145,57 @@ positive, most across the midline, and each site's own term is slightly larger. 
 slower shared activity while the face moves; it is an association with face motion, not a test of cause. The state difference
 in the laser response does not repeat (halves r 0.35) and does not match the data (r 0.04). With 6 pulses per site in the
 high bin, the data can't settle it on this day.
+
+## Mouse spontaneous, AL_0046 2026-02-12/1: GDAR vs TP-GDAR with p = face motion and p = pupil (`mouse_06_spont_fit.py`), 2026-12-03
+
+Math in MATH §1.5, approved by Aditya 2026-12-03. Sources: `cache/mouse_06_run_face.log`, `_face_null.log`, `_pupil.log`,
+`_pupil_null.log`; data `cache/mouse_05_run.log`, pupil pass `cache/mouse_04_run.log`. Shares by bin, rank differences and
+the face / pupil ratios come from a scratch read of `cache/mouse_06_results_*.pkl` (`spont_summary.py`, not in the repo).
+
+**Data.** No laser, no visual stimulus. 52 sites placed from a provisional bregma (MATH §14 item 12), % dF/F at 17.5 Hz,
+87,062 samples, 166 segments of 30 s (the last 25 s), no input. 17 rewards; the 680 possible targets within 5 s after one are
+dropped (of 83,078). Face motion: facemap's ROI motion energy, every target has p; bin edges 5,403 to 12,100 (motion units).
+Pupil: found in 96.65 % of 348,251 eye frames. After filling gaps up to 0.5 s, 2.53 % of frames have none. Most misses are
+at the end (found in 62.8 % of frames from 80.1 to 82.0 min, 9.9 % from 82.0 min on; imaging ends at 83.0 min) and in the
+brightest frames (no pupil in 27.5 % of the brightest decile, 4.8 % of the darkest, 0.3 % or less in the others). 2,556
+targets have no pupil p, 3,124 are dropped in all. Pupil bin edges 35.3 to 59.2 px; diameter median 46.0 px, 99th percentile
+85.8 px. Diameters above 85 px are dilated pupils (8 random frames looked at); the diameter changes by at most 8.6 px between
+frames in 99.9 % of frame pairs. Pupil p against face p over 84,414 samples: Pearson r 0.643, Spearman 0.678.
+
+**Order.** K = 24 (1,371 ms), the top of the grid, in all four runs. Held-out ℓ of GDAR at K = 12, 16, 24: −17.7838,
+−17.7795, −17.7716 nats/target (face targets); −17.5744, −17.5704, −17.5629 (pupil targets). 3,360 numbers per operator.
+
+**Held-out gain over GDAR, nats per target (fold SE).** Each run's GDAR is fitted and scored on that run's own targets.
+
+| model | face motion | null (face p moved between segments) | pupil | null (pupil p moved between segments) |
+|---|---|---|---|---|
+| separate fit per bin | +0.3143 (0.0175) | −0.1038 (0.0105) | +0.1219 (0.0144) | −0.1086 (0.0133) |
+| TP-GDAR rank 2 | +0.2971 (0.0094) | −0.0257 (0.0024) | +0.1644 (0.0087) | −0.0266 (0.0038) |
+| TP-GDAR rank 3 | **+0.3322 (0.0111)** | −0.0441 (0.0025) | **+0.1708 (0.0107)** | −0.0480 (0.0061) |
+
+- TP-GDAR gains on every fold with either p (rank 3: face +0.299 to +0.361, pupil +0.147 to +0.200). With p moved between
+  segments it loses on every fold (face rank 2: −0.019 to −0.033, pupil rank 2: −0.014 to −0.036).
+  So the gain needs p at the right time.
+- Face motion gives 1.94 times the pupil's gain at rank 3 (1.81 at rank 2).
+- Rank 3 beats rank 2 by +0.0351 with face (every fold, +0.030 to +0.041) and by +0.0063 with pupil (every fold, +0.0003 to
+  +0.0134).
+- By bin, rank 3, low to high p. Face: +0.466, +0.177, +0.191, +0.187, +0.203, +0.305, +0.406, +0.734; bins 1 and 8 hold
+  45 % of the summed gain. Pupil: +0.215, +0.134, +0.069, +0.056, +0.021, +0.109, +0.274, +0.490; bins 1 and 8 hold 51 %.
+  With pupil the separate per-bin fits lose in bin 5 (−0.053) and are near zero in bins 3 and 4.
+- Against the AL_0048 07-10 grid day (laser on, K = 12, face motion): rank 2 gained +0.1325 there, +0.2971 here.
+
+**Vertices (all data, stable hull §9.6).** GDAR spectral radius 0.976 in both. Rank 2, face: stable at the first candidate,
+vertex radii 0.936, 0.984, 0.986. Bin 1 is 1.00 on vertex 2 and bin 8 0.97 on vertex 3; bins 2 to 7 move between them
+(vertex 3: 0.06, 0.19, 0.31, 0.50, 0.65, 0.80). Vertex 1 takes at most 0.29. Rank 2, pupil: stable at the first candidate,
+radii 0.936, 0.983, 0.978. Bin 1 is 1.00 on vertex 3 and bin 8 1.00 on vertex 2; bins 2 to 7 move between them (vertex 2:
+0.04, 0.16, 0.32, 0.42, 0.54, 0.78). Vertex 1 takes at most 0.20. So with either p the rank 2 fit reads as a low and a high
+state with a graded mix in between, as on AL_0048. Rank 3: face stable at candidate 6 (radii 0.980, 0.914, 0.981, 0.982),
+pupil at candidate 2 (0.971, 0.991, 0.929, 0.983); both put bin 1 and bin 8 on their own vertices (face 0.90 and 0.89,
+pupil 0.97 and 0.96) and the middle bins on a third. Null, rank 2: simplex size h 0.172 (face) against 0.615, 0.187 (pupil)
+against 0.512.
+
+**Limits.** One session, one mouse, bregma provisional. K is at the top of its grid. The face and pupil runs score slightly
+different targets (the pupil run drops 2,444 more), so each gain is against its own GDAR. The facemap ROI takes in the mouth
+by the spout, so licking counts as face motion. Pupil and face motion are correlated (r 0.64); these fits do not say whether
+pupil adds anything once face motion is known. The pupil finder misses bright frames and most of the last 2 minutes. The
+vertex maps of this session are not drawn.
