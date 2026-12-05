@@ -31,6 +31,7 @@ metric Hbar (0.5 ||.||^2_Hbar is nats per sample):
   check 4  per fit: the largest rise of J_B over the block steps, and the gap between the Psi-step's quadratic form and
            J_B recomputed from the data
 Run:  .venv\Scripts\python scripts/21_binless_synthetic.py [--quick]
+      --summary and --plot redo the tables and figures/21_binless_synthetic.png from the saved fits, without fitting.
 """
 
 from __future__ import annotations
@@ -300,18 +301,24 @@ def gain(rows, mask, name, base="GDAR"):
     return float(diff[mask].mean()), float(per.std(ddof=1) / np.sqrt(len(per)))
 
 
+def scored(res, check):
+    """One check's held-out rows (base rows and every B fit), the targets every row scores, and the fits by (L, w, mu)."""
+    rows = dict(res[check]["rows"])
+    fits = {(r["L"], r["w"], r["mu"]): r for r in res["fits"] if r["check"] == check}
+    for (L, w, mu), r in fits.items():
+        rows[("B", L, w, mu)] = r["ll"]
+    J = rows["GDAR"].shape[1]
+    mask = res[check]["keep_te"] & (np.arange(J) >= max(WINDOWS))[None]
+    for v in rows.values():
+        mask &= ~np.isnan(v)
+    return rows, mask, fits
+
+
 def summarize(res):
     for check in (1, 2):
         B = res[check]
-        rows = dict(B["rows"])
-        fits = {(r["L"], r["w"], r["mu"]): r for r in res["fits"] if r["check"] == check}
-        for (L, w, mu), r in fits.items():
-            rows[("B", L, w, mu)] = r["ll"]
-        J = rows["GDAR"].shape[1]
-        mask = B["keep_te"] & (np.arange(J) >= max(WINDOWS))[None]
-        for v in rows.values():
-            mask &= ~np.isnan(v)
-        name = {1: "fixed network plus kicks (L = 3)", 2: "switch from hold 2/4 to move 2/4, no kicks"}[check]
+        rows, mask, fits = scored(res, check)
+        name ={1: "fixed network plus kicks (L = 3)", 2: "switch from hold 2/4 to move 2/4, no kicks"}[check]
         log(f"\n=== check {check}, {name}: held-out gain over GDAR, nats/sample (SE over {len(B['te'])} test trials), "
             f"{int(mask.sum())} targets")
         for k in ("truth", "fixed + kicks") + tuple(("start", w) for w in WINDOWS):
@@ -331,6 +338,11 @@ def summarize(res):
         for w in WINDOWS:
             log(f"    w {w:2d}  " + "  ".join("{:+.4f} ({:.4f})".format(*gain(rows, mask, ("B", 3, w, mu), "fixed + kicks"))
                                           for mu in MUS))
+        if check == 2:
+            log("  B with kicks less start with the same w (same targets):")
+            for w in WINDOWS:
+                log(f"    w {w:2d}  " + "  ".join("{:+.4f} ({:.4f})".format(*gain(rows, mask, ("B", 3, w, mu), ("start", w)))
+                                              for mu in MUS))
         if check == 1:
             log("  operator distance from the truth, training windows, 0.5 ||.||^2_Hbar nats/sample, windows holding a kick / rest:")
             for L in LS:
@@ -370,9 +382,125 @@ def summarize(res):
                     f"mu {mu:g}: {fits[(L, w, mu)]['sweeps']}{'' if fits[(L, w, mu)]['converged'] else '*'} "
                     f"{fits[(L, w, mu)]['rise']:.1e} {fits[(L, w, mu)]['quad_gap']:.1e} {fits[(L, w, mu)]['rho'].max():.3f}"
                     for mu in MUS))
+    fits = res["fits"]
+    capped = [r for r in fits if not r["converged"]]
+    last = [abs(r["J"][-2] - r["J"][-1]) / abs(r["J"][-1]) for r in capped]
+    per = ", ".join(f"check {c}: {sum(not r['converged'] for r in fits if r['check'] == c)} of "
+                    f"{sum(r['check'] == c for r in fits)}" for c in (1, 2))
+    log(f"\nall {len(fits)} fits: largest relative rise of J_B over a block step {max(r['rise'] for r in fits):.1e}, largest "
+        f"quadratic-form gap {max(r['quad_gap'] for r in fits):.1e}; {len(capped)} stopped at the {N_ITER}-sweep cap ({per})"
+        + (f", last relative change {min(last):.1e} to {max(last):.1e} (tolerance {TOL:g})" if last else ""))
+    high = sorted({r["mu"] for r in fits if r["rho"].max() >= 1})
+    log(f"  a vertex with spectral radius >= 1 in {sum(r['rho'].max() >= 1 for r in fits)} fits, all with mu in "
+        f"{{{', '.join(f'{m:g}' for m in high)}}}; largest radius over the fits with mu >= 0.01: "
+        f"{max(r['rho'].max() for r in fits if r['mu'] >= 1e-2):.3f}")
+
+
+def plot(res, mu_fig=0.01):
+    """Figure of checks 1 and 2 from the saved fits, no refitting: figures/21_binless_synthetic.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+
+    ink, ink2, grid, axis = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+    col = dict(zip(WINDOWS, ("#257de0", "#f47230", "#00b894")))          # categorical slots 1 to 3, fixed order
+    plt.rcParams.update({"font.size": 9, "axes.edgecolor": axis, "axes.labelcolor": ink2, "axes.titlesize": 10,
+                         "axes.titlecolor": ink, "xtick.color": ink2, "ytick.color": ink2, "text.color": ink,
+                         "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": grid,
+                         "grid.linewidth": 0.8, "axes.axisbelow": True, "legend.frameon": False, "lines.linewidth": 1.5})
+    xm = np.arange(len(MUS))
+    solid = dict(marker="o", ms=5)
+    hollow = dict(ls="--", marker="s", ms=4.5, mfc="white")
+    fig, ax = plt.subplots(2, 3, figsize=(13.5, 8))
+
+    def mu_axis(a):
+        a.set_xticks(xm, [f"{mu:g}" for mu in MUS])
+        a.set_xlabel(r"spread penalty $\mu$")
+
+    def legend(a, extra, **kw):
+        a.legend(handles=[Line2D([], [], color=col[w], lw=2, label=f"w = {w}") for w in WINDOWS] + extra, **kw)
+
+    rows, mask, fits = scored(res, 1)
+    a = ax[0, 0]
+    for w in WINDOWS:
+        g = np.array([gain(rows, mask, ("B", 3, w, mu), "fixed + kicks") for mu in MUS])
+        a.errorbar(xm, g[:, 0], g[:, 1], color=col[w], **solid)
+    a.axhline(0, color=ink2, lw=1)
+    a.set(title="Check 1: B with kicks less fixed + kicks", ylabel="held-out nats per sample")
+    mu_axis(a)
+    legend(a, [], loc="lower right")
+    for a, L, name in ((ax[0, 1], 0, "B without kicks"), (ax[0, 2], 3, "B with kicks")):
+        for w in WINDOWS:
+            a.plot(xm, [fits[(L, w, mu)]["dist_kick"] for mu in MUS], color=col[w], **solid)
+            a.plot(xm, [fits[(L, w, mu)]["dist_rest"] for mu in MUS], color=col[w], **hollow)
+        a.set(yscale="log", title=f"Check 1, {name}: training windows", ylabel="operator distance from the truth (nats per sample)")
+        mu_axis(a)
+    lims = np.array([a.get_ylim() for a in ax[0, 1:]])
+    for a in ax[0, 1:]:
+        a.set_ylim(lims[:, 0].min(), lims[:, 1].max())
+    legend(ax[0, 1], [Line2D([], [], color=ink2, **solid, label="windows holding a kick"),
+                      Line2D([], [], color=ink2, **hollow, label="other windows")], loc="lower left")
+
+    rows, mask, fits = scored(res, 2)
+    a = ax[1, 0]
+    for w in WINDOWS:
+        g = np.array([gain(rows, mask, ("B", 3, w, mu)) for mu in MUS])
+        a.errorbar(xm, g[:, 0], g[:, 1], color=col[w], **solid)
+        a.axhline(gain(rows, mask, ("start", w))[0], color=col[w], lw=1, ls=":")
+    a.axhline(gain(rows, mask, "truth")[0], color=ink, lw=1)
+    a.set(title="Check 2: held-out gain over GDAR", ylabel="nats per sample", ylim=(0, None))
+    mu_axis(a)
+    legend(a, [Line2D([], [], color=ink2, lw=1, ls=":", label="start (§9.6 vertices), same w"),
+               Line2D([], [], color=ink, lw=1, label="truth")], loc="lower center", ncol=2)
+
+    a = ax[1, 1]
+    d = np.load(DATA.format(check=2))
+    sw, ts, keep, train = d["switch"], d["ts"], d["keep"], d["train"]
+    te = res[2]["te"]
+    rel = np.arange(-84, 68)                                              # samples from the switch
+    for w in WINDOWS:
+        r = fits[(3, w, mu_fig)]
+        des = make_design(keep & train[:, None], ts, w)
+        at, qt = r["alpha_w"][des.win], des.s - sw[des.trial]
+        ok = res[2]["keep_te"] & (np.arange(len(ts)) >= w)[None]
+        ae, qe = r["alpha_te"][ok], (ts[None] - sw[te][:, None])[ok]
+        a.plot(rel * DT, [np.median(at[qt == q]) for q in rel], color=col[w])
+        a.plot(rel * DT, [np.median(ae[qe == q]) for q in rel], color=col[w], ls="--")
+    a.axvline(0, color=ink2, lw=1)
+    a.set(title=f"Check 2: weights around the switch, $\\mu$ = {mu_fig:g}", xlabel="time from the true switch (ms)",
+          ylabel="median position, hold 2/4 (0) to move 2/4 (1)")
+    legend(a, [Line2D([], [], color=ink2, label="training windows"),
+               Line2D([], [], color=ink2, ls="--", label="held-out, causal weights")], loc="upper left")
+
+    a = ax[1, 2]
+    for w in WINDOWS:
+        a.plot(xm, [fits[(3, w, mu)]["rec"][0] for mu in MUS], color=col[w], **solid)
+        a.plot(xm, [fits[(3, w, mu)]["rec"][1] for mu in MUS], color=col[w], **hollow)
+    sep = next(iter(fits.values()))["sep"]
+    a.axhline(sep, color=ink, lw=1)
+    a.text(xm[0], sep * 1.08, "distance between the two true operators", va="bottom", color=ink2, fontsize=8)
+    a.set(yscale="log", ylim=(5e-3, 3), title="Check 2: true operators against the fitted simplex",
+          ylabel="distance to the simplex (nats per sample)")
+    mu_axis(a)
+    legend(a, [Line2D([], [], color=ink2, **solid, label="hold 2/4"),
+               Line2D([], [], color=ink2, **hollow, label="move 2/4")], loc="center left")
+    fig.tight_layout()
+    path = os.path.join(ROOT, "figures", "21_binless_synthetic.png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fig.savefig(path, dpi=130)
+    log(f"figure -> {path}")
 
 
 def main():
+    if "--summary" in sys.argv or "--plot" in sys.argv:                  # from the saved fits, no refitting
+        with open(OUT, "rb") as fh:
+            res = pickle.load(fh)
+        if "--summary" in sys.argv:
+            summarize(res)
+        if "--plot" in sys.argv:
+            plot(res)
+        return
     t0 = time.time()
     D = s12.load()
     if QUICK:

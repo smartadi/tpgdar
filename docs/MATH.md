@@ -8,7 +8,7 @@ goes through the method gate first. Code comments cite sections as `MATH §n`.
 
 Written 2026-11-21 from the code, not from earlier descriptions. Checked again against the code and the run logs on 2026-12-03
 (L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal (L-2026-12-03-b); its model B
-was coded on 2026-12-04 and approved for synthetic checks only (§15.9, L-2026-12-04-b).
+was coded on 2026-12-04, approved for synthetic checks only, and run on them the same day (§15.9, L-2026-12-04-b and -c).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1102,7 +1102,7 @@ L-2026-12-04-b); the earlier ones don't.
 | 11 (rest) | model spectrum, radius, edge maps, VAF, reliability | not yet approved | | | | L-2026-11-02-a |
 | 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
-| 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b |
+| 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
 | 15 (rest) | model A; B on the recordings; check 3, the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
@@ -1386,7 +1386,8 @@ trial. Units: $b$ in µV like $x$; $\lambda$ and $\mu$ have none.
 The current fit (§9.6 on the 16 warped bins, $\Delta = 1$ with the step mask) stays the default until Aditya decides.
 
 **Status:** proposed 2026-12-03. Model B (§15.3) approved 2026-12-04 for coding and for checks 1, 2 and 4 on simulated data
-(§13, "Approve"). Model A, B on the recordings, check 3, the null and the choices above are not approved.
+(§13, "Approve"). Model A, B on the recordings, check 3, the null and the choices above are not approved. Checks 1, 2 and 4
+ran on 2026-12-04; results in §15.9.
 
 ### 15.9 Model B as coded (2026-12-04)
 
@@ -1428,3 +1429,53 @@ from $\mathcal{N}(0, 4\Sigma)$). Check 2: the default fit's hold 2/4 and move 2/
 uniformly from −200 to 1000 ms, no kicks. Fold 0 of script 18's folds held out (65 trials). B is fitted for every
 $w \in \lbrace 10, 20, 40 \rbrace$ and $\mu \in \lbrace 0, 10^{-3}, 10^{-2}, 10^{-1}, 1 \rbrace$ and all are reported; choosing them
 inside training sets is check 3. Kick lengths: $L = 3$ and $L = 0$ on check 1, $L = 3$ on check 2. $L = 1$ and 10 were not run.
+
+**Results** (2026-12-04, L-2026-12-04-c). Numbers from `cache/21_run.log`. The comparison of B with its start and the totals
+over all fits come from `--summary` (`cache/21_summary.log`), and the figure `figures/21_binless_synthetic.png` from `--plot`.
+Held-out gains are in nats per sample over GDAR, on the same 34,301 test targets within each check, with the SE over the 65 test
+trials.
+
+- **Check 1, B with kicks.** The truth gains +0.5238 (0.0058) and the fixed network with kicks +0.5203 (0.0058). B with kicks
+  scores below the fixed network with kicks at every $w$ and $\mu$, by 0.1167 (0.0013) at $w = 10$, $\mu = 0$ and by
+  0.0012 (0.0002) at $w = 40$, $\mu = 1$. The loss decreases as $w$ or $\mu$ increases. On the training windows, B's operators
+  lie 0.23 to 0.27 nats per sample from the truth at $w = 10$, $\mu = 0$, and 0.0068 to 0.0099 at $\mu = 1$. The expected
+  outcome (a gain of about 0, $\lambda$ near constant) holds only at $\mu = 1$, where B is 0.0012 to 0.0031 below. At small
+  $\mu$ the weights move from window to window although the network does not change, which is consistent with the weights
+  fitting noise.
+- **Check 1, B without kicks.** It gains −0.1245 (0.0029) to +0.0041 (0.0007) over GDAR, against +0.5203 for the fixed
+  network with kicks. On the training windows, the windows holding a kick have operators further from the truth than the
+  other windows: 1.354 against 0.211 nats per sample at $w = 10$, $\mu = 0$, and 0.301 against 0.065 at $w = 40$, $\mu = 0$
+  (with kicks fitted, 0.230 against 0.267 and 0.087 against 0.099). B without kicks puts part of each kick into the operator
+  of the window that holds it, and this gives nothing on held-out trials, where the weights cannot know when a kick comes.
+- **Kicks.** In check 1 the error of the fitted kicks, as a squared $\Sigma^{-1}$ norm summed over the 9 kicks, is 0.67 to
+  0.71, against 0.78 from noise alone ($\sum_c N / n_c$ over the kick columns, $n_c$ the targets in column $c$). The true kicks
+  measure 682.33. In check 2, which has no kicks, the fitted kicks measure 0.74 to 0.77, against the same 0.78.
+- **Check 2, held out.** The truth gains +0.2045 (0.0045), and the §9.6 start with causal weights +0.1347, +0.1535 and
+  +0.1555 at $w = 10$, 20 and 40. B is best at $\mu = 0.1$ for every $w$ (+0.1425, +0.1575, +0.1628), and there it is above
+  the start with the same $w$ by 0.0078 (0.0016), 0.0040 (0.0014) and 0.0073 (0.0007). At $\mu \le 0.01$ B is below its
+  start, by 0.0031 (0.0009) at $w = 40$, $\mu = 0.01$ up to 0.0723 (0.0020) at $w = 10$, $\mu = 0$. At $\mu = 1$ it is below by
+  0.043 to 0.068. The fixed network with kicks gains −0.0006 (0.0002).
+- **Check 2, the switch.** A step fitted to each training trial's window weights lands a median 9, 15 and 33 ms from the true
+  switch at $w = 10$, 20 and 40, within $w$ samples in 97 to 100% of trials, at every $\mu$. On test trials the causal weights
+  lag the switch by a median 15 to 21 ms ($w = 10$), 30 to 42 ms ($w = 20$) and 69 to 84 ms ($w = 40$). Every median error is
+  positive, as weights from the $w$ targets before each target should give.
+- **Check 2, the two operators.** At $\mu \le 0.01$ both true operators lie within 0.0090 to 0.0116 nats per sample of the
+  fitted simplex; they are 1.0756 apart. At $\mu = 0.1$ the move 2/4 operator lies 0.031 to 0.053 outside it, and at
+  $\mu = 1$ 0.262 to 0.266 (hold 2/4: 0.073 to 0.078). The window operators' mean distance from the segment between the two
+  true operators is 0.070 to 0.180 at $\mu = 0$, 0.012 to 0.038 at $\mu = 0.1$ and 0.018 at $\mu = 1$.
+- **Check 4, numerics.** In all 45 fits $J_B$ fell at every block step (largest relative change −5.2e-13), and the
+  $\Psi$-step's quadratic form matched $J_B$ from the data to a relative 2.2e-11. 16 fits stopped at the 200-sweep cap (9 of
+  30 in check 1, 7 of 15 in check 2), with a last relative change per sweep of 1.0e-7 to 4.6e-7 against the 1e-7 tolerance.
+  Their scores are for the fit at the cap.
+- **Stability.** In 11 fits a vertex has spectral radius at least 1, all at $\mu = 0$ or $10^{-3}$ (largest 1.221, check 2,
+  $w = 10$, $\mu = 0$). The true operators have 0.9271 (check 1) and 0.9660 and 0.9652 (check 2). At $\mu \ge 0.01$ every
+  vertex is below 1 (largest 0.989). B has no stability rule (§9.6's stable hull is not part of §15.3), and the window
+  operators' radii were not computed.
+- **Time.** 13,131 s for the 45 fits in 4 processes of 4 threads; one fit took 29 to 2,206 s.
+
+**What the checks say.** On data with a known truth, B does what §15.3 asks of it. $J_B$ falls at every step, the kicks come
+back to the noise level, the switch is found within a window, and at $\mu \le 0.01$ both operators are recovered. On held-out
+trials, B beats its §9.6 start (check 2) and comes within 0.0031 of the fixed network (check 1) only when $\mu$ is large
+enough, and the best $\mu$ differs between the two truths (0.1 in check 2, 1 in check 1). So $w$ and $\mu$ have to be chosen
+inside the training trials (check 3) before B is fitted to the recordings. Without kicks, the weights take up part of each
+kick in the window that holds it and gain nothing held out. Weights that do not see when an input comes cannot stand in for it.
