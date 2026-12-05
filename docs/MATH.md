@@ -7,7 +7,8 @@ Each section ends with its approval status (research-hub `rules/hub-math.md`), a
 goes through the method gate first. Code comments cite sections as `MATH §n`.
 
 Written 2026-11-21 from the code, not from earlier descriptions. Checked again against the code and the run logs on 2026-12-03
-(L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal, not approved (L-2026-12-03-b).
+(L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal (L-2026-12-03-b); its model B
+was coded on 2026-12-04 and approved for synthetic checks only (§15.9, L-2026-12-04-b).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -304,7 +305,8 @@ agreement). It is a quadratic program on the simplex, solved exactly by enumerat
 
 with $L_g$ bin $g$'s loss, $\bar\psi$ the mean vertex and $\mu \ge 0$ chosen on held-out data inside the training folds.
 
-**O7. Proposed, not approved** (§15): the clock without bins (model A) and weights read from the data with event kicks (model B).
+**O7. Proposed** (§15): the clock without bins (model A) and weights read from the data with event kicks (model B). B is coded
+and approved for synthetic checks only (2026-12-04, §15.9); A and B on the recordings are not approved.
 
 ### S. The choices in the default fit and their status
 
@@ -1070,8 +1072,8 @@ $S(p) = S_0 + p S_1 + p^2 S_2$, $1 \le p \le 2$.
 
 Approvals came through the method gate: a decision block in chat, then Aditya's next message. Dates are local (Pacific); the
 transcripts stamp UTC. Each row below gives the words. The research-log entries of the approvals from 2026-11-21 on carry the
-`Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a);
-the earlier ones don't.
+`Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a,
+L-2026-12-04-b); the earlier ones don't.
 
 | § | What | Status | Date | Aditya's words | Gate block (its first line) | Log |
 |---|---|---|---|---|---|---|
@@ -1100,7 +1102,8 @@ the earlier ones don't.
 | 11 (rest) | model spectrum, radius, edge maps, VAF, reliability | not yet approved | | | | L-2026-11-02-a |
 | 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
-| 15 | fit without bins: the clock without bins (A); weights from the data with event kicks (B) | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
+| 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b |
+| 15 (rest) | model A; B on the recordings; check 3, the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -1145,9 +1148,10 @@ Each needs Aditya's decision through the gate. The current method is listed firs
 13. **Bins or no bins, and how events enter** (§15, proposed 2026-12-03): the clock without bins (A), or weights read from the
     data with brief event kicks as inputs (B).
 
-## 15. Proposed: a fit without bins, with event kicks (not approved)
+## 15. Proposed: a fit without bins, with event kicks (B coded for synthetic checks)
 
-Written 2026-12-03 at Aditya's request ("Yes, write it up"). Nothing here is coded. His questions: "why bin? we could do a single
+Written 2026-12-03 at Aditya's request ("Yes, write it up"). Model B was coded on 2026-12-04 for the synthetic checks (§15.9);
+nothing else here is. His questions: "why bin? we could do a single
 shot system ID over whole data set with the weight constraint ?" and "we will not have input info so we wont be able to identify
 what cause the dynamics to get perturbed, how to tackle it, add input through kick added by motion or phase change?". The weights
 stay convex in every model below: $\lambda_v \ge 0$ and $\sum_v \lambda_v = 1$ ("its actually a convex hull constraint",
@@ -1381,4 +1385,46 @@ trial. Units: $b$ in µV like $x$; $\lambda$ and $\mu$ have none.
 
 The current fit (§9.6 on the 16 warped bins, $\Delta = 1$ with the step mask) stays the default until Aditya decides.
 
-**Status:** proposed 2026-12-03, not approved.
+**Status:** proposed 2026-12-03. Model B (§15.3) approved 2026-12-04 for coding and for checks 1, 2 and 4 on simulated data
+(§13, "Approve"). Model A, B on the recordings, check 3, the null and the choices above are not approved.
+
+### 15.9 Model B as coded (2026-12-04)
+
+`gdar_tp/binless.py`: `fit_binless` (B), `fit_fixed` (the fixed network with kicks, and GDAR when there are no kicks),
+`causal_weights` (held-out weights). Tests in `tests/test_binless.py`; synthetic checks in `scripts/21_binless_synthetic.py`.
+Choices made while coding that §15.3 does not fix, for Aditya to check:
+
+- **Event sample.** $k_{iq}$ is the first sample at or after the event. On the 3 ms grid (−500, −497, … ms) target onset falls
+  between the −2 and +1 ms samples, so $k_{iq}$ is the +1 ms sample and the first target-onset kick enters the +4 ms target.
+- **Windows.** Blocks of $w$ kept targets within a trial; the remainder (fewer than $w$) joins the trial's last block, so a
+  window holds $w$ to $2w - 1$ targets.
+- **Targets.** The default sample set (every target with a §2.3 bin), as §15.3 sized it. With the step mask the masked targets
+  are left out of every sum.
+- **$\Sigma$.** The fit uses the stage-1 $\Sigma$ of the fixed network with kicks (the $\Sigma$ that `fit_gls_pooled` returns, as the
+  TP fits use GDAR's). Held-out rows are scored with the stage-2 residual covariance of the same fit, shrunk 1% toward its
+  diagonal as §8.
+- **The fixed network with kicks** profiles the kicks out: for a given $\Theta$ the best $b$ is the least-squares one, so
+  $\Theta$ is fitted by §4.3's two stages on the statistics projected off the kick indicators $E$,
+  $G_{zz} - Z^\top E\thinspace(E^\top E)^{+} E^\top Z$, and the same for $G_{zy}$ and $S_{yy}$. This is the joint minimiser over
+  $(\phi, b)$ in both stages (Frisch, Waugh and Lovell's projection).
+- **$\Psi$-step jitter.** The system is solved as $(A + \epsilon d I)\thinspace\psi = h + \epsilon d\thinspace\psi_{\text{old}}$, with
+  $\epsilon = 10^{-10}$ and $d$ the mean diagonal of $A$. Where $A$ is well conditioned this moves $\psi$ by about $\epsilon$;
+  directions the data leave undetermined stay where they were, so $J_B$ cannot rise through the jitter. (`fit_sym_tp_vertex`
+  pulls such directions toward 0.)
+- **$\lambda$-step guard.** A window keeps its old weights when the new ones are not better, as in `fit_sym_tp_vertex`.
+- **Held-out windows** may use targets before −400 ms (any target with all its lags), as script 18 does. A window needs all
+  $w$ targets before $k$ to exist.
+- **The step mask and the target-onset kick.** The mask drops the targets from −2 to 61 ms. Kick $\ell$ after target onset
+  enters the target at $4 + 3\ell$ ms, so for $L \le 20$ every target-onset kick falls inside the mask on the recordings and stays
+  at 0 (checked 2026-12-04 with `step_mask` and `event_samples`). Those targets are not fitted at all, so this changes nothing
+  else.
+- **Computation.** Each Gram sum $\sum_t \lambda_{tv}\lambda_{tu}\thinspace z_t z_t^\top$ is formed as $(\sqrt{c}\thinspace z)^\top(\sqrt{c}\thinspace z)$
+  with $c = \lambda_{v}\lambda_{u} \ge 0$, over the targets where $c > 0$. One sweep on 255 training trials (143,576 targets)
+  takes about 4 s on 3 threads.
+
+**Synthetic checks** (script 21, settings in its docstring): two sets of 320 trials × 667 samples on the 11-12 event times, each
+trial mean-centred after 2,000 burn-in samples. Check 1: script 20's fixed network plus kicks ($L = 3$, $b_{q,\ell}$ drawn once
+from $\mathcal{N}(0, 4\Sigma)$). Check 2: the default fit's hold 2/4 and move 2/4 operators, one switch per trial at a sample drawn
+uniformly from −200 to 1000 ms, no kicks. Fold 0 of script 18's folds held out (65 trials). B is fitted for every
+$w \in \lbrace 10, 20, 40 \rbrace$ and $\mu \in \lbrace 0, 10^{-3}, 10^{-2}, 10^{-1}, 1 \rbrace$ and all are reported; choosing them
+inside training sets is check 3. Kick lengths: $L = 3$ and $L = 0$ on check 1, $L = 3$ on check 2. $L = 1$ and 10 were not run.
