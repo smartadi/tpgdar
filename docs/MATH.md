@@ -23,6 +23,8 @@ math, write `\lt`, `\gt`, `\cr`, `\thinspace` and `\lbrace` in place of `<`, `>`
 This part states the whole problem as the code solves it by default (scripts 13, 14 and 18, since 2026-12-01). The numbered
 sections after it give each step's code, its alternatives, what differs from older documents, and its approval. Their numbers are
 unchanged, because code comments cite them as `MATH §n`. Written 2026-12-03 (L-2026-12-03-c) from those sections and the code.
+Since 2026-12-07 the model is stated in convex form only (M2), at Aditya's request (L-2026-12-07-b). The free coordinates appear
+only where the code computes in them: O2, §5 and §6.
 
 ### D. Data
 
@@ -162,25 +164,16 @@ $`(A_m)_{jl} = 0`$ unless $`j = l`$ or $`A_{jl} = 1`$. One number per node and o
 \mathrm{vec}\thinspace \Theta = R\thinspace \varphi, \qquad \varphi \in \mathbb{R}^{n_\varphi}, \qquad n_\varphi = K(N + E) \quad (1{,}152 \text{ on 11-12}).
 ```
 
-**M2. TP-GDAR, free form** (§5.1). One operator per bin, of rank $r$ along the bins:
-
-```math
-\Theta_g = \Theta\Big(\sum_{j=1}^{r} W_{gj}\thinspace \varphi_j\Big) = \Theta(W_g \Phi), \qquad
-W \in \mathbb{R}^{P \times r}, \qquad \Phi = \begin{bmatrix} \varphi_1^\top \cr \vdots \cr \varphi_r^\top \end{bmatrix} \in \mathbb{R}^{r \times n_\varphi},
-```
-
-with $W_g$ the $g$-th row of $W$. A target in bin $g$ follows $x(k+1) = \Theta_g z(k) + e(k)$. The scripts fit $r = 2$ and $r = 3$.
-
-**M3. Convex form** (§9.6). The same operators on $V = r + 1$ vertices:
+**M2. TP-GDAR in convex form** (§9.6). One operator per bin, a convex mix of $V = r + 1$ vertex systems:
 
 ```math
 \Theta_g = \sum_{v=1}^{V} \lambda_{gv}\thinspace \Theta(\psi_v), \qquad
-\lambda_g \in \Delta_V = \Big\lbrace \lambda \in \mathbb{R}^{V} : \lambda_v \ge 0,\ \sum_{v} \lambda_v = 1 \Big\rbrace,
-\qquad \sum_{v} \lambda_{gv}\thinspace \psi_v = W_g \Phi \ \text{ for every } g .
+\lambda_g \in \Delta_V = \Big\lbrace \lambda \in \mathbb{R}^{V} : \lambda_v \ge 0,\ \sum_{v} \lambda_v = 1 \Big\rbrace, \qquad g = 0, \dots, P-1 .
 ```
 
-Each vertex $\Theta(\psi_v)$ is a lag-$`K`$ graph system of class M1. The weights $\lambda$ are the only weights reported, plotted or
-passed to control. $W$ are coordinates of the free fit, not convex weights (§9.6).
+A target in bin $g$ follows $x(k+1) = \Theta_g z(k) + e(k)$. Each vertex $\Theta(\psi_v)$, with $\psi_v \in \mathbb{R}^{n_\varphi}$, is a
+lag-$`K`$ graph system of class M1, and the bin operators lie in the $r$-dimensional simplex of the vertices. The scripts use
+$V = 3$ and $V = 4$ ($r = 2$ and 3). The weights $\lambda$ are the only weights reported, plotted or passed to control.
 
 ### O. The optimization problems, in the order the code solves them
 
@@ -204,7 +197,12 @@ where $S(\Theta) = S - \Theta C - C^\top \Theta^\top + \Theta G \Theta^\top$ is 
 the number of training targets. Each minimiser solves $H\varphi = h$ (Cholesky, with a jitter of $10^{-10}$ times the mean diagonal
 of $H$; no ridge). $\hat\Sigma$ stays fixed as the metric of every fit below.
 
-**O2. The joint TP fit** (§6). The problem:
+**O2. The joint TP fit** (§5.1, §6). The code finds the bin operators first in free coordinates, $\Theta_g = \Theta(W_g \Phi)$,
+with $W \in \mathbb{R}^{P \times r}$ ($W_g$ its $g$-th row) and $\Phi = [\varphi_1^\top; \dots; \varphi_r^\top] \in \mathbb{R}^{r \times n_\varphi}$.
+They are coordinates for the computation, not a second model: $W$ are not convex weights, and O3 writes the fitted operators
+exactly in the convex form of M2. O2 fits a subset of M2. Its operators lie in an $r$-dimensional linear subspace, which contains
+the zero operator, while the $r + 1$ vertices of M2 can span any $r$-dimensional affine set. The convex form fitted directly (O6,
+and model B of §15) has no such restriction. The problem:
 
 ```math
 \min_{W \in \mathbb{R}^{P \times r},\ \Phi \in \mathbb{R}^{r \times n_\varphi}} \quad
@@ -236,8 +234,8 @@ weight 1 in every bin plus the leading per-bin deviations (§6.5). Stop: $\lvert
 With $\Delta = 1$ each target enters the terms of two bins, but it is scored with its own bin's operator, so $J$ is not the
 likelihood of the scored model (§15.1).
 
-**O3. Vertices of the convex form** (§9.6). Given the fitted $(W, \Phi)$, nothing more is fitted; the free family is written exactly
-on $r + 1$ vertices that form a regular simplex.
+**O3. Vertices of the convex form** (§9.6). Given the fitted $(W, \Phi)$, nothing more is fitted; the fitted operators are written
+exactly in the convex form of M2, on $r + 1$ vertices that form a regular simplex.
 
 *Step 1.* Coordinates in which distance is the difference in prediction per sample:
 $y_g = W_g L$ with $L L^\top = \Phi \bar H \Phi^\top$ and $\bar H = \frac{1}{n}\sum_g H_g$, then centred and turned onto
@@ -318,11 +316,11 @@ and approved for synthetic checks only (2026-12-04, §15.9); A and B on the reco
 | overlap | $\Delta = 1$ | 2.4 | approved 2026-11-23; default 2026-12-01 |
 | evoked kernels | D10 | 3 | not yet approved |
 | model class and GLS estimator | M1, O1 | 4 | not yet approved |
-| TP model and joint fit | M2, O2 | 5, 6 | Φ-step numerics approved 2026-11-05; the rest not yet approved |
+| TP model and joint fit (free coordinates) | M2, O2 | 5, 6 | Φ-step numerics approved 2026-11-05; the rest not yet approved |
 | lags | $K = 16$ | 8.4 | not yet approved (the top of the grid tried) |
 | rank | $r = 2, 3$ | 5 | set by hand; not in the register |
 | scoring: likelihood, 1% shrink, 5 folds | O4 | 8 | not yet approved |
-| convex form on $r + 1$ vertices | M3, O3 | 9.6 | approved 2026-11-22 |
+| convex form on $r + 1$ vertices | M2, O3 | 9.6 | approved 2026-11-22 |
 | rotation rule | O3 item 4 | 9.6 | approved 2026-11-22 |
 | single-trial weights | O5 | 10 | approved 2026-11-05 |
 
@@ -1117,6 +1115,9 @@ Each needs Aditya's decision through the gate. The current method is listed firs
    *2026-11-21: Aditya approved fitting in vertex form (§9.5). Whether it replaces the free fit in the reported tables is open.*
    *2026-11-22: Aditya chose $`r + 1`$ vertices around the free fit (§9.6) for scripts 13, 14 and 18. There the scored model and the
    vertex model are now the same.*
+   *2026-12-07: Aditya: "in the math md, we have m2 TP-GDAR, free form which i dont want, its only relevant to have M3. Convex
+   form". The first part now states the model in convex form only (M2). The default fit still computes in the free coordinates
+   (O2) and writes its operators exactly in the convex form (O3).*
 2. **One $\Sigma$ rule for every table** (§8.2): own $\Sigma$ per model, or GDAR's $\Sigma$ for all.
 3. **The rank 3 vertex rule** (§9.3): the hull-edge triangle; the true minimum-area enclosing triangle; or vertices chosen under
    graph constraints so that no vertex dominates, keeping the convex hull (Aditya's next ask, 2026-11-05).

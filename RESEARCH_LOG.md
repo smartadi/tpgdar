@@ -2,6 +2,12 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-07-b · MATH.md first part: the model stated in convex form only (the free form M2 removed)
+commit: ff70f86+this · branch: master · issues: #75 · pc: Pinnacle
+**Did/Found:** Aditya: "in the math md, we have m2 TP-GDAR, free form which i dont want, its only relevant to have M3. Convex form". The first part's model section now has M1 (GDAR) and M2, the convex form (it was M3), which no longer refers to W or Φ. O2 now introduces W and Φ as the coordinates the code computes in, and says that O2 fits a subset of M2: its operators lie in an r-dimensional linear subspace, which contains the zero operator, while M2's r + 1 vertices can span any r-dimensional affine set. O6 and §15's model B fit the convex form directly, without that restriction. O3, the S table, the first part's header and §14 item 1 (with his words) updated. §5 and §6 still describe the free coordinates, since the code fits in them and code comments cite those sections. Text only; the default fit and every result are unchanged.
+**State:** the first part states the model in convex form only.
+**Resume:** nothing to run. Fitting the default in convex form directly (O6 or §15's B in place of O2 and O3) would be a method change and goes through the gate.
+
 ### L-2026-12-07-a · MATH.md: `\operatorname` replaced by `\mathrm`, which GitHub renders
 commit: f742d1c+this · branch: master · issues: #75 · pc: Pinnacle
 **Did/Found:** Aditya: "also while viewing on github the math.md throws theee sometimes:The following macros are not allowed: operatorname hence some key equations are unrendered". GitHub's math renderer refuses `\operatorname`, so each equation that used it was shown as source. The checks of L-2026-12-03-c and L-2026-12-04-a (`gh api markdown`, and MathJax in `docs/MATH.html`) could not catch this, because GitHub refuses the macro in the browser, after the Markdown API has run. All 27 uses (vec, tr, diag, chol, eig, mean) are now `\mathrm{...}`, with a `\thinspace` in the 10 places where a symbol follows the name directly, since `\mathrm` adds no space of its own. Text only; no method change.
