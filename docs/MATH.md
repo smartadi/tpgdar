@@ -1427,7 +1427,7 @@ Choices made while coding that §15.3 does not fix, for Aditya to check:
 
 **Synthetic checks** (script 21, settings in its docstring): two sets of 320 trials × 667 samples on the 11-12 event times, each
 trial mean-centred after 2,000 burn-in samples. Check 1: script 20's fixed network plus kicks ($L = 3$, $b_{q,\ell}$ drawn once
-from $\mathcal{N}(0, 4\Sigma)$). Check 2: the default fit's hold 2/4 and move 2/4 operators, one switch per trial at a sample drawn
+from $`\mathcal{N}(0, 4\Sigma)`$). Check 2: the default fit's hold 2/4 and move 2/4 operators, one switch per trial at a sample drawn
 uniformly from −200 to 1000 ms, no kicks. Fold 0 of script 18's folds held out (65 trials). B is fitted for every
 $w \in \lbrace 10, 20, 40 \rbrace$ and $\mu \in \lbrace 0, 10^{-3}, 10^{-2}, 10^{-1}, 1 \rbrace$ and all are reported; choosing them
 inside training sets is check 3. Kick lengths: $L = 3$ and $L = 0$ on check 1, $L = 3$ on check 2. $L = 1$ and 10 were not run.
