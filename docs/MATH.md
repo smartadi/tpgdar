@@ -159,7 +159,7 @@ so $\Theta z(k) = \sum_{m=1}^{K} A_m x(k-m+1)$. Every $A_m$ is symmetric and is 
 $`(A_m)_{jl} = 0`$ unless $`j = l`$ or $`A_{jl} = 1`$. One number per node and one per edge, per lag:
 
 ```math
-\operatorname{vec}\Theta = R\thinspace \varphi, \qquad \varphi \in \mathbb{R}^{n_\varphi}, \qquad n_\varphi = K(N + E) \quad (1{,}152 \text{ on 11-12}).
+\mathrm{vec}\thinspace \Theta = R\thinspace \varphi, \qquad \varphi \in \mathbb{R}^{n_\varphi}, \qquad n_\varphi = K(N + E) \quad (1{,}152 \text{ on 11-12}).
 ```
 
 **M2. TP-GDAR, free form** (§5.1). One operator per bin, of rank $r$ along the bins:
@@ -188,8 +188,8 @@ passed to control. $W$ are coordinates of the free fit, not convex weights (§9.
 
 ```math
 L(\varphi; \Sigma) = \sum_{(i,k)} \big\lVert x_i(k+1) - \Theta(\varphi)\thinspace z_i(k) \big\rVert^2_{\Sigma^{-1}}
-= \varphi^\top H \varphi - 2\thinspace \varphi^\top h + \operatorname{tr}\big(\Sigma^{-1} S\big),
-\qquad H = R^\top (G \otimes \Sigma^{-1}) R, \qquad h = R^\top \operatorname{vec}\big(\Sigma^{-1} C^\top\big),
+= \varphi^\top H \varphi - 2\thinspace \varphi^\top h + \mathrm{tr}\big(\Sigma^{-1} S\big),
+\qquad H = R^\top (G \otimes \Sigma^{-1}) R, \qquad h = R^\top \mathrm{vec}\big(\Sigma^{-1} C^\top\big),
 ```
 
 with $\lVert e \rVert^2_{\Sigma^{-1}} = e^\top \Sigma^{-1} e$. Three steps:
@@ -215,7 +215,7 @@ There are no constraints. In the statistics of D11,
 
 ```math
 J(W, \Phi) = \sum_{g} \Big[ (W_g \Phi)\thinspace H_g\thinspace (W_g \Phi)^\top - 2\thinspace (W_g \Phi)\thinspace h_g \Big] + \text{const},
-\qquad H_g = R^\top (G_g \otimes \hat\Sigma^{-1}) R, \qquad h_g = R^\top \operatorname{vec}\big(\hat\Sigma^{-1} C_g^\top\big).
+\qquad H_g = R^\top (G_g \otimes \hat\Sigma^{-1}) R, \qquad h_g = R^\top \mathrm{vec}\big(\hat\Sigma^{-1} C_g^\top\big).
 ```
 
 Since each bin's loss is $\lVert \varphi - \hat\varphi_g \rVert^2_{H_g} + \text{const}$ with $\hat\varphi_g = H_g^{-1} h_g$ the bin's
@@ -280,7 +280,7 @@ Each test target is predicted with its own bin's operator $\Theta_{g(\tau)}$:
 ```math
 \ell = -\frac{1}{2} \sum_{(i,k)\ \text{test}} \Big[ \big\lVert x_i(k+1) - \Theta_{g(\tau_{ik})}\thinspace z_i(k) \big\rVert^2_{\Sigma_{\mathrm s}^{-1}} + N \log 2\pi + \log\det \Sigma_{\mathrm s} \Big],
 \qquad
-\Sigma_{\mathrm s} = 0.99\thinspace \hat S + 0.01 \operatorname{diag}(\hat S),
+\Sigma_{\mathrm s} = 0.99\thinspace \hat S + 0.01 \mathrm{diag}(\hat S),
 ```
 
 with $\hat S$ the model's own training residual covariance, each training target under its own bin's operator. The gain is
@@ -524,21 +524,21 @@ potentials using graph diffusion autoregression", bioRxiv 2024, doi:10.1101/2024
 
 ### 4.1 Model class
 
-Each $A_k$ is symmetric and is zero off the graph and its diagonal. Parameterisation $\operatorname{vec}\Theta = R\thinspace \varphi$ (column-major vec), where $\varphi$ holds
+Each $A_k$ is symmetric and is zero off the graph and its diagonal. Parameterisation $\mathrm{vec}\thinspace \Theta = R\thinspace \varphi$ (column-major vec), where $\varphi$ holds
 per lag the $N$ self terms, then one number per edge $i \lt j$ used at both $(i, j)$ and $(j, i)$: $n_\varphi = K (N + E)$ numbers
 (`sym_tp.py: symmetric_basis`). Script 15 adds one input gain per listed node (`node_inputs`).
 
 ### 4.2 GLS loss for a fixed $\Sigma$
 
 ```math
-L(\varphi) = \sum_t \lVert x(t+1) - \Theta(\varphi) z(t) \rVert^2_{\Sigma^{-1}} = \operatorname{tr}(\Sigma^{-1} S(\Theta(\varphi))) = \varphi^\top H \varphi - 2 \varphi^\top h + \operatorname{tr}(\Sigma^{-1} S_{yy})
+L(\varphi) = \sum_t \lVert x(t+1) - \Theta(\varphi) z(t) \rVert^2_{\Sigma^{-1}} = \mathrm{tr}(\Sigma^{-1} S(\Theta(\varphi))) = \varphi^\top H \varphi - 2 \varphi^\top h + \mathrm{tr}(\Sigma^{-1} S_{yy})
 ```
 
 ```math
-H = R^\top (G \otimes \Sigma^{-1}) R, \qquad h = R^\top \operatorname{vec}(\Sigma^{-1} C^\top)
+H = R^\top (G \otimes \Sigma^{-1}) R, \qquad h = R^\top \mathrm{vec}(\Sigma^{-1} C^\top)
 ```
 
-(`sym_tp.py: _quad`.) Linear systems are solved as $\big(H + 10^{-10} (\operatorname{tr} H / \dim H)\thinspace I\big)\thinspace x = h$ by Cholesky, falling back to LU
+(`sym_tp.py: _quad`.) Linear systems are solved as $\big(H + 10^{-10} (\mathrm{tr}\thinspace H / \dim H)\thinspace I\big)\thinspace x = h$ by Cholesky, falling back to LU
 (`_solve`). That jitter is the only regularisation: the symmetric fits have no ridge.
 
 ### 4.3 Estimator (`fit_gls_pooled`)
@@ -611,7 +611,7 @@ For each $g$ separately: $(\Phi H_g \Phi^\top)\thinspace w_g = \Phi h_g$, an $r 
 ### 6.3 $\Phi$-step ($W$ fixed)
 
 ```math
-\Bigl( \sum_g w_g w_g^\top \otimes H_g \Bigr) \operatorname{vec} \Phi = \sum_g w_g \otimes h_g \qquad \text{(block } (j, k) = \sum_g W_{gj} W_{gk} H_g \text{)}
+\Bigl( \sum_g w_g w_g^\top \otimes H_g \Bigr) \mathrm{vec}\thinspace \Phi = \sum_g w_g \otimes h_g \qquad \text{(block } (j, k) = \sum_g W_{gj} W_{gk} H_g \text{)}
 ```
 
 Assembled block by block and solved by Cholesky with the §4.2 jitter (L-2026-11-05-d). Both steps are exact block minimisers
@@ -626,7 +626,7 @@ $s_j = \lVert W_{:,j}\rVert / \sqrt{P}$, $W_{:,j} \leftarrow W_{:,j} / s_j$, $\v
 
 - `pooled` (default in every IOS script): $\varphi_1 = \bar H^{-1} \bar h$ with $\bar H = \sum_g H_g$, $\bar h = \sum_g h_g$; $W_{:,1} = \mathbf{1}$, other columns 0. $\varphi_2, \dots, \varphi_r$ are
   the leading right singular vectors of the deviations $[\hat\varphi_g - \varphi_1]$ in the pooled metric (SVD of the deviations times
-  $`\operatorname{chol}(\bar H)`$), mapped back. The first W-step sets the other weights.
+  $`\mathrm{chol}(\bar H)`$), mapped back. The first W-step sets the other weights.
 - `svd`: $\Phi$ = the top $r$ singular vectors of $[\hat\varphi_1; \dots; \hat\varphi_P]$ scaled by their singular values (unweighted); $W$ by the W-step.
 
 With several starts the lowest final $J$ wins (`starts=("pooled", "svd")` in scripts 15 to 17). On H 2021-11-12 the svd start and a
@@ -647,12 +647,12 @@ On the same objective, separate per-bin fits $\le$ joint $\le$ pooled. A test ch
 ### 6.8 Edge-wise joint learner (`tpgdar.py: fit_joint`)
 
 Kept from `MODEL.md` §3b. $\Sigma = I$ (row-wise least squares). The ridge sits on the grid-point operators as an augmented Gram
-$G_g + \rho \operatorname{diag} G_g$, never on the factors, where rescaling $W$ against $\Theta_j$ would escape it.
+$G_g + \rho \mathrm{diag}\thinspace G_g$, never on the factors, where rescaling $W$ against $\Theta_j$ would escape it.
 
 ```math
 \begin{aligned}
-&\Theta\text{-step, row } i\text{:} && \Bigl( \sum_g (w_g w_g^\top) \otimes \tilde G_g[\Omega_i, \Omega_i] \Bigr) \varphi_i = \sum_g w_g \otimes C_g[\Omega_i, i], \qquad \tilde G_g = G_g + \rho \operatorname{diag} G_g \cr 
-&\text{W-step, per } g\text{:} && H_g w_g = h_g, \qquad H_g[j, l] = \operatorname{tr}(\Theta_j G_g \Theta_l^\top), \qquad h_g[j] = \operatorname{tr}(\Theta_j C_g)
+&\Theta\text{-step, row } i\text{:} && \Bigl( \sum_g (w_g w_g^\top) \otimes \tilde G_g[\Omega_i, \Omega_i] \Bigr) \varphi_i = \sum_g w_g \otimes C_g[\Omega_i, i], \qquad \tilde G_g = G_g + \rho \mathrm{diag}\thinspace G_g \cr 
+&\text{W-step, per } g\text{:} && H_g w_g = h_g, \qquad H_g[j, l] = \mathrm{tr}(\Theta_j G_g \Theta_l^\top), \qquad h_g[j] = \mathrm{tr}(\Theta_j C_g)
 \end{aligned}
 ```
 
@@ -673,7 +673,7 @@ $\hat\varphi_g = H_g^{-1} h_g$ with the GDAR $\hat\Sigma$ ("per-condition" in sc
 
 ### 7.2 HOSVD (script 12d)
 
-SVD of the stacked entries $[\operatorname{vec} \hat\Theta_1; \dots; \operatorname{vec} \hat\Theta_P]$ in the Frobenius metric, truncated to rank $r$. With one parameter mode HOSVD is
+SVD of the stacked entries $[\mathrm{vec}\thinspace \hat\Theta_1; \dots; \mathrm{vec}\thinspace \hat\Theta_P]$ in the Frobenius metric, truncated to rank $r$. With one parameter mode HOSVD is
 this one SVD, the TP model transformation step of Baranyi, "TP model transformation as a way to LMI-based controller design",
 IEEE Trans. Ind. Electron. 51(2), 2004, doi:10.1109/TIE.2003.822037. That paper transforms a known model and has no
 identification from data (L-2026-11-04-l).
@@ -698,7 +698,7 @@ $A$ and $B$ columns in different units), so it spends rank on poorly determined 
 For an operator $\Theta_g$, a noise covariance $\Sigma$ and a test trial's statistics in bin $g$:
 
 ```math
-\ell = -\tfrac{1}{2} \bigl[ \operatorname{tr}(\Sigma^{-1} S(\Theta_g)) + n (N \log 2\pi + \log \det \Sigma) \bigr]
+\ell = -\tfrac{1}{2} \bigl[ \mathrm{tr}(\Sigma^{-1} S(\Theta_g)) + n (N \log 2\pi + \log \det \Sigma) \bigr]
 ```
 
 (`12: ll_matrix`, `12b: ll`.) **Gain** = $(\sum \ell_{\text{model}} - \sum \ell_{\text{GDAR}}) / (\text{test targets})$, in nats per sample, summed over channels.
@@ -706,7 +706,7 @@ For an operator $\Theta_g$, a noise covariance $\Sigma$ and a test trial's stati
 ### 8.2 Which $\Sigma$
 
 - **Default:** each model gets one $\Sigma$ from its own training residuals over all bins, shrunk 1% toward its diagonal:
-  $\Sigma = 0.99 \hat S + 0.01 \operatorname{diag}(\hat S)$, $\hat S = \sum_g S(\Theta_g) / n_{\text{train}}$ (`12: sigma_of`, `SIG_SHRINK = 0.01`). Scripts 12 (phase and time grids),
+  $\Sigma = 0.99 \hat S + 0.01 \mathrm{diag}(\hat S)$, $\hat S = \sum_g S(\Theta_g) / n_{\text{train}}$ (`12: sigma_of`, `SIG_SHRINK = 0.01`). Scripts 12 (phase and time grids),
   12b, 12d, 13 and 14.
 - **Per-bin $\Sigma$** (12b's `per-phase-Sigma` rows): the same, one per bin (`12b: sigma_per`).
 - **GDAR's $\Sigma$ for every row:** leave-one-bin-out (§8.6) and all of script 18 (§10).
@@ -841,7 +841,7 @@ differently they predict.
 ```math
 \begin{aligned}
 &\lambda\text{-step, each bin:} && \lambda_g = \arg\min_{\lambda \in \Delta_V} \ \lambda^\top (\Phi H_g \Phi^\top) \lambda - 2 \lambda^\top \Phi h_g \cr 
-&\Phi\text{-step:} && \left( \sum_g \lambda_g \lambda_g^\top \otimes H_g + \mu n (I_V - \mathbf{1}\mathbf{1}^\top / V) \otimes \bar H \right) \operatorname{vec} \Phi = \sum_g \lambda_g \otimes h_g
+&\Phi\text{-step:} && \left( \sum_g \lambda_g \lambda_g^\top \otimes H_g + \mu n (I_V - \mathbf{1}\mathbf{1}^\top / V) \otimes \bar H \right) \mathrm{vec}\thinspace \Phi = \sum_g \lambda_g \otimes h_g
 \end{aligned}
 ```
 
@@ -920,7 +920,7 @@ smallest rotation (a 1° grid then a bounded line search at $r = 2$; 2,000 rando
 at $r = 3$). They are sorted by $h^\ast$ and tried from the smallest up; the first with
 
 ```math
-\max_v \rho_v \lt 1, \qquad \rho_v = \max \lvert \operatorname{eig}(A_c(\Theta_v)) \rvert \quad \text{(§11.1)}
+\max_v \rho_v \lt 1, \qquad \rho_v = \max \lvert \mathrm{eig}(A_c(\Theta_v)) \rvert \quad \text{(§11.1)}
 ```
 
 is kept. If none is, the candidate with the smallest $\max_v \rho_v$ is kept and flagged as having no stable rotation. Until this
@@ -990,12 +990,12 @@ the interior KKT point where it is feasible.
 
 ### 11.1 Spectral radius
 
-$\max \lvert\operatorname{eig}(A_c)\rvert$ of the companion matrix $A_c = [\Theta;\ I_{(K-1)N}\ 0]$ (`12: rho`).
+$\max \lvert\mathrm{eig}(A_c)\rvert$ of the companion matrix $A_c = [\Theta;\ I_{(K-1)N}\ 0]$ (`12: rho`).
 
 ### 11.2 Model spectrum
 
 ```math
-S(f) = \operatorname{tr}\left( H(f) \hat\Sigma H(f)^{\mathsf H} \right) / N, \qquad H(f) = \left( I - \sum_{k=1}^{K} A_k e^{-i 2\pi f k / f_s} \right)^{-1}
+S(f) = \mathrm{tr}\left( H(f) \hat\Sigma H(f)^{\mathsf H} \right) / N, \qquad H(f) = \left( I - \sum_{k=1}^{K} A_k e^{-i 2\pi f k / f_s} \right)^{-1}
 ```
 
 Frozen at one bin's operator (`12: ar_spectrum`). For the comparison with data, $S(f)$ is convolved in frequency with the normalised
@@ -1050,7 +1050,7 @@ A_v Q + B_c Y & \alpha Q
 ```
 
 Then $F = Y Q^{-1}$, and with $P = Q^{-1}$: $(A_v + B_c F)^\top P (A_v + B_c F) \prec \alpha^2 P$ at every vertex, so one gain gives decay rate $\alpha$ for any
-$p$ schedule inside the polytope. Objective: minimise $\operatorname{tr} Q$, or (`min_gain`) minimise $t$ with $[[t I, Y], [Y^\top, I]] \succeq 0$ and $Q \preceq q_{\max} I$.
+$p$ schedule inside the polytope. Objective: minimise $\mathrm{tr}\thinspace Q$, or (`min_gain`) minimise $t$ with $[[t I, Y], [Y^\top, I]] \succeq 0$ and $Q \preceq q_{\max} I$.
 
 ### 12.3 Checks
 
@@ -1210,7 +1210,7 @@ The fit uses the model it scores:
 \begin{aligned}
 J_A(W, \Phi) &= \sum_{g, g'} (W_g \Phi)\thinspace H_{gg'}\thinspace (W_{g'} \Phi)^\top - 2 \sum_g (W_g \Phi)\thinspace h_g , \cr 
 H_{gg'} &= R^\top \big(G_{gg'} \otimes \Sigma^{-1}\big) R, \qquad G_{gg'} = \sum_{(i,k)} a_g(\tau_{ik})\thinspace a_{g'}(\tau_{ik})\thinspace z_i(k)\thinspace z_i(k)^\top , \cr 
-h_g &= R^\top \operatorname{vec}\big(\Sigma^{-1} C_g^\top\big), \qquad C_g = \sum_{(i,k)} a_g(\tau_{ik})\thinspace z_i(k)\thinspace x_i(k+1)^\top .
+h_g &= R^\top \mathrm{vec}\big(\Sigma^{-1} C_g^\top\big), \qquad C_g = \sum_{(i,k)} a_g(\tau_{ik})\thinspace z_i(k)\thinspace x_i(k+1)^\top .
 \end{aligned}
 ```
 
@@ -1282,7 +1282,7 @@ where $H_{i,\omega}$, $h_{i,\omega}$ are §4.2's forms of the window's statistic
 $V(V+1)/2$ weighted Gram sums $\sum \lambda_v \lambda_{v'} G_{i,\omega}$ (10 at $V = 4$), rebuilt every sweep from all targets.
 
 **$b$-step:** with every channel free and one $\Sigma$ for all targets, the GLS solution is the residual averaged over trials,
-$`b_{q,\ell} = \operatorname{mean}_i \big[ x_i(k+1) - \sum_v \lambda_v \Theta_v z_i(k) \big]`$ at $`k = k_{iq} + \ell`$ (masked
+$`b_{q,\ell} = \mathrm{mean}_i \big[ x_i(k+1) - \sum_v \lambda_v \Theta_v z_i(k) \big]`$ at $`k = k_{iq} + \ell`$ (masked
 targets left out), wherever no two kicks overlap on a trial. Where they do (go and touch less than $L$ samples apart), the joint
 least-squares solution.
 
