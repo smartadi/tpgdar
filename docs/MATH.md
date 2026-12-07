@@ -9,6 +9,7 @@ goes through the method gate first. Code comments cite sections as `MATH §n`.
 Written 2026-11-21 from the code, not from earlier descriptions. Checked again against the code and the run logs on 2026-12-03
 (L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal (L-2026-12-03-b); its model B
 was coded on 2026-12-04, approved for synthetic checks only, and run on them the same day (§15.9, L-2026-12-04-b and -c).
+Check 3 and a stability rule for B's vertices are proposed in §15.10 (L-2026-12-07-c).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1101,7 +1102,7 @@ L-2026-12-04-b); the earlier ones don't.
 | 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
-| 15 (rest) | model A; B on the recordings; check 3, the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
+| 15 (rest) | model A; B on the recordings; check 3 with a stability rule for B's vertices (§15.10); the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03, 2026-12-07 | | | L-2026-12-03-b, L-2026-12-07-c |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -1388,7 +1389,7 @@ The current fit (§9.6 on the 16 warped bins, $\Delta = 1$ with the step mask) s
 
 **Status:** proposed 2026-12-03. Model B (§15.3) approved 2026-12-04 for coding and for checks 1, 2 and 4 on simulated data
 (§13, "Approve"). Model A, B on the recordings, check 3, the null and the choices above are not approved. Checks 1, 2 and 4
-ran on 2026-12-04; results in §15.9.
+ran on 2026-12-04; results in §15.9. Check 3, with a stability rule for B's vertices, proposed 2026-12-07 in §15.10.
 
 ### 15.9 Model B as coded (2026-12-04)
 
@@ -1480,3 +1481,117 @@ trials, B beats its §9.6 start (check 2) and comes within 0.0031 of the fixed n
 enough, and the best $\mu$ differs between the two truths (0.1 in check 2, 1 in check 1). So $w$ and $\mu$ have to be chosen
 inside the training trials (check 3) before B is fitted to the recordings. Without kicks, the weights take up part of each
 kick in the window that holds it and gain nothing held out. Weights that do not see when an input comes cannot stand in for it.
+
+### 15.10 Proposed: check 3, with a stability rule for B's vertices (2026-12-07)
+
+Written 2026-12-07 at Aditya's request ("Yes, write it up", to writing up check 3 with the stability question). Not approved;
+nothing coded.
+
+**What it decides.** §15.3 leaves two settings of B open: the window $w$, which sets how fast the network may change, and the
+spread penalty $\mu$, which sets how far apart the vertices may sit. §15.4 proposed to choose both by held-out likelihood inside
+each training set, and §15.9 found that the best $\mu$ differs between truths (0.1 when the network switches, 1 when it never
+changes). Check 3 runs that choice on synthetic data whose truth is known, before any recording is fitted.
+
+**Data.** Four synthetic sets, each of 320 trials on the 11-12 event times, simulated as in §15.9 (script 21's `simulate`, with
+2,000 burn-in samples and each trial mean-centred).
+
+| set | network | kicks | seed |
+|---|---|---|---|
+| 1 | §15.9's check 1, one operator that never changes | $L = 3$ samples after target, go and touch | 1 (§15.9's data) |
+| 2 | §15.9's check 2, hold 2/4, then move 2/4 from a sample drawn uniformly from −200 to 1000 ms | none | 2 (§15.9's data) |
+| 3a | as set 2 | as set 1, with $`b_{q,\ell} \sim \mathcal{N}(0, 4\Sigma)`$ and set 2's $\Sigma$ | 3 |
+| 3b | as set 2, but the switch is at each trial's go sample | as set 3a | 4 |
+
+In set 3b the change of network and the go kick first reach the same target, $`x_i(k^{\mathrm{go}}_i + 1)`$. It is the case
+closest to what the recordings may contain, a change of network that starts with an input.
+
+**The choice, inside the training trials.** Fold 0 of script 18's folds stays held out (65 trials), as in §15.9. Of the other
+four, fold 1 (65 trials) validates and folds 2 to 4 (64, 64 and 62 trials, 106,871 targets) fit. This is the split §9.5 uses in
+script 19 (validate on fold $f + 1 \bmod 5$). Every pair of the grid
+
+```math
+(w, \mu) \in \mathcal{G} = \lbrace 10, 20, 40 \rbrace \times \lbrace 0,\ 10^{-3},\ 10^{-2},\ 10^{-1},\ 1 \rbrace
+```
+
+is fitted on folds 2 to 4 as in §15.9, with every input from folds 2 to 4 alone: B with kicks of the true length $L = 3$, its
+start (the §9.6 vertices of the binned rank 3 fit), the fit's metric $\hat\Sigma$ (stage 1 of the fixed network with kicks) and the
+scoring covariance $`\Sigma_{\mathrm s}`$ (stage 2 of the same fit, shrunk 1% toward its diagonal). Each pair is scored on fold 1
+with causal weights,
+
+```math
+\begin{aligned}
+\ell_{\mathrm{val}}(w, \mu) &= \frac{1}{\lvert \mathcal{V} \rvert} \sum_{(i,k) \in \mathcal{V}} \log \mathcal{N}\Big( x_i(k+1) - \hat\kappa_i(k) - \sum_v \hat\lambda^{\mathrm c}_{ikv}\thinspace \Theta(\hat\psi_v)\thinspace z_i(k);\ 0,\ \Sigma_{\mathrm s} \Big), \cr 
+\hat\lambda^{\mathrm c}_{ik} &= \arg\min_{\lambda \in \Delta_V} \sum_{k'=k-w}^{k-1} \Big\lVert x_i(k'+1) - \hat\kappa_i(k') - \sum_v \lambda_v\thinspace \Theta(\hat\psi_v)\thinspace z_i(k') \Big\rVert^2_{\hat\Sigma^{-1}} .
+\end{aligned}
+```
+
+| symbol | meaning |
+|---|---|
+| $\mathcal{V}$ | fold 1's targets that have a bin and at least 40 targets before them (34,170, the same for every pair and every set) |
+| $`\hat\psi_v`$, $`\hat\kappa_i(k)`$ | the vertices, and the kicks of §15.3 with the fitted $b$, from folds 2 to 4 |
+| $`\hat\lambda^{\mathrm c}_{ik}`$ | causal weights, from the $w$ targets before $k$ only (§15.3) |
+| $\hat\Sigma$, $`\Sigma_{\mathrm s}`$ | the fit's metric and the scoring covariance, both from folds 2 to 4 |
+
+**The rule.** Among the pairs whose vertices are all stable, the one with the best validation score is chosen,
+
+```math
+(\hat w, \hat\mu) = \arg\max_{(w, \mu) \in \mathcal{G}_{\mathrm s}} \ell_{\mathrm{val}}(w, \mu), \qquad
+\mathcal{G}_{\mathrm s} = \Big\lbrace (w, \mu) \in \mathcal{G} : \max_v \rho\big(\Theta(\hat\psi_v)\big) \lt 1 \Big\rbrace ,
+```
+
+with $\rho$ the spectral radius of a vertex's companion matrix (§11.1), for the vertices fitted on folds 2 to 4. If no pair
+qualifies, the pair with the smallest $`\max_v \rho`$ is chosen and flagged, as §9.6 does for its rotations. B is then refitted at
+$(\hat w, \hat\mu)$ on all four training folds (143,576 targets) and scored on fold 0 as in §15.9. The refit's vertex radii are
+reported, not filtered again.
+
+**Fits.** Sets 1 and 2 need their 15 fits on folds 2 to 4. Their refit on folds 1 to 4 is one of §15.9's 45 fits, so it is read,
+not rerun. Sets 3a and 3b need 15 fits on folds 2 to 4 each and then, on folds 1 to 4, B with kicks at $(\hat w, \hat\mu)$, B
+without kicks ($L = 0$) at the same pair, and §15.9's other rows (truth, GDAR, the fixed network with kicks, the start). That makes
+60 fits on folds 2 to 4 and 4 on folds 1 to 4. Unchanged from §15.9: B's fit as coded, $V = 4$, the 200-sweep cap and the
+$10^{-7}$ tolerance.
+
+**Reported, per set.**
+- $`\ell_{\mathrm{val}}`$ and the largest vertex radius for all 15 pairs, and the chosen pair.
+- On fold 0, the gain over GDAR of the chosen B, the fixed network with kicks, the start with the same $w$ and the truth. For
+  sets 1 and 2, also the chosen pair against the best of §15.9's 15 in hindsight.
+- The switch read off the weights (sets 2, 3a, 3b) and the kick error against the noise floor (sets 1, 3a, 3b), as in §15.9.
+- On the chosen fit, the share of training windows whose operator $`\sum_v \lambda_{i\omega v}\thinspace \Theta(\hat\psi_v)`$ has
+  spectral radius 1 or more. §15.9 did not compute it.
+
+**Expected.** Sets 1 and 2 choose $\mu = 1$ and $\mu = 0.1$, the best $\mu$ in hindsight in §15.9 (both at $w = 40$). On sets 3a
+and 3b, B with kicks beats the fixed network with kicks and its start, finds the switch within a window and fits kicks near the
+true ones, and B without kicks scores below B with kicks. If B separates the switch from the go kick in set 3b, the kick length
+does there what §15.4 asks of it.
+
+**Stability.** In §15.9 a vertex had spectral radius 1 or more in 11 of the 45 fits, all at $\mu \le 10^{-3}$ (largest 1.221). At
+$\mu \ge 0.01$ the largest was 0.989. The rule takes the criterion Aditya chose for §9.6's rotations ("All vertices stable",
+2026-11-22) and applies it to the choice of $(w, \mu)$, not inside the fit. The fit and its exact block steps are unchanged, and a
+pair whose vertices are not all stable cannot be chosen. The rule checks the vertices only. A convex mix of stable vertices can
+still have spectral radius above 1, so the window operators' radii are reported.
+
+**Sweep cap.** The 16 fits of §15.9 that stopped at the 200-sweep cap all had kicks ($L = 3$). Five were at $\mu = 0$, and 3, 3, 4
+and 1 at the larger values; 9 were at $w = 10$. Over their last 50 sweeps $`J_B`$ fell by $8.3 \times 10^{-5}$ to
+$2.8 \times 10^{-4}$ nats per training target (the fall of $`J_B`$ divided by twice the number of training targets). These are
+changes of the training loss. They are smaller than the held-out differences the choice has to resolve, such as +0.0073 (0.0007)
+at $\mu = 0.1$ against −0.0031 (0.0009) at $\mu = 0.01$, both over the start, in check 2 at $w = 40$. So the cap stays at 200.
+
+**Compute.** Estimated from §15.9's fit times, scaled by the number of training targets, the 64 fits need 66,953 s of fit time,
+about 4.6 h on 4 processes of 4 threads.
+
+**Alternatives.**
+1. No choice, all 15 pairs reported (§15.9, now). On the recordings this leaves $w$ and $\mu$ to be picked on the test trials.
+2. Four inner splits, each of folds 1 to 4 validating once, scores summed. A steadier choice, at four times the inner fits.
+3. The one-standard-error rule, which takes the largest $\mu$, then the largest $w$, within one SE of the best
+   $`\ell_{\mathrm{val}}`$. It favours fewer changes of network. §9.5 does not use it.
+4. The fixed network with kicks as one more candidate ($\mu \to \infty$). The choice would then decide whether the network
+   changes, which is the comparison the recordings are for (B with kicks against the fixed network with kicks, §15.3). Kept
+   apart.
+5. Stability without this rule. Radii reported only (now). Or a smallest $\mu$ (drop $\mu \lt 0.01$), which fits both sets of
+   §15.9 but rests on two synthetic truths and is not a statement about stability. Or a constraint inside the Ψ-step, which is
+   new math. The set of stable operators is not convex, so the Ψ-step would lose its closed form.
+6. Set 3b dropped, which saves 15 fits on folds 2 to 4 and 2 refits. But 3b is the only set where a change of network and an
+   input start together.
+7. A larger sweep cap, which buys more fit time for training-loss changes of order $10^{-4}$ nats per target.
+
+**Status:** proposed 2026-12-07, not approved. Coding it adds a script that reuses script 21's simulation, fit and scoring;
+`gdar_tp/binless.py` should not need to change. B on the recordings, model A and the null (check 5) stay unapproved.
