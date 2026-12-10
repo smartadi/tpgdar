@@ -36,3 +36,6 @@ cache/
 figures/*.gif
 figures/*.mp4
 figures/deck/*.json
+
+# Script outputs (hub-research.md: results go to out/, never committed)
+out/

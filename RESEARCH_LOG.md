@@ -2,6 +2,20 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-10-a · Check 3 (MATH §15.10) approved and coded: w and μ chosen inside the training trials, with the vertex stability rule
+commit: 902046a+this · branch: master · issues: #75 · pc: Pinnacle
+**Did/Found:** Math approved by Aditya 2026-12-10: "Approve" (gate block "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)"). Equations: MATH §15.10, unchanged from L-2026-12-07-c. New `scripts/22_binless_check3.py`: sets 1 and 2 are script 21's saved data, sets 3a and 3b are simulated (seeds 3 and 4); each set gets the inputs of both splits (start vertices, GDAR, the fixed network with kicks, Σ̂ and Σ_s, on folds 2 to 4 and on folds 1 to 4), the 15 inner fits, the choice, then the outer refit at the chosen pair (sets 3a and 3b also without kicks). Before this entry the numbers of the gate block were checked against `cache/21_summary.log` and against script 21's saved fits with two scratch scripts. Those two now have committed homes: `card_22_check3.py` prints the fold counts (106,871 fit targets on folds 2 to 4, 34,170 scored on fold 1, 34,301 on fold 0), and check 3's summary prints the fall of the capped fits over their last 50 sweeps, for script 21's fits and its own. Quick run (`--quick`, 60 trials, 3 sweeps, `out/22_check3_quick.log`): the code runs end to end, and on folds 1 to 4 the new fold-subset code reproduces script 21's saved inputs and fold 0 rows with a largest difference of 0. New `scripts/card_22_check3.py` draws the picture card from script 21's fits and data, committed as `docs/method-cards/L-2026-12-10-a.png`. `out/` added to `.gitignore`. MATH §15.10 (as coded), §15.8 status, §13 row and the header updated.
+**Decisions:**
+- check 3 as written in MATH §15.10 · Aditya · approved ("Approve", 2026-12-10) · approved
+- sets 1 and 2: the outer refit is rerun at the chosen pair, not read, because script 21 did not save its vertices; the rerun's fold 0 score is compared with script 21's (66 fits, not 64) · Claude · changed from the approved write-up (same fit, two more runs) · done
+- reported ℓ_val is shown less the inner GDAR's score on the same targets; the choice is unchanged · Claude · scope · done
+- window radii: exact eigenvalues of each training window's companion matrix, chosen B with kicks only · Claude · scope · done
+- draw order in sets 3a and 3b: kicks, then switch samples (3a), then noise · Claude · scope · done
+- outputs to `out/` (hub-research.md, 2026-12-10), not `cache/` · Claude · scope · done
+- picture card made after the gate block, since the card rule arrived between the block and the approval · Claude · scope · done
+**State:** code and card committed; the full run (66 fits, estimated 5 to 6 h on 4 processes) starts after this commit, writing `out/22_check3.log`, `out/22_check3.pkl`, `out/22_check3.png`. No results yet.
+**Resume:** `.venv\Scripts\python scripts/22_binless_check3.py --resume` if the run stops; when it ends, read `out/22_check3.log`, write the results into MATH §15.10 and RESULTS.md with the next log entry, and the explainer `docs/explainers/check3.md`.
+
 ### L-2026-12-07-d · MATH §15.9: the one inline equation GitHub left as text
 commit: 112a064+this · branch: master · issues: #75 · pc: Pinnacle
 **Did/Found:** After the push of L-2026-12-07-a to -c, MATH.md on github.com (opened in the app's browser) showed 974 equations, each rendered to MathML, with no "not allowed" message and no error element. The local page counts 975. The missing one was §15.9's `$\mathcal{N}(0, 4\Sigma)$` at the start of a line, which GitHub left as raw text. It now uses the backtick form `` $`...`$ `` that MATH.md's editing notes give for such cases. Text only.

@@ -9,7 +9,8 @@ goes through the method gate first. Code comments cite sections as `MATH §n`.
 Written 2026-11-21 from the code, not from earlier descriptions. Checked again against the code and the run logs on 2026-12-03
 (L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal (L-2026-12-03-b); its model B
 was coded on 2026-12-04, approved for synthetic checks only, and run on them the same day (§15.9, L-2026-12-04-b and -c).
-Check 3 and a stability rule for B's vertices are proposed in §15.10 (L-2026-12-07-c).
+Check 3 with a stability rule for B's vertices (§15.10, proposed in L-2026-12-07-c) was approved on 2026-12-10 and is coded in
+`scripts/22_binless_check3.py` (L-2026-12-10-a).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1072,7 +1073,7 @@ $S(p) = S_0 + p S_1 + p^2 S_2$, $1 \le p \le 2$.
 Approvals came through the method gate: a decision block in chat, then Aditya's next message. Dates are local (Pacific); the
 transcripts stamp UTC. Each row below gives the words. The research-log entries of the approvals from 2026-11-21 on carry the
 `Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a,
-L-2026-12-04-b); the earlier ones don't.
+L-2026-12-04-b, L-2026-12-10-a); the earlier ones don't.
 
 | § | What | Status | Date | Aditya's words | Gate block (its first line) | Log |
 |---|---|---|---|---|---|---|
@@ -1102,7 +1103,8 @@ L-2026-12-04-b); the earlier ones don't.
 | 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
-| 15 (rest) | model A; B on the recordings; check 3 with a stability rule for B's vertices (§15.10); the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03, 2026-12-07 | | | L-2026-12-03-b, L-2026-12-07-c |
+| 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code) |
+| 15 (rest) | model A; B on the recordings; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -1389,7 +1391,8 @@ The current fit (§9.6 on the 16 warped bins, $\Delta = 1$ with the step mask) s
 
 **Status:** proposed 2026-12-03. Model B (§15.3) approved 2026-12-04 for coding and for checks 1, 2 and 4 on simulated data
 (§13, "Approve"). Model A, B on the recordings, check 3, the null and the choices above are not approved. Checks 1, 2 and 4
-ran on 2026-12-04; results in §15.9. Check 3, with a stability rule for B's vertices, proposed 2026-12-07 in §15.10.
+ran on 2026-12-04; results in §15.9. Check 3, with a stability rule for B's vertices, proposed 2026-12-07 in §15.10 and
+approved 2026-12-10 ("Approve"); it settles items 2 and 3 on synthetic data only.
 
 ### 15.9 Model B as coded (2026-12-04)
 
@@ -1482,10 +1485,11 @@ enough, and the best $\mu$ differs between the two truths (0.1 in check 2, 1 in 
 inside the training trials (check 3) before B is fitted to the recordings. Without kicks, the weights take up part of each
 kick in the window that holds it and gain nothing held out. Weights that do not see when an input comes cannot stand in for it.
 
-### 15.10 Proposed: check 3, with a stability rule for B's vertices (2026-12-07)
+### 15.10 Check 3, with a stability rule for B's vertices (proposed 2026-12-07, approved 2026-12-10)
 
-Written 2026-12-07 at Aditya's request ("Yes, write it up", to writing up check 3 with the stability question). Not approved;
-nothing coded.
+Written 2026-12-07 at Aditya's request ("Yes, write it up", to writing up check 3 with the stability question). Approved by
+Aditya 2026-12-10, "Approve", after the gate block and before any code. Coded in `scripts/22_binless_check3.py`
+(L-2026-12-10-a); the picture card is `docs/method-cards/L-2026-12-10-a.png`.
 
 **What it decides.** §15.3 leaves two settings of B open: the window $w$, which sets how fast the network may change, and the
 spread penalty $\mu$, which sets how far apart the vertices may sit. §15.4 proposed to choose both by held-out likelihood inside
@@ -1593,5 +1597,19 @@ about 4.6 h on 4 processes of 4 threads.
    input start together.
 7. A larger sweep cap, which buys more fit time for training-loss changes of order $10^{-4}$ nats per target.
 
-**Status:** proposed 2026-12-07, not approved. Coding it adds a script that reuses script 21's simulation, fit and scoring;
-`gdar_tp/binless.py` should not need to change. B on the recordings, model A and the null (check 5) stay unapproved.
+**As coded (2026-12-10).** `scripts/22_binless_check3.py` reuses script 21's simulation, `fit_binless`, causal weights
+and diagnostics; `gdar_tp/binless.py` is unchanged. Choices made while coding that the text above does not fix:
+
+- **Sets 1 and 2, outer refit.** Rerun at the chosen pair, not read. Script 21 saved each fit's scores but not its vertices,
+  which the window radii need. The rerun is the same fit from the same inputs, and its fold 0 score is compared with script 21's
+  saved one. This makes 66 fits, not 64.
+- **Inputs of the inner split.** Script 21's `prepare` and `start_vertices`, run on folds 2 to 4. Run on folds 1 to 4, the same
+  code reproduces script 21's saved inputs and fold 0 rows exactly (quick run, 60 trials, 2026-12-10).
+- **Draws in sets 3a and 3b.** `default_rng(3)` and `default_rng(4)`: the kicks first, then the switch samples (3a only), then the
+  simulation's noise.
+- **Reported $`\ell_{\mathrm{val}}`$.** Less the inner GDAR's score on the same targets, which is the same for every pair, so
+  the choice does not change.
+- **Window radii.** Exact eigenvalues of each training window's companion matrix (§11.1), for the chosen B with kicks.
+- **Outputs** go to `out/`, not `cache/` (research-hub `rules/hub-research.md`, 2026-12-10).
+
+**Status:** approved 2026-12-10 ("Approve"). B on the recordings, model A and the null (check 5) stay unapproved.
