@@ -10,7 +10,7 @@ Written 2026-11-21 from the code, not from earlier descriptions. Checked again a
 (L-2026-12-03-a): §1.1, §3, §6.6, §8.6, §9.6, §10, §13 and §14 brought up to date. §15 is a proposal (L-2026-12-03-b); its model B
 was coded on 2026-12-04, approved for synthetic checks only, and run on them the same day (§15.9, L-2026-12-04-b and -c).
 Check 3 with a stability rule for B's vertices (§15.10, proposed in L-2026-12-07-c) was approved on 2026-12-10 and is coded in
-`scripts/22_binless_check3.py` (L-2026-12-10-a).
+`scripts/22_binless_check3.py` (L-2026-12-10-a). It ran the same day; results at the end of §15.10 (L-2026-12-10-b).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1103,7 +1103,7 @@ L-2026-12-04-b, L-2026-12-10-a); the earlier ones don't.
 | 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
-| 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code) |
+| 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code), L-2026-12-10-b (results) |
 | 15 (rest) | model A; B on the recordings; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
@@ -1392,7 +1392,7 @@ The current fit (§9.6 on the 16 warped bins, $\Delta = 1$ with the step mask) s
 **Status:** proposed 2026-12-03. Model B (§15.3) approved 2026-12-04 for coding and for checks 1, 2 and 4 on simulated data
 (§13, "Approve"). Model A, B on the recordings, check 3, the null and the choices above are not approved. Checks 1, 2 and 4
 ran on 2026-12-04; results in §15.9. Check 3, with a stability rule for B's vertices, proposed 2026-12-07 in §15.10 and
-approved 2026-12-10 ("Approve"); it settles items 2 and 3 on synthetic data only.
+approved 2026-12-10 ("Approve"); it settles items 2 and 3 on synthetic data only. It ran on 2026-12-10; results in §15.10.
 
 ### 15.9 Model B as coded (2026-12-04)
 
@@ -1612,4 +1612,61 @@ and diagnostics; `gdar_tp/binless.py` is unchanged. Choices made while coding th
 - **Window radii.** Exact eigenvalues of each training window's companion matrix (§11.1), for the chosen B with kicks.
 - **Outputs** go to `out/`, not `cache/` (research-hub `rules/hub-research.md`, 2026-12-10).
 
-**Status:** approved 2026-12-10 ("Approve"). B on the recordings, model A and the null (check 5) stay unapproved.
+**Results** (2026-12-10, L-2026-12-10-b). Numbers from `out/22_check3.log`. It holds the run, then the summary redone from the
+saved fits with `--summary`, which adds five report-only lines (listed in the script's docstring). The figure is
+`out/22_check3.png`. $`\ell_{\mathrm{val}}`$ is given in nats per sample over the inner GDAR on fold 1's 34,170 targets, with the
+SE over its 65 trials. Fold 0 gains are over GDAR on 34,301 targets, with the SE over the 65 test trials. A difference between
+two rows is paired over the same trials.
+
+| set | chosen $(w, \mu)$ | fold 1: chosen less the next best stable pair | fold 0: truth | fixed + kicks | start, same $w$ | B with kicks | B less fixed + kicks | truth less B |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 40, 1 | +0.0010 (0.0004), against (20, 1) | +0.5238 (0.0058) | +0.5203 (0.0058) | −0.0237 (0.0016) | +0.5191 (0.0058) | −0.0012 (0.0002) | +0.0048 (0.0004) |
+| 2 | 40, 0.1 | +0.0056 (0.0008), against (20, 0.1) | +0.2045 (0.0045) | −0.0006 (0.0002) | +0.1555 (0.0040) | +0.1628 (0.0038) | +0.1634 (0.0037) | +0.0416 (0.0015) |
+| 3a | 20, 0.1 | +0.0023 (0.0010), against (40, 0.1) | +0.9002 (0.0082) | +0.6779 (0.0068) | +0.1734 (0.0041) | +0.8541 (0.0077) | +0.1762 (0.0034) | +0.0461 (0.0013) |
+| 3b | 40, 0.1 | +0.0040 (0.0010), against (20, 0.1) | +0.8515 (0.0073) | +0.6392 (0.0070) | +0.1593 (0.0040) | +0.8064 (0.0072) | +0.1672 (0.0030) | +0.0451 (0.0012) |
+
+- **The choice.** Sets 1 and 2 chose $(40, 1)$ and $(40, 0.1)$, as expected. These are the pairs that were best on fold 0 in
+  hindsight in §15.9. The refits at those pairs give script 21's fold 0 scores exactly (difference 0). Set 3a chose
+  $(20, 0.1)$ and set 3b $(40, 0.1)$. Every chosen pair has $\mu \ge 0.1$. For sets 3a and 3b no other pair was refitted, so
+  whether the choice was the best in hindsight there is not known.
+- **The grid's edge.** The chosen $w$ is the grid's largest (40) in sets 1, 2 and 3b, and set 1's $\mu$ is also the largest (1).
+  At the chosen $\mu$, $`\ell_{\mathrm{val}}`$ increases from $w = 10$ to 20 to 40 in those three sets (set 1, $\mu = 1$:
+  +0.5127, +0.5137, +0.5147; set 2, $\mu = 0.1$: +0.1491, +0.1618, +0.1674; set 3b, $\mu = 0.1$: +0.7860, +0.8026, +0.8066). In
+  set 3a it is largest at $w = 20$ (+0.8364, +0.8502, +0.8479). Sets 1, 2 and 3b might have chosen a larger $w$ (and set 1 a
+  larger $\mu$) had the grid offered one.
+- **The stability rule.** 16 of the 60 inner fits have a vertex with spectral radius 1 or more, all at $\mu \le 10^{-3}$ (largest
+  1.214, set 3b, $w = 20$, $\mu = 0$). In every set the best pair of all 15 has all vertices stable, so the rule changed no
+  choice. Check 3 therefore does not show what the rule does when an unstable pair scores best. On the four refits the vertex
+  radii are 0.925 to 0.968 and no training window's operator has radius 1 or more: 0 of 3,488 windows in sets 1, 2 and 3b, 0 of
+  7,076 in set 3a. The largest window radius is 0.927 in set 1 and 0.966 to 0.968 in the others (true operators 0.9271, and
+  0.9660 and 0.9652).
+- **Sets 3a and 3b against the expectations.** B with kicks beats the fixed network with kicks (table) and its start, by
+  +0.6806 (0.0081) and +0.6471 (0.0072). B without kicks at the same pair gains +0.1886 (0.0033) and +0.1714 (0.0032) over GDAR,
+  below B with kicks by 0.6655 (0.0076) and 0.6350 (0.0069). A step fitted to the training windows' weights lands within $w$
+  samples of the true switch in 100% of trials (median 15 ms at $w = 20$ in set 3a, 33 ms at $w = 40$ in set 3b). On test trials
+  the causal weights lag the switch by a median 39 and 72 ms (set 2: 33 and 78 ms).
+- **Kicks, and the go kick in set 3b.** The kick error is a squared $\Sigma^{-1}$ norm summed over the 9 kicks, against
+  0.78 from noise alone (0.26 per event). It is 0.67 in set 1, 0.74 in set 2 (no true kicks) and 0.86 in set 3a, with no event
+  above 0.30. In set 3b it is 4.04, and 3.29 of it is the go kick's (target 0.37, touch 0.38). The go kick's true size in the same
+  norm is 293.87. So where the switch and the go kick first reach the same target, B recovers the go kick to within a small part
+  of its size but not to the noise level. This is consistent with B putting part of the switch's first effect into the go
+  kick. Which way the error points was not measured.
+- **Truth less B.** B with kicks is 0.0048 (0.0004) below the truth in set 1 and 0.0416 to 0.0461 below it in the three sets
+  that switch. Where that gap comes from was not measured. The causal weights' lag at the switch is one candidate.
+- **Numerics.** As in §15.9: $`J_B`$ fell at every block step in all 66 fits (largest relative change −6.2e-13), and the
+  quadratic-form gap was at most 3.1e-11. 30 fits stopped at the 200-sweep cap (last relative change 1.1e-7 to 5.4e-7). Over
+  their last 50 sweeps $`J_B`$ fell by $7.8 \times 10^{-5}$ to $7.0 \times 10^{-4}$ nats per training target, against
+  $8.3 \times 10^{-5}$ to $2.8 \times 10^{-4}$ for §15.9's 16. The four chosen inner fits and the six refits stopped before the
+  cap (19 to 164 sweeps). Of the four next best stable pairs, only set 2's $(20, 0.1)$ stopped at the cap. Fit time was 75,147 s
+  over the 66 fits (the estimate was 66,953 s for 64), and 19,775 s from start to end on 4 processes of 4 threads.
+
+**What check 3 says.** On four synthetic truths, the choice made inside the training trials picked, for sets 1 and 2, the pair
+that was best on the test trials in hindsight. On the two sets with both a switch and kicks, the B it chose beats the fixed
+network with kicks by 0.176 and 0.167 nats per sample on test trials and is 0.046 and 0.045 below the truth. The stability rule never bound,
+since unstable vertices came only with $\mu \le 10^{-3}$, and those pairs scored lower anyway. Two points are open before B is
+fitted to the recordings. The grid's largest $w$ was chosen in three of the four sets. And when a switch starts with an event,
+the fitted kick of that event takes up part of the switch (set 3b). Widening the grid would change approved math and goes
+through the gate.
+
+**Status:** approved 2026-12-10 ("Approve"); ran 2026-12-10. B on the recordings, model A and the null (check 5) stay
+unapproved.

@@ -1064,3 +1064,28 @@ match 0.91 / 0.98; every fold's vertices stable (largest radius 0.974 to 0.983 /
 scripts read `s13.CACHE`, which now names the default cache, so redrawing them would show the default fit.
 
 Figures: `figures/14_days_comparison_overlap1_mask.png`, `figures/14_vertices_*_r2_overlap1_mask.png`.
+
+## Model B, check 3: w and μ chosen inside the training trials (`22_binless_check3.py`), 2026-12-10
+
+Synthetic data only (MATH §15.10, approved 2026-12-10; checks 1, 2 and 4 are in MATH §15.9). Source: `out/22_check3.log`
+(run, then `--summary`), figure `out/22_check3.png`. Four sets of 320 simulated trials on the 11-12 event times: 1, one operator
+with kicks; 2, one switch per trial, no kicks; 3a, a random switch with kicks; 3b, a switch at go with kicks. Each $(w, \mu)$ of 15
+fitted on folds 2 to 4 and scored on fold 1; the best pair whose vertices are all stable refitted on folds 1 to 4 and scored on
+fold 0. Fold 0 gain over GDAR, nats/sample (SE over 65 test trials, 34,301 targets):
+
+| set | chosen $(w, \mu)$ | truth | fixed + kicks | B with kicks | B less fixed + kicks | truth less B |
+|---|---|---|---|---|---|---|
+| 1 | 40, 1 | +0.5238 (0.0058) | +0.5203 (0.0058) | +0.5191 (0.0058) | −0.0012 (0.0002) | +0.0048 (0.0004) |
+| 2 | 40, 0.1 | +0.2045 (0.0045) | −0.0006 (0.0002) | +0.1628 (0.0038) | +0.1634 (0.0037) | +0.0416 (0.0015) |
+| 3a | 20, 0.1 | +0.9002 (0.0082) | +0.6779 (0.0068) | +0.8541 (0.0077) | +0.1762 (0.0034) | +0.0461 (0.0013) |
+| 3b | 40, 0.1 | +0.8515 (0.0073) | +0.6392 (0.0070) | +0.8064 (0.0072) | +0.1672 (0.0030) | +0.0451 (0.0012) |
+
+- Sets 1 and 2 chose the pairs that were best on fold 0 in hindsight (§15.9); the refits give script 21's scores exactly.
+- The stability rule changed no choice: in every set the best of the 15 pairs had all vertices stable. 16 of 60 inner fits had a
+  vertex radius of 1 or more, all at μ ≤ 0.001. No training window of the four refits has radius 1 or more.
+- The chosen w is the grid's largest (40) in sets 1, 2 and 3b, and ℓ_val increases with w at the chosen μ there.
+- Set 3b: the kick error is 4.04 against 0.78 from noise alone, 3.29 of it in the go kick (noise alone 0.26 per event). Sets 1,
+  2 and 3a: 0.67, 0.74, 0.86.
+- B without kicks (sets 3a, 3b) is 0.6655 (0.0076) and 0.6350 (0.0069) below B with kicks.
+
+Full numbers and caveats: MATH §15.10, Results. Explainer: `docs/explainers/check3.md`.

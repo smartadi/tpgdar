@@ -28,6 +28,9 @@ with kicks, the start at the chosen w and the truth (SE over the 65 test trials)
 21's 15 fits in hindsight; the switch read off the weights (sets 2, 3a, 3b) and the kick error against the noise floor
 (sets 1, 3a, 3b), as script 21 computes them; and the share of the chosen fit's training windows whose operator
 sum_v lam_v Theta(psi_v) has spectral radius >= 1.
+Added after the full run (report only, from the saved fits): the best pair without the stability rule, the chosen pair
+less the next best stable pair (paired over the fold 1 trials), whether the chosen pair is at the grid's largest w or mu,
+the truth less the chosen B on fold 0, and the kick error, true size and noise floor split by event.
 
 Run:  .venv\Scripts\python scripts/22_binless_check3.py [--quick] [--resume]
       (H 2021-11-12 from script 12's loader, for event times, folds and labels; script 21's saved check data and fits)
@@ -388,6 +391,31 @@ def choose(res, name):
     return dict(w=pick[0], mu=pick[1], flagged=flagged, n_val=int(mask.sum()), n_stable=len(stable))
 
 
+def inner_rows(res, name):
+    """The fold 1 rows that inner_table scores, for paired differences between two pairs (report only)."""
+    rows = {"GDAR": res["sets"][name]["rows"]["inner"]["GDAR"]}
+    rows.update({k: r["ll"] for k, r in fits_of(res, name, "inner").items()})
+    return rows
+
+
+def kick_by_event(name, r):
+    """job()'s kick totals split by event (target, go, touch): error from the truth, true size and noise alone, each a
+    squared Sigma^-1 norm summed over that event's L kicks (report only)."""
+    d = dict(np.load(DATA.format(s=name)))
+    L, N = r["L"], d["X"].shape[2]
+    tr = np.isin(d["fo"], FIT_FOLDS[r["split"]])
+    des = make_design(d["keep"] & tr[:, None], d["ts"], r["w"], kick_indicators(d["ev"], L, d["ts"]), L)
+    cnt = des.Ind.sum(0)
+    Si = np.linalg.inv(d["Sigma_true"])
+    out = []
+    for q, ev in enumerate(("target", "go", "touch")):
+        c = slice(q * L, (q + 1) * L)
+        e, t = r["b"][c] - d["b_true"][c], d["b_true"][c]
+        out.append((ev, float(np.einsum("cn,nm,cm->", e, Si, e)), float(np.einsum("cn,nm,cm->", t, Si, t)),
+                    float(np.sum(N / cnt[c][cnt[c] > 0]))))
+    return out
+
+
 def outer_rows(res, name):
     B = res["sets"][name]
     rows = dict(B["rows"]["outer"])
@@ -416,6 +444,18 @@ def summarize(res):
                                          f"{'*' if tab[(w, mu)][2] >= 1 else ' '}".rjust(26) for mu in MUS))
         log(f"  chosen: w = {ch['w']}, mu = {ch['mu']:g}{' (FLAGGED: no pair has all vertices stable)' if ch['flagged'] else ''}; "
             f"{ch['n_stable']} of {len(tab)} pairs have all vertices stable")
+        pick = (ch["w"], ch["mu"])
+        top = max(tab, key=lambda k: tab[k][0])
+        log(f"  best pair without the stability rule: w = {top[0]}, mu = {top[1]:g} "
+            f"({'the chosen pair' if top == pick else 'NOT the chosen pair'})")
+        rest = [k for k in tab if tab[k][2] < 1 and k != pick]
+        if rest:
+            nxt = max(rest, key=lambda k: tab[k][0])
+            log(f"  chosen less the next best stable pair (w = {nxt[0]}, mu = {nxt[1]:g}), paired over the fold 1 trials: "
+                f"{'{:+.4f} ({:.4f})'.format(*gain_rows(inner_rows(res, name), mask, pick, nxt))}")
+        edge = [s for s, v, g in (("w", ch["w"], WINDOWS), ("mu", ch["mu"], MUS)) if v == max(g)]
+        if edge:
+            log(f"  chosen pair at the grid's largest {' and '.join(edge)}")
         rows, m0 = outer_rows(res, name)
         if ("B", 3) not in rows:
             continue
@@ -425,6 +465,7 @@ def summarize(res):
             lab = {("B", 3): f"B with kicks at the chosen pair", ("B", 0): "B without kicks at the chosen pair",
                    ("start", ch["w"]): f"start (§9.6 vertices, causal {ch['w']})"}.get(k, k)
             log(f"    {lab:42s} {'{:+.4f} ({:.4f})'.format(*gain_rows(rows, m0, k, 'GDAR'))}")
+        log(f"    {'truth less B with kicks':42s} {'{:+.4f} ({:.4f})'.format(*gain_rows(rows, m0, 'truth', ('B', 3)))}")
         log(f"    {'B with kicks less fixed + kicks':42s} {'{:+.4f} ({:.4f})'.format(*gain_rows(rows, m0, ('B', 3), 'fixed + kicks'))}")
         log(f"    {'B with kicks less the start, same w':42s} {'{:+.4f} ({:.4f})'.format(*gain_rows(rows, m0, ('B', 3), ('start', ch['w'])))}")
         if ("B", 0) in rows:
@@ -457,6 +498,10 @@ def summarize(res):
         if "kick_err" in r:
             log(f"    kicks, squared Sigma^-1 norm summed over the 9 kicks: fitted {r['kick_size']:.2f}, error from the truth "
                 f"{r['kick_err']:.2f}, true {r['kick_true']:.2f}, noise alone {r['kick_noise']:.2f}")
+            per = kick_by_event(name, r)
+            for ev, e, t, nz in per:
+                log(f"      {ev:6s} ({r['L']} kicks): error {e:.2f}, true {t:.2f}, noise alone {nz:.2f}")
+            log(f"      the three errors sum to {sum(p[1] for p in per):.2f}, the noise floors to {sum(p[3] for p in per):.2f}")
     fits = res["fits"]
     capped = [r for r in fits if not r["converged"]]
     last = [abs(r["J"][-2] - r["J"][-1]) / abs(r["J"][-1]) for r in capped]
