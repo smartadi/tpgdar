@@ -1104,7 +1104,8 @@ L-2026-12-04-b, L-2026-12-10-a); the earlier ones don't.
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
 | 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code), L-2026-12-10-b (results) |
-| 15 (rest) | model A; B on the recordings; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
+| 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in | proposed, not approved | 2026-12-11 | | | L-2026-12-11-a |
+| 15 (rest) | model A; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -1670,3 +1671,98 @@ through the gate.
 
 **Status:** approved 2026-12-10 ("Approve"); ran 2026-12-10. B on the recordings, model A and the null (check 5) stay
 unapproved.
+
+### 15.11 Model B on H 2021-11-12, with the choice nested in every test fold (proposed 2026-12-11)
+
+Written 2026-12-11 at Aditya's request ("Write the block", to writing the gate block for B on 11-12 with the $w$ grid question
+inside it). Before writing, four questions; his answers, all the same day: all five test folds, with the choice nested in each;
+the choice made at $L = 3$, then $L = 1$ and $L = 10$ refitted at the chosen pair; $w = 80$ added to the grid; evoked response
+left in, with the kicks modelling it. Not approved; nothing coded.
+
+**What it decides.** Whether B with kicks predicts held-out recordings better than the fixed network with the same kicks. That
+is §15.3's test of a network that changes beyond the events. It also places B next to the current fit's clock and script 18's
+two-stage weights, on the same targets.
+
+**Data.** H 2021-11-12, the 320 trials without stimulation: 22 channels (B14 dropped), `noart`, decimated to 3 ms, each trial
+mean-centred (script 12's `load`). Evoked response left in. $K = 16$, the graph and basis of §4.1, $V = 4$. Targets: the default
+sample set (a §2.3 bin) less the step mask (§1.1), 166,332 targets (RESULTS.md, 2026-12-01).
+
+**Events and kicks.** Target onset, go and touch, $`k_{iq}`$ the first sample at or after the event (§15.9). One set of kicks for
+the four reach directions. Under the step mask every target-onset kick with $L \le 20$ falls on masked targets (§15.9), so it has no
+data and stays 0. In effect the kicks are those of go and touch.
+
+**The split.** Script 18's five folds. For test fold $f$, the validation fold is $v = f + 1 \bmod 5$ and the other three fit, as
+§9.5 and check 3 (which was this split for $f = 0$). Every input of a fit comes from its own training folds: the start (the §9.6
+vertices of the binned rank 3 default fit, $\Delta = 1$ with the mask), $\hat\Sigma$ (stage 1 of the fixed network with kicks) and
+$`\Sigma_{\mathrm s}`$ (stage 2 of the same fit, shrunk 1% toward its diagonal).
+
+**The choice, in each test fold.** As §15.10, on the grid
+
+```math
+(w, \mu) \in \mathcal{G} = \lbrace 10, 20, 40, 80 \rbrace \times \lbrace 0,\ 10^{-3},\ 10^{-2},\ 10^{-1},\ 1 \rbrace ,
+```
+
+B with kicks of length $L = 3$ fitted on the three fit folds and scored on fold $v$ with causal weights ($`\ell_{\mathrm{val}}`$ of
+§15.10). Chosen: the best $`\ell_{\mathrm{val}}`$ among the pairs whose 4 vertices all have spectral radius below 1; if none, the
+least unstable, flagged. The chosen pair $`(\hat w_f, \hat\mu_f)`$ may differ between test folds; each is reported.
+
+**The scored targets.** A target is scored, in validation and in test, when it has a bin, is not masked, has at least 80 targets
+before it, and has an unmasked target among the 10 before it. This is script 18's rule (test 3) with 80 in place of 40, so that
+every pair and every row is scored on the same targets. Script 18 scored 153,212 targets with 40
+(`cache/18_run_overlap1_mask.log`). With 80, every trial loses its 40 earliest scored targets, all in hold, and the clock and
+two-stage rows are recomputed on the smaller set. The count is measured before the run (below).
+
+**Refit and test.** On the four folds other than $f$, at $`(\hat w_f, \hat\mu_f)`$: B with kicks at $L = 3$, B without kicks, and
+B with kicks at $L = 1$ and $L = 10$. Each fit's $\hat\Sigma$ comes from the fixed network with kicks of the same $L$ (GDAR's for B
+without kicks), as §15.3. Every row is scored on fold $f$ with the one $`\Sigma_{\mathrm s}`$ of the fixed network with kicks at
+$L = 3$, so the rows differ only in their predictions. Rows:
+
+| row | operator | weights | kicks |
+|---|---|---|---|
+| GDAR | one | none | none |
+| fixed + kicks, $L = 1, 3, 10$ | one | none | fitted with it |
+| clock | §9.6 vertices of the start | own bin's (script 18's clock row) | none |
+| two-stage, $w = 10, 20, 40, 80$ | §9.6 vertices of the start | causal (script 18's rows) | none |
+| B without kicks | B's vertices | causal, $`\hat w_f`$ | none |
+| B with kicks, $L = 1, 3, 10$ | B's vertices | causal, $`\hat w_f`$ | B's |
+
+**Statistics.** A row's gain is its log-likelihood less GDAR's, averaged over all scored test targets of the five folds (each
+trial is tested once). Its SE is over the 320 trials, and a difference between two rows is paired over the same trials. Per-fold
+gains and per-phase gains (as script 18) are listed too.
+
+**Comparisons.** Primary: B with kicks less the fixed network with kicks, both at $L = 3$. Secondary: B with kicks less the
+two-stage row at the same $w$ (does fitting the vertices on every target beat the binned vertices?) and less the clock; B with kicks
+less B without kicks; $L = 1$ and 10 against $L = 3$.
+
+**Also reported.** Per test fold: the 20-pair inner table with the largest vertex radius, and the chosen pair. On each refit: vertex
+radii and the share of training windows whose operator has radius 1 or more (§15.10); the fitted kicks' size in the
+$\Sigma^{-1}$ norm against what noise alone gives (there is no truth here); the weights averaged across trials aligned at go and at
+touch.
+
+**How to read it.** A gain of B with kicks over the fixed network with kicks fits a network that changes beyond the events. It is
+not yet evidence for one: the weights could also be following trial-to-trial changes in the size of the evoked response. The null
+of §15.7 (check 5) is built to tell these apart, and it is not part of this proposal. Check 3's set 3b also showed that a change
+that starts at an event is partly taken up by that event's kick (MATH §15.10, Results).
+
+**Fits and time.** 100 fits for the choice (5 test folds × 20 pairs) and 20 refits (5 × 4). For scale: check 3 ran 66 fits on
+106,871 (choice) and 143,576 (refit) synthetic targets in 19,775 s on 4 processes of 4 threads. Before the run, a script counts the
+scored targets per fold and estimates the fit time from check 3's per-target fit times. If the estimate is above 24 h on this PC, it
+stops there and the estimate goes to Aditya first.
+
+**Unchanged.** B's fit as coded (`gdar_tp/binless.py`), the 200-sweep cap and the $10^{-7}$ tolerance, the stability rule of
+§15.10.
+
+**Alternatives.**
+1. Test fold 0 only, as check 3: about a fifth of the fits, 65 test trials, not on script 18's folds.
+2. A separate choice at each of $L = 1$, 3 and 10: three times the inner fits.
+3. The grid $\lbrace 10, 20, 40 \rbrace$ as approved for check 3: keeps script 18's 153,212 targets, but a choice of 40 is then the
+   grid's edge, as in three of check 3's four sets.
+4. Evoked removed by §3's kernels: the kernels refitted in every split, twice the fits.
+5. Kicks per reach direction (four times the kick columns): later, as a check.
+6. $\mu$ above 1: not needed, since the fixed network with kicks is the limit $\mu \to \infty$ and is a row.
+7. Every row scored with GDAR's $\Sigma$, as script 18: §15.3 chose the fixed network with kicks' $\Sigma$, which is fitted with
+   the kicks the B rows use.
+8. The null (check 5) first.
+
+**Status:** proposed 2026-12-11, not approved. The counting script (`scripts/23_b_recordings_size.py`) was refused by the method
+gate on 2026-12-11, since its scored-target rule is part of this proposal; it is written after approval.
