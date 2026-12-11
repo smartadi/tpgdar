@@ -11,6 +11,8 @@ Written 2026-11-21 from the code, not from earlier descriptions. Checked again a
 was coded on 2026-12-04, approved for synthetic checks only, and run on them the same day (§15.9, L-2026-12-04-b and -c).
 Check 3 with a stability rule for B's vertices (§15.10, proposed in L-2026-12-07-c) was approved on 2026-12-10 and is coded in
 `scripts/22_binless_check3.py` (L-2026-12-10-a). It ran the same day; results at the end of §15.10 (L-2026-12-10-b).
+B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-11 and is coded in `scripts/24_binless_ios.py`
+(L-2026-12-11-b).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1073,7 +1075,7 @@ $S(p) = S_0 + p S_1 + p^2 S_2$, $1 \le p \le 2$.
 Approvals came through the method gate: a decision block in chat, then Aditya's next message. Dates are local (Pacific); the
 transcripts stamp UTC. Each row below gives the words. The research-log entries of the approvals from 2026-11-21 on carry the
 `Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a,
-L-2026-12-04-b, L-2026-12-10-a); the earlier ones don't.
+L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 
 | § | What | Status | Date | Aditya's words | Gate block (its first line) | Log |
 |---|---|---|---|---|---|---|
@@ -1104,7 +1106,7 @@ L-2026-12-04-b, L-2026-12-10-a); the earlier ones don't.
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
 | 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code), L-2026-12-10-b (results) |
-| 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in | proposed, not approved | 2026-12-11 | | | L-2026-12-11-a |
+| 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in (`scripts/23_b_recordings_size.py`, `scripts/24_binless_ios.py`) | approved | 2026-12-11 | "Approve" | "fit model B to H 2021-11-12, choosing (w, mu) inside the training folds of each of 5 test folds (MATH §15.11)" | L-2026-12-11-a (write-up), L-2026-12-11-b (code) |
 | 15 (rest) | model A; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
@@ -1672,12 +1674,15 @@ through the gate.
 **Status:** approved 2026-12-10 ("Approve"); ran 2026-12-10. B on the recordings, model A and the null (check 5) stay
 unapproved.
 
-### 15.11 Model B on H 2021-11-12, with the choice nested in every test fold (proposed 2026-12-11)
+### 15.11 Model B on H 2021-11-12, with the choice nested in every test fold (proposed and approved 2026-12-11)
 
 Written 2026-12-11 at Aditya's request ("Write the block", to writing the gate block for B on 11-12 with the $w$ grid question
 inside it). Before writing, four questions; his answers, all the same day: all five test folds, with the choice nested in each;
 the choice made at $L = 3$, then $L = 1$ and $L = 10$ refitted at the chosen pair; $w = 80$ added to the grid; evoked response
-left in, with the kicks modelling it. Not approved; nothing coded.
+left in, with the kicks modelling it. Approved by Aditya 2026-12-11, "Approve", after the gate block and before any code (his
+first "Approve" did not open the gate, whose check did not read the block's "Proposed" line; the block was posted again,
+unchanged, and approved again). Coded in `scripts/23_b_recordings_size.py` (counts) and `scripts/24_binless_ios.py` (the run),
+L-2026-12-11-b.
 
 **What it decides.** Whether B with kicks predicts held-out recordings better than the fixed network with the same kicks. That
 is §15.3's test of a network that changes beyond the events. It also places B next to the current fit's clock and script 18's
@@ -1764,5 +1769,26 @@ stops there and the estimate goes to Aditya first.
    the kicks the B rows use.
 8. The null (check 5) first.
 
-**Status:** proposed 2026-12-11, not approved. The counting script (`scripts/23_b_recordings_size.py`) was refused by the method
-gate on 2026-12-11, since its scored-target rule is part of this proposal; it is written after approval.
+**Counts and time** (`scripts/23_b_recordings_size.py`, `out/23_size.log`, 2026-12-11). Trials per fold 65, 65, 64, 64, 62. The
+choice fits use 98,511 to 100,905 targets on 190 to 194 trials, the refits 132,356 to 134,115 on 255 to 258. With 80 targets
+before, 140,412 test targets are scored over the five folds, against 153,212 with 40. The 153,212 matches script 18's count, which
+checks the rule. All 12,800 targets lost are in hold (29,760 down to 16,960); the first scorable target moves from −281 ms to
+−161 ms. Kick columns: no training target carries a target-onset kick at any $L$; each go kick is carried by all 320 trials, each
+touch kick by 275 to 284. Estimated fit time 152,330 to 180,240 s, 11.1 to 13.2 h at check 3's ratio of fit time to wall-clock
+time, under the 24 h stop.
+
+**As coded (2026-12-11).** `scripts/24_binless_ios.py` reuses `gdar_tp/binless.py` unchanged and script 22's fold-subset
+inputs. Choices made while coding that the text above does not fix:
+
+- **Causal windows** use the unmasked targets among the $w$ before, including targets before −400 ms that have all their lags, as
+  script 18 (§15.9, held-out windows). Script 22 used every target, since its synthetic sets had no mask.
+- **Two-stage rows**: the causal weights on the start vertices use GDAR's $\hat\Sigma$, as script 21's start rows; script 18 used
+  the binned fit's own GLS $\Sigma$.
+- **Clock row**: the start's §9.6 bin weights by each target's own §2.3 bin, as script 18.
+- **Window radii** on the $L = 3$ refit only, not every refit (about 0.17 s per window, and $L = 1$, 10 and B without kicks have as
+  many windows).
+- **Kick sizes**: the squared $\hat\Sigma^{-1}$ norm of each event's kicks, with $\hat\Sigma$ the fit's own, against
+  $\sum_c N / n_c$ over that event's columns.
+- **Outputs** go to `out/` (research-hub `rules/hub-research.md`).
+
+**Status:** approved 2026-12-11 ("Approve"). Model A and the null (check 5) stay unapproved.
