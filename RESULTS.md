@@ -1089,3 +1089,33 @@ fold 0. Fold 0 gain over GDAR, nats/sample (SE over 65 test trials, 34,301 targe
 - B without kicks (sets 3a, 3b) is 0.6655 (0.0076) and 0.6350 (0.0069) below B with kicks.
 
 Full numbers and caveats: MATH §15.10, Results. Explainer: `docs/explainers/check3.md`.
+
+## Model B on H 2021-11-12, w and μ chosen inside each test fold's training folds (`24_binless_ios.py`), 2026-12-11
+
+Recordings (MATH §15.11, approved 2026-12-11). Source: `out/24_ios.log`, figure `out/24_ios.png`. 320 trials, evoked left in,
+kicks at go and touch (target-onset kicks have no data under the step mask). For each test fold, the 20 pairs $(w, \mu)$ in
+$\lbrace 10, 20, 40, 80 \rbrace \times \lbrace 0, 10^{-3}, 10^{-2}, 10^{-1}, 1 \rbrace$ fitted on three folds and scored on the
+next; the best pair whose vertices are all stable refitted on the four training folds and scored on the test fold. Gain over GDAR,
+nats/sample, pooled over the five test folds (140,412 targets of 320 trials, SE over trials, differences paired):
+
+| row | gain over GDAR | per test fold |
+|---|---|---|
+| clock | +0.1669 (0.0101) | +0.1770 +0.1838 +0.1479 +0.1422 +0.1835 |
+| two-stage, chosen w | +0.2265 (0.0107) | +0.1972 +0.2261 +0.2130 +0.2508 +0.2470 |
+| fixed + kicks, L = 3 | −0.0004 (0.0001) | −0.0005 −0.0006 −0.0005 −0.0003 −0.0002 |
+| B without kicks | +0.2897 (0.0168) | +0.2684 +0.2989 +0.2704 +0.3075 +0.3038 |
+| B with kicks, L = 3 | +0.2893 (0.0168) | +0.2680 +0.2984 +0.2698 +0.3073 +0.3036 |
+| B with kicks less fixed + kicks, L = 3 (primary) | +0.2897 (0.0168) | +0.2685 +0.2991 +0.2704 +0.3075 +0.3038 |
+| B with kicks less two-stage, chosen w | +0.0628 (0.0070) | +0.0708 +0.0724 +0.0569 +0.0565 +0.0566 |
+
+- Chosen: μ = 0.01 in all five folds; w = 40 in four, w = 20 in fold 1. None at the grid's edge.
+- The stability rule changed the choice in folds 3 and 4, from (20, 0.01) (largest vertex radius 1.004 and 1.007) to (40, 0.01).
+  48 of 100 choice fits have a vertex radius of 1 or more, all at μ ≤ 0.01. The refits' vertices are 0.965 to 0.994, and no
+  training window has radius 1 or more.
+- Kicks add nothing on held-out trials: B with kicks less B without −0.0004 (0.0001); their fitted sizes are close to the noise
+  level at L = 3 and 10.
+- By phase (hold, plan, move, post), B with kicks gains +0.236, +0.195, +0.368, +0.310 over GDAR.
+- Test-trial weights: after go one vertex's weight increases and stays the largest until touch; after touch a second one increases.
+- Not yet evidence of a changing network: the null (check 5, MATH §15.7) is needed for that and is not approved.
+
+Full numbers and caveats: MATH §15.11, Results. Explainer: `docs/explainers/b-ios-1112.md`.

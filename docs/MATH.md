@@ -12,7 +12,7 @@ was coded on 2026-12-04, approved for synthetic checks only, and run on them the
 Check 3 with a stability rule for B's vertices (§15.10, proposed in L-2026-12-07-c) was approved on 2026-12-10 and is coded in
 `scripts/22_binless_check3.py` (L-2026-12-10-a). It ran the same day; results at the end of §15.10 (L-2026-12-10-b).
 B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-11 and is coded in `scripts/24_binless_ios.py`
-(L-2026-12-11-b).
+(L-2026-12-11-b). It ran the same day; results at the end of §15.11 (L-2026-12-11-d).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1106,7 +1106,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
 | 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code), L-2026-12-10-b (results) |
-| 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in (`scripts/23_b_recordings_size.py`, `scripts/24_binless_ios.py`) | approved | 2026-12-11 | "Approve" | "fit model B to H 2021-11-12, choosing (w, mu) inside the training folds of each of 5 test folds (MATH §15.11)" | L-2026-12-11-a (write-up), L-2026-12-11-b (code) |
+| 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in (`scripts/23_b_recordings_size.py`, `scripts/24_binless_ios.py`) | approved | 2026-12-11 | "Approve" | "fit model B to H 2021-11-12, choosing (w, mu) inside the training folds of each of 5 test folds (MATH §15.11)" | L-2026-12-11-a (write-up), L-2026-12-11-b (code), L-2026-12-11-d (results) |
 | 15 (rest) | model A; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
@@ -1791,4 +1791,61 @@ inputs. Choices made while coding that the text above does not fix:
   $\sum_c N / n_c$ over that event's columns.
 - **Outputs** go to `out/` (research-hub `rules/hub-research.md`).
 
-**Status:** approved 2026-12-11 ("Approve"). Model A and the null (check 5) stay unapproved.
+**Results** (2026-12-11, L-2026-12-11-d). Numbers from `out/24_ios.log`; figure `out/24_ios.png`. $`\ell_{\mathrm{val}}`$ is in
+nats per sample over the inner GDAR on the validation fold, with the SE over its trials. Test gains are over GDAR, pooled over
+the five test folds: 140,412 targets of 320 trials, SE over trials, differences paired. None of the 140,412 targets was dropped
+for a NaN row.
+
+| test fold | chosen $(w, \mu)$ | $`\ell_{\mathrm{val}}`$ of the chosen pair | chosen less the next best stable pair (validation) | B with kicks, $L = 3$ (test) | two-stage, chosen $w$ (test) | B less fixed + kicks, $L = 3$ | B less two-stage, chosen $w$ |
+|---|---|---|---|---|---|---|---|
+| 0 | 40, 0.01 | +0.2913 (0.0536) | +0.0019 (0.0020), against (20, 0.01) | +0.2680 | +0.1972 | +0.2685 | +0.0708 |
+| 1 | 20, 0.01 | +0.2651 (0.0212) | +0.0025 (0.0026), against (40, 0.01) | +0.2984 | +0.2261 | +0.2991 | +0.0724 |
+| 2 | 40, 0.01 | +0.2954 (0.0402) | +0.0232 (0.0029), against (20, 0.1) | +0.2698 | +0.2130 | +0.2704 | +0.0569 |
+| 3 | 40, 0.01 | +0.3008 (0.0333) | +0.0235 (0.0048), against (20, 0.1) | +0.3073 | +0.2508 | +0.3075 | +0.0565 |
+| 4 | 40, 0.01 | +0.2696 (0.0222) | +0.0248 (0.0031), against (80, 0.01) | +0.3036 | +0.2470 | +0.3038 | +0.0566 |
+| pooled | | | | +0.2893 (0.0168) | +0.2265 (0.0107) | +0.2897 (0.0168) | +0.0628 (0.0070) |
+
+Other rows, pooled gain over GDAR: clock +0.1669 (0.0101); two-stage at $w = 10$, 20, 40, 80: +0.2071 (0.0108), +0.2272 (0.0108),
++0.2261 (0.0105), +0.2025 (0.0095); fixed + kicks at $L = 1$, 3, 10: −0.0001 (0.0000), −0.0004 (0.0001), −0.0013 (0.0002);
+B without kicks +0.2897 (0.0168); B with kicks at $L = 1$ +0.2896 (0.0168) and at $L = 10$ +0.2885 (0.0168).
+
+- **Primary comparison.** B with kicks less the fixed network with kicks, both at $L = 3$: +0.2897 (0.0168) nats per sample,
+  positive in all five test folds (+0.2685 to +0.3075). B less the clock: +0.1224 (0.0229).
+- **B against the two-stage row.** At the chosen $w$, B with kicks beats the start's binned vertices with causal weights by
+  +0.0628 (0.0070), in all five folds (+0.0565 to +0.0724). The vertices fitted on every target predict better than the binned
+  ones, with the same kind of weights.
+- **The choice.** $\mu = 0.01$ in all five test folds; $w = 40$ in four and $w = 20$ in fold 1. No chosen pair is at the
+  grid's largest $w$ or $\mu$. In folds 0 and 1 the chosen pair is within its SE of the next best stable pair, the same $\mu$ with
+  the other of $w = 20$ and 40. $`\ell_{\mathrm{val}}`$ falls from $\mu = 0.1$ to 1 in every fold and at every $w$ (+0.0799 to
+  +0.1175 at $\mu = 1$).
+- **The stability rule.** 48 of the 100 choice fits have a vertex with spectral radius 1 or more, all at $\mu \le 0.01$ (largest
+  3.568, fold 2, $w = 20$, $\mu = 0$); at $\mu = 0.1$ and 1 every vertex is stable. The rule changed the choice in folds 3 and 4: the
+  best of all 20 pairs was $(20, 0.01)$, with $`\ell_{\mathrm{val}}`$ +0.3050 and +0.2732 and largest vertex radius 1.004 and 1.007.
+  The rule moved both to $(40, 0.01)$. This is the first time the rule bound (check 3: never). On the five $L = 3$ refits the vertex
+  radii are 0.965 to 0.994, and no training window's operator has radius 1 or more (0 of 3,163 to 6,497 windows per fold; largest
+  0.983 to 0.994).
+- **Kicks.** They add nothing on held-out trials. B with kicks less B without kicks: −0.0004 (0.0001); $L = 1$ less $L = 3$:
+  +0.0003 (0.0001); $L = 10$ less $L = 3$: −0.0008 (0.0001); the fixed network with kicks is below GDAR at every $L$. The fitted
+  kicks' sizes, in the squared $\hat\Sigma^{-1}$ norm summed over an event's kicks, are close to what noise alone gives: at $L = 3$,
+  go 0.24 to 0.32 against 0.26 and touch 0.26 to 0.31 against 0.29; at $L = 10$, go 0.75 to 0.95 against 0.85 to 0.86 and touch
+  1.05 to 1.27 against 0.96 to 0.99. The refits at $L = 0$, 1, 3 and 10 at one pair stopped after the same number of sweeps (fold 2:
+  105 or 106) and have the same vertex radii to three decimals.
+- **By phase**, gain over GDAR (hold, plan, move, post): B with kicks +0.236, +0.195, +0.368, +0.310; two-stage at the chosen $w$
+  +0.187, +0.103, +0.308, +0.264; clock +0.161, +0.067, +0.213, +0.207. B's gain over the fixed network is largest in move.
+- **Weights on the test trials** (figure, bottom two rows, B with kicks at $L = 3$). In every fold, the mean weight before go is
+  spread over the vertices, with none dominant. After go one vertex's weight increases and stays the largest until touch, and after touch
+  a second vertex's weight increases. Which vertex number plays each part differs between folds, since each fit labels its
+  vertices independently. These are means over trials; single trials were not looked at.
+- **Numerics.** $`J_B`$ fell at every block step in all 120 fits (largest relative change −1.5e-14), and the quadratic-form gap
+  was at most 3.4e-11. 15 fits stopped at the 200-sweep cap (last relative change 1.2e-7 to 3.4e-6). All 15 are choice fits with
+  $\mu \le 0.001$ and a vertex of radius above 1, so the rule excluded every one of them. The 20 refits stopped after 68 to 106
+  sweeps. Fit time 103,773 s over the 120 fits, below the estimate of 152,330 to 180,240 s, and 26,819 s from start to end.
+
+**What B on 11-12 says.** With $w$ and $\mu$ chosen inside the training folds, B with kicks predicts held-out trials of
+H 2021-11-12 better than the fixed network with kicks by 0.29 nats per sample, in every test fold. It beats the binned vertices
+with the same causal weights by 0.063. The kicks at go and touch take up nothing: their sizes are close to the noise level, and they
+lower the held-out score slightly. So whatever is locked to the events here is carried by the weights and the vertices, not by
+additive kicks. As "How to read it" says, this gain is not yet evidence of a network that changes: the weights could be following
+trial-to-trial changes in the evoked response. The null of §15.7 (check 5) is built to tell these apart, and it is not approved.
+
+**Status:** approved 2026-12-11 ("Approve"); ran 2026-12-11. Model A and the null (check 5) stay unapproved.
