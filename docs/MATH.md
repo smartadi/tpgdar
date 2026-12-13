@@ -13,6 +13,7 @@ Check 3 with a stability rule for B's vertices (§15.10, proposed in L-2026-12-0
 `scripts/22_binless_check3.py` (L-2026-12-10-a). It ran the same day; results at the end of §15.10 (L-2026-12-10-b).
 B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-11 and is coded in `scripts/24_binless_ios.py`
 (L-2026-12-11-b). It ran the same day; results at the end of §15.11 (L-2026-12-11-d).
+The null (check 5) is rewritten and proposed in §15.12 (L-2026-12-13-a), with the evoked wave in place of the kicks; not approved.
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1107,7 +1108,8 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
 | 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code), L-2026-12-10-b (results) |
 | 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in (`scripts/23_b_recordings_size.py`, `scripts/24_binless_ios.py`) | approved | 2026-12-11 | "Approve" | "fit model B to H 2021-11-12, choosing (w, mu) inside the training folds of each of 5 test folds (MATH §15.11)" | L-2026-12-11-a (write-up), L-2026-12-11-b (code), L-2026-12-11-d (results) |
-| 15 (rest) | model A; the null (check 5); the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
+| 15.12 | the null (check 5) rewritten: script 20's fixed network plus each trial's §3 wave, one size per event fitted to the trial by least squares, run through script 24 unchanged | proposed, not approved | 2026-12-13 | | | L-2026-12-13-a |
+| 15 (rest) | model A; the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -1375,7 +1377,8 @@ the same held-out targets.
    and $J_B$ never increase; A equals §6 with one-hot weights; $V = 1$ with kicks equals the fixed network with kicks.
 5. Null at the recordings' scale: the fixed network fitted with kicks, driven by Gaussian noise with its $\Sigma$, plus the fitted
    kicks, each trial's scaled by the factor that best fits that trial's own residual (least squares), so the null keeps the real
-   trial-to-trial changes in kick size. Any gain of B with kicks on it is taken up input.
+   trial-to-trial changes in kick size. Any gain of B with kicks on it is taken up input. (Rewritten in §15.12, proposed
+   2026-12-13: on 11-12 the kicks came out near 0, so the null now takes the evoked wave from §3's kernels.)
 
 Limiting cases: $V = 1$ is GDAR plus kicks; $L = 0$ is B without kicks; $w$ equal to a whole trial gives one weight vector per
 trial. Units: $b$ in µV like $x$; $\lambda$ and $\mu$ have none.
@@ -1849,3 +1852,117 @@ additive kicks. As "How to read it" says, this gain is not yet evidence of a net
 trial-to-trial changes in the evoked response. The null of §15.7 (check 5) is built to tell these apart, and it is not approved.
 
 **Status:** approved 2026-12-11 ("Approve"); ran 2026-12-11. Model A and the null (check 5) stay unapproved.
+
+### 15.12 The null at the recordings' scale (check 5), with the evoked wave in place of the kicks (proposed 2026-12-13)
+
+Written 2026-12-13 at Aditya's request ("Write the block", to writing the gate block for the null, check 5). Before writing, four
+questions; his answers, the same day, each the default: the fixed network plus each trial's evoked wave with its size refitted on
+every trial, not check 5 as §15.7 wrote it; one size per event (target onset, go, touch), fitted by least squares to the trial's own
+data; $(w, \mu)$ chosen inside every test fold as on the recordings; one draw, seed 0. Not approved; nothing coded.
+
+**Why check 5 changed.** §15.7 built the null from the fixed network with kicks plus its fitted kicks, each trial's kicks scaled to
+that trial. On 11-12 the fitted kicks came out close to the size noise alone gives, and B with kicks scored the same as B without
+(−0.0004 (0.0001), §15.11). A null built from those kicks would hold almost no evoked response, so it could not show whether B's
+weights follow the evoked response. This proposal takes the evoked response from §3's kernels, as §8.7's null does, and adds the
+trial-to-trial changes in its size that §8.7's null lacks (§15.6).
+
+**What it decides.** On 11-12, B with kicks ($L = 3$) scored +0.2897 (0.0168) nats per sample above the fixed network with kicks
+($L = 3$), pooled over the five test folds (§15.11, `out/24_ios.log`). The null asks how much of that B gets from data that have a
+fixed network and an additive evoked wave whose size changes from trial to trial, and nothing else.
+
+**The null data.** For each of the 320 recorded trials $n$, with its own go and touch times and reach direction, and $k = 0, \dots, T - 1$:
+
+```math
+\begin{aligned}
+\tilde x_n(k) &= y_n(k) + \sum_{q} \alpha_{n,q}\, m_{n,q}(k), \qquad q \in \lbrace \text{target onset}, \text{go}, \text{touch} \rbrace \cr 
+y_n(k+1) &= \sum_{j=0}^{K-1} \hat A_j\, y_n(k-j) + e_n(k), \qquad e_n(k) \sim \mathcal{N}(0, \hat\Sigma) \text{ independent}, \qquad \text{2,000 burn-in samples dropped, seed 0} \cr 
+m_{n,q} &= Z_{n,q}\, \hat\beta_q
+\end{aligned}
+```
+
+and each $\tilde x_n$ is then mean-centred per channel, as the recordings are (D2).
+
+- $\hat A_j$, $\hat\Sigma$: the GDAR fit (§4.3) to all 320 trials with the evoked response removed (§3, kernels fitted on all trials),
+  $K = 16$. This is script 20's fixed network, unchanged (spectral radius 0.9271, `cache/20_run.log`). With the same seed and the
+  same code, $y_n$ is script 20's draw.
+- $Z_{n,q}$: the rows of trial $n$ and the columns of event $q$ in §3's design. $\hat\beta_q$: the rows of §3's $\hat\beta$ for those
+  columns, fitted on all trials. So $m_{n,q}$ is the part of trial $n$'s fitted wave that belongs to event $q$, in µV, and
+  $\sum_q m_{n,q} = m_n$ of §8.7.
+- $\alpha_{n,q}$, no unit: the size of event $q$'s wave on trial $n$, fitted to the recorded trial $x_n$ (centred, D2) by least
+  squares:
+
+```math
+\alpha_n = \arg\min_{\alpha \in \mathbb{R}^3} \sum_{k \in S} \Big\lVert x_n(k) - \sum_q \alpha_q\, \bar m_{n,q}(k) \Big\rVert^2 = \left(M_n^\top M_n\right)^{-1} M_n^\top \operatorname{vec}(x_n)
+```
+
+  $\bar m_{n,q}$ is $m_{n,q}$ less its own mean over the trial, per channel, since $x_n$ is centred. $S$ is the samples whose time
+  lies outside −3..15 and 897..915 ms, the step windows of §1.1. $M_n$ stacks the three $\bar m_{n,q}$ over $S$ and the 22 channels
+  as three columns, and $\operatorname{vec}(x_n)$ stacks $x_n$ the same way. A wave with no sample inside the segment (a touch whose
+  window starts after +1500 ms) is left out of $M_n$ and keeps $\alpha = 1$; it adds nothing either way. $\alpha$ is not constrained,
+  so a negative value flips that event's wave on that trial; the run counts them. $\alpha_{n,q} = 1$ for every trial and event is
+  §8.7's null.
+
+**What the null holds and what it doesn't.**
+
+- The network never changes. Every null trial comes from the same linear system, driven by Gaussian noise of one covariance. What B
+  gains on $\tilde x$ comes from the wave, from the changes in its size, or from chance.
+- The wave keeps each trial's go and touch times, reach direction, and the three sizes that fit the recorded trial best. The ongoing
+  activity in $x_n$ is large next to the wave (901.52 against 52.65 µV² per sample and channel, `cache/20_run.log`), so the fitted
+  sizes carry estimation noise, which adds to their spread. The null then has more trial-to-trial change in size than the recordings'
+  wave, and B can gain more on it. The run measures this noise by refitting $\alpha$ on the null trials, where the planted values are
+  known.
+- The null's variance is below the recordings': in script 20's draw, 773.48 µV² per sample and channel with the wave, against 955.22
+  for the recordings (`cache/20_run.log`). The same wave on smaller noise also lets B gain more on the null. The proposal does not
+  rescale the noise.
+- Not in the null: trial-to-trial changes in the wave's timing or shape, sizes that differ between channels, noise whose covariance
+  changes within a trial, and slow drift over the session. A gain on the recordings beyond the null's could come from any of these,
+  or from a network that changes. This test can't tell them apart.
+
+**The run.** `scripts/24_binless_ios.py` as approved in §15.11 and run on 2026-12-11, with $\tilde x$ in place of the recordings: the
+same five folds, events, kick samples, step mask, scored targets, grid, choice rule, refits, rows, scoring $\Sigma_s$ and SEs. Every
+input of a fit is fitted to the null data on its own training folds, as on the recordings. 100 fits for the choice and 20 refits;
+the recordings' run took 26,819 s on 4 processes of 4 threads (`out/24_ios.log`). The 24 h stop rule of §15.11 stays.
+
+**Readouts.**
+
+1. Primary: $G_{\text{null}}$, the pooled gain of B with kicks ($L = 3$) less the fixed network with kicks ($L = 3$) on the null,
+   with its SE over the 320 test trials, paired. Next to it $G_{\text{rec}}$ = +0.2897 (0.0168), and the difference
+   $G_{\text{rec}} - G_{\text{null}}$ with SE $\sqrt{\text{SE}_{\text{rec}}^2 + \text{SE}_{\text{null}}^2}$. This treats the two runs as
+   independent: the null's noise is drawn apart from the recordings, though its wave and sizes come from them.
+2. Every row of §15.11 on the null, pooled, per fold and per phase, next to the recordings'.
+3. B's weights on the null's test trials, aligned at go and at touch, next to the recordings'. On the recordings one vertex takes over
+   after go and a second rises after touch (§15.11).
+4. The choice on the null: the chosen $(w, \mu)$ per test fold, the vertex radii, and the folds where the stability rule binds.
+5. Checks on the null data: variance per sample and channel against the recordings; $\alpha_{n,q}$ per event (mean, SD, quartiles,
+   number below 0); $\alpha$ refitted on the null trials against the planted values (correlation and SD of the difference); $y$
+   against script 20's draw, and $\tilde x$ with every $\alpha = 1$ against script 20's `X_wave` (largest differences, both should
+   be 0); the per-event waves summed against §8.7's $m_n$; the closed form of $\alpha$ against `numpy.linalg.lstsq` on 10 trials.
+
+**How to read it.**
+
+- $G_{\text{null}}$ close to $G_{\text{rec}}$, the difference within about 2 SE: B's gain on 11-12 is about what a fixed network with
+  this evoked wave gives, and this test leaves no evidence for a network that changes.
+- $G_{\text{null}}$ well below $G_{\text{rec}}$: the recordings hold something this null lacks. A network that changes is one
+  candidate, and the items under "Not in the null" are others.
+- In between: the part of $G_{\text{rec}}$ the null leaves, with its SE.
+
+Earlier evidence, not part of this test: on §8.7's null, which has no size changes, the binned clock fit (rank 3) gained +0.0214
+against +0.2242 on the recordings (§15.6).
+
+**Limiting cases.** $\alpha \equiv 1$: §8.7's null. $\alpha \equiv 0$: script 20's $y$ alone, where B should gain about 0 (check 1
+showed this on synthetic data, §15.9). Units: $y$, $m$, $\tilde x$ in µV; $\alpha$ none.
+
+**Code, after approval.** A new `scripts/25_null_scaled.py` builds the null data and runs the checks of readout 5 (`out/25_null.npz`,
+`out/25_null.log`). `scripts/24_binless_ios.py` gets a `--null` option that reads `out/25_null.npz` in place of the recordings and
+writes its outputs with `_null` in their names; its summary adds readout 1 against `out/24_ios.pkl`. A quick run (`--quick --null`)
+comes first.
+
+**Decisions for Aditya.**
+
+1. The four answered before writing (the null's form, one size per event by least squares, the choice nested, one draw). Settled for
+   this write-up, not approved.
+2. Reading: "close" means a difference within about 2 SE. Proposed here.
+3. The noise is not rescaled to the recordings' variance, and $\alpha$ is fitted by ordinary least squares, not with the samples
+   whitened by the fixed network. Both choices give the null more room for B to gain. Proposed here.
+
+**Status:** proposed 2026-12-13, not approved. Nothing coded. Model A stays unapproved.
