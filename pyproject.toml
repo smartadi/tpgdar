@@ -16,6 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest"]
 deck = ["python-pptx"]
+figures = ["steinmetzlab-style @ git+https://github.com/SteinmetzLab/steinmetzlab-style@1f89db55e96124d2deda524f1d4a96c5a46b2605"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

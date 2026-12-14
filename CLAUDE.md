@@ -31,7 +31,8 @@ Stage 3 real data is deferred).
 ## Environment
 
 - Python **3.14** in `.venv/` (bare system Python otherwise). Deps:
-  numpy, scipy, networkx, matplotlib, tensorly, cvxpy (SCS/Clarabel), pytest.
+  numpy, scipy, networkx, matplotlib, tensorly, cvxpy (SCS/Clarabel), pytest, and
+  `steinmetzlab_style` 0.2.0 for figures (installed 2026-12-14 with Aditya's OK, pinned in `requirements.txt`).
 - Run things through `.venv\Scripts\python`. Tests: `.venv\Scripts\python -m pytest`.
 
 ## Conventions that matter (don't re-derive)
