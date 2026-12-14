@@ -26,12 +26,19 @@ weights at each w, GDAR's Sigma for the weights as script 21); B without kicks; 
 Gains: a row's log-likelihood less GDAR's, averaged over all scored test targets of the five folds; SE over the test
 trials (each trial is tested once), paired for differences; per-fold and per-phase gains listed.
 
-Run:  .venv\Scripts\python scripts/24_binless_ios.py [--quick] [--resume]
-      (H 2021-11-12 from script 12's loader, read only)
+--null (MATH §15.12, math approved by Aditya 2026-12-14: "Approve"): the null data of scripts/25_null_scaled.py
+(out/25_null.npz: script 20's fixed network plus each trial's evoked wave, one size per event and trial) in place of the
+recordings; the same trials, times, folds, grid, choice, refits, rows and scoring, every input fitted to the null data
+on its own training folds.  Its summary adds §15.12's readouts 1 and 2 against the recordings' run (out/24_ios.pkl, or
+out/24_ios_quick.pkl under --quick): G_null and G_rec, the primary gain on each, and G_rec - G_null with SE
+sqrt(SE_rec^2 + SE_null^2); every row next to the recordings'.  Readout 3 is the figure, laid out as the recordings'.
+
+Run:  .venv\Scripts\python scripts/24_binless_ios.py [--quick] [--resume] [--null]
+      (H 2021-11-12 from script 12's loader, read only; under --null also out/25_null.npz)
       --resume keeps the folds and fits already saved; --summary and --plot redo the tables and figure from the saved
       fits without fitting.  --quick: 60 trials, test folds 0 and 1, w in {10, 80}, mu in {0, 0.01}, 3 sweeps (a smoke
       test of the code path).
-Outputs (in out/, with _quick before the extension under --quick):
+Outputs (in out/, with _null and then _quick before the extension under --null and --quick):
   24_ios_f{0..4}.npz  each test fold's data and the inputs of both splits
   24_ios.pkl          every fit (per-target scores, vertices, radii, numerics, kicks, weights), the base rows of both
                       splits and the choice per test fold
@@ -65,6 +72,8 @@ from gdar_tp.sym_tp import (_quad, fit_gls_pooled, fit_sym_tp, spectral_radius, 
 
 QUICK = "--quick" in sys.argv
 RESUME = "--resume" in sys.argv
+NULL = "--null" in sys.argv          # MATH §15.12.  Script 13 also reads --null at import; script 24 uses none of what it sets
+WHAT = "the §15.12 null of H 2021-11-12" if NULL else "H 2021-11-12"
 K, P, RANK = s13.K, 4 * s13.NSUB, 3
 WINDOWS = (10, 80) if QUICK else (10, 20, 40, 80)                  # MATH §15.11
 MUS = (0.0, 1e-2) if QUICK else (0.0, 1e-3, 1e-2, 1e-1, 1.0)
@@ -77,12 +86,19 @@ W_MIN = 10                                                         # ... and an 
 EVENTS = ("target", "go", "touch")
 WORKERS, THREADS = (2, 4) if QUICK else (4, 4)
 DT = 1000.0 / s12.FS
-TAG = "_quick" if QUICK else ""
+TAG = ("_null" if NULL else "") + ("_quick" if QUICK else "")
 OUTDIR = os.path.join(ROOT, "out")
 DATA = os.path.join(OUTDIR, "24_ios_f{f}" + TAG + ".npz")
 RES = os.path.join(OUTDIR, f"24_ios{TAG}.pkl")
 LOG = os.path.join(OUTDIR, f"24_ios{TAG}.log")
 FIG = os.path.join(OUTDIR, f"24_ios{TAG}.png")
+REC = os.path.join(OUTDIR, f"24_ios{'_quick' if QUICK else ''}.pkl")    # the recordings' run, for §15.12's readouts
+NULL_DATA = os.path.join(OUTDIR, "25_null.npz")
+ROWS = (["clock"] + [("two-stage", w) for w in WINDOWS] + ["two-stage, chosen w"]
+        + [("fixed + kicks", L) for L in LS_FIXED] + [("B", 0)] + [("B", L) for L in (L_CHOICE,) + L_EXTRA])
+COMPS = ([(("B", L_CHOICE), ("fixed + kicks", L_CHOICE), "primary"), (("B", L_CHOICE), "two-stage, chosen w", ""),
+          (("B", L_CHOICE), "clock", ""), (("B", L_CHOICE), ("B", 0), "")]
+         + [(("B", L), ("fixed + kicks", L), "") for L in L_EXTRA] + [(("B", L), ("B", L_CHOICE), "") for L in L_EXTRA])
 
 
 def log(*a):
@@ -410,7 +426,7 @@ def fmt(g):
 
 def summarize(res):
     folds = [f for f in TEST_FOLDS if f in res.get("choice", {})]
-    log("\n=== B on H 2021-11-12 (MATH §15.11): the choice inside the training folds of each test fold")
+    log(f"\n=== B on {WHAT} (MATH §15.11): the choice inside the training folds of each test fold")
     for f in folds:
         tab, mask = inner_table(res, f)
         ch = res["choice"][f]
@@ -442,16 +458,11 @@ def summarize(res):
     log(f"\n=== test folds {', '.join(str(f) for f in folds)} pooled: gain over GDAR, nats/sample, on {n_sc} scored targets "
         f"of {n_tr} test trials (SE over trials; per-fold means after); {lost} targets of the scoring rule left out for a "
         f"NaN row")
-    names = (["clock"] + [("two-stage", w) for w in WINDOWS] + ["two-stage, chosen w"]
-             + [("fixed + kicks", L) for L in LS_FIXED] + [("B", 0)] + [("B", L) for L in (L_CHOICE,) + L_EXTRA])
-    for k in names:
+    for k in ROWS:
         g = pooled(res, folds, k, "GDAR")
         log(f"  {row_label(k):34s} {fmt(g)}   " + " ".join(f"{x:+.4f}" for x in g[2]))
     log("  differences (paired over trials):")
-    comps = [(("B", L_CHOICE), ("fixed + kicks", L_CHOICE), "primary"), (("B", L_CHOICE), "two-stage, chosen w", ""),
-             (("B", L_CHOICE), "clock", ""), (("B", L_CHOICE), ("B", 0), "")]
-    comps += [(("B", L), ("fixed + kicks", L), "") for L in L_EXTRA] + [(("B", L), ("B", L_CHOICE), "") for L in L_EXTRA]
-    for a, b, tag in comps:
+    for a, b, tag in COMPS:
         g = pooled(res, folds, a, b)
         log(f"    {row_label(a) + ' less ' + row_label(b):60s} {fmt(g)}   " + " ".join(f"{x:+.4f}" for x in g[2])
             + (f"   ({tag})" if tag else ""))
@@ -492,6 +503,47 @@ def summarize(res):
     high = sorted({r["mu"] for r in inner if r["rho"].max() >= 1})
     log(f"  inner fits with a vertex of spectral radius >= 1: {sum(r['rho'].max() >= 1 for r in inner)} of {len(inner)}"
         + (f", at mu in {{{', '.join(f'{m:g}' for m in high)}}}" if high else ""))
+    if NULL:
+        null_vs_recordings(res, folds)
+
+
+def null_vs_recordings(res, folds):
+    """MATH §15.12 readouts 1 and 2: the null's primary gain G_null next to the recordings' G_rec (REC), G_rec - G_null
+    with SE sqrt(SE_rec^2 + SE_null^2) (the two runs treated as independent), and every row next to the recordings'."""
+    if not os.path.exists(REC):
+        log(f"\n{REC} not found: readouts 1 and 2 of MATH §15.12 skipped")
+        return
+    with open(REC, "rb") as fh:
+        rec = pickle.load(fh)
+    if not all(f in rec.get("choice", {}) and ("B", L_CHOICE) in test_rows(rec, f)[0] for f in folds):
+        log(f"\n{REC} lacks a test fold of this run: readouts 1 and 2 of MATH §15.12 skipped")
+        return
+    a, b = COMPS[0][:2]
+    gn, gr = pooled(res, folds, a, b), pooled(rec, folds, a, b)
+    dlt, se = gr[0] - gn[0], float(np.hypot(gr[1], gn[1]))
+    log(f"\n=== MATH §15.12 readout 1 (primary): {row_label(a)} less {row_label(b)}, nats/sample, pooled over test folds "
+        f"{', '.join(str(f) for f in folds)} (SE over trials, paired; per-fold means after)")
+    log(f"  null        G_null {fmt(gn)}   " + " ".join(f"{x:+.4f}" for x in gn[2]) + f"   ({gn[3]} targets)")
+    log(f"  recordings  G_rec  {fmt(gr)}   " + " ".join(f"{x:+.4f}" for x in gr[2]) + f"   ({gr[3]} targets)")
+    log(f"  G_rec - G_null {dlt:+.4f} ({se:.4f}), {dlt / se:+.2f} SE")
+    def pair(a, b):
+        gn_, gr_ = pooled(res, folds, a, b), pooled(rec, folds, a, b)
+        return (f"null {fmt(gn_)} [{' '.join(f'{x:+.4f}' for x in gn_[2])}]   "
+                f"recordings {fmt(gr_)} [{' '.join(f'{x:+.4f}' for x in gr_[2])}]")
+    log("\n=== readout 2: pooled gain over GDAR, nats/sample (SE over trials) [per test fold], null then recordings")
+    for k in ROWS:
+        log(f"  {row_label(k):34s} {pair(k, 'GDAR')}")
+    log("  differences (paired over trials):")
+    for a, b, tag in COMPS:
+        log(f"    {row_label(a) + ' less ' + row_label(b):60s} {pair(a, b)}" + (f"   ({tag})" if tag else ""))
+    log("  by phase, gain over GDAR, null then recordings: " + "  ".join(s12.PHASES))
+    for a, b in [(k, "GDAR") for k in ROWS] + [c[:2] for c in COMPS]:
+        name = row_label(a) if b == "GDAR" else f"{row_label(a)} less {row_label(b)}"
+        log(f"    {name:60s} " + "  ".join(f"{pooled(res, folds, a, b, q)[0]:+.4f}" for q in range(4)) + "   "
+            + "  ".join(f"{pooled(rec, folds, a, b, q)[0]:+.4f}" for q in range(4)))
+    log("  chosen (w, mu) per test fold, null then recordings: "
+        + "  ".join(f"f{f} ({res['choice'][f]['w']}, {res['choice'][f]['mu']:g}) ({rec['choice'][f]['w']}, "
+                    f"{rec['choice'][f]['mu']:g})" for f in folds))
 
 
 def aligned(lam, sample, evq, lo, hi):
@@ -595,6 +647,11 @@ def main():
         res = dict(meta=dict(windows=WINDOWS, mus=MUS, quick=QUICK, n_iter=N_ITER, tol=TOL, test_folds=TEST_FOLDS),
                    folds={}, fits=[], choice={})
     D = s12.load()
+    if NULL:
+        X_null = np.load(NULL_DATA)["X"]
+        assert X_null.shape == D["X"].shape, "the null data do not match the recordings' trials"
+        D["X"] = X_null
+        log(f"NULL (MATH §15.12): the data are {NULL_DATA} (script 25), in place of the recordings")
     if QUICK:
         D = {k: (v[:60] if k in ("X", "go", "touch", "ang") else v) for k, v in D.items()}
     base, lab, wts = make_base(D)
