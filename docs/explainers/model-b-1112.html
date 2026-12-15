@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model B on 11-12</title>
+<meta name="claude:search" content="An illustrated research explainer for a neuroscience model of cortical recordings during a reaching task. It walks through the model, how held-out trials are scored, the results on one recording day, and two null tests, with drawn diagrams, equations, figures and tables. Reads like a single-column journal article with wide figures.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#151515,#e8e8e4);--muted:light-dark(#555555,#a6a6a0);
+--rule:light-dark(#dcdcdc,#34373d);--ind:light-dark(#2E3A87,#9ba6f2);--och:light-dark(#D08C2E,#e3a752);--panel:light-dark(#f4f4f2,#1b1e22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Arial,Helvetica,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:0 max(18px,4vw) 64px}
+header{max-width:860px;margin:0 auto;padding:28px max(18px,4vw) 8px}
+.draft{font-size:13.5px;color:var(--muted);border-left:3px solid var(--och);padding:4px 10px;margin:0 0 22px}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.1;margin:0 0 12px;font-weight:700}
+.sub{color:var(--muted);margin:0 0 22px;max-width:70ch}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:16px 0;margin:0 0 8px}
+.keys b{display:block;font-size:clamp(26px,3.6vw,34px);line-height:1.1;font-weight:700}
+.keys b.ind{color:var(--ind)}
+.keys span{font-size:14px;color:var(--muted)}
+nav.scroll{display:flex;gap:16px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px;white-space:nowrap}
+nav a{color:var(--ink)}
+h2{font-size:24px;line-height:1.2;margin:44px 0 10px}
+h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:72ch}
+a{color:var(--ind)}
+figure{margin:22px 0}
+figure.wide img{background:#fff;width:100%;height:auto;display:block;border:1px solid var(--rule)}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px;max-width:78ch}
+.scroll{overflow-x:auto}
+svg.dg{width:100%;height:auto;min-width:440px;display:block;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eq{overflow-x:auto;padding:4px 0}
+code{font-size:14px;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--muted)}
+ul.tight li{margin:4px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<p class="draft">Claude's draft, not yet reviewed by Aditya. Built from <code>smartadi/tpgdar</code> at commit
+<a href="https://github.com/smartadi/tpgdar/tree/2efd850">2efd850</a> (all fitting and scoring code) plus the commit that adds this
+page and its figure script (log L-2026-12-15-c). Every number is copied from <code>docs/MATH.md</code> §15.11 and §15.12, the run
+logs and <code>figures/deck/b_numbers.json</code>; the self-checks at the end say how that was tested.</p>
+<h1>Model B predicts held-out reaches 0.29 nats per sample better than one fixed network. A fixed network with each trial's evoked wave gives 0.09.</h1>
+<p class="sub">Model B on monkey H, IOS Reach, 2021-11-12, and the two null tests run against it. What was asked, how the model and
+the scoring work, what was found, and what is still open.</p>
+<div class="keys">
+<div><b class="ind">+0.290 (0.017)</b><span>B over one fixed network with event kicks, recordings, nats per 3 ms sample, SE over 320 trials</span></div>
+<div><b>+0.086 (0.007)</b><span>the same on the null: one fixed network plus each trial's evoked wave at its own size</span></div>
+<div><b>+0.204 (0.018)</b><span>recordings less null, 11.3 SE; the recordings are higher in every one of 5 test folds</span></div>
+</div>
+
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 560 320" role="img" aria-label="Model B predicts the next sample of 22 channels as a weighted blend of four fixed networks applied to the last 48 ms, with weights that belong to each trial and change every w samples, plus a short kick after go and touch.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-size="14" fill="currentColor">
+<text x="12" y="104">Last 48 ms, 22 channels</text>
+<rect x="12" y="114" width="118" height="92" fill="none" stroke="currentColor"/>
+<polyline points="20,135 32,128 44,140 56,126 68,138 80,131 92,142 104,129 122,136" fill="none" stroke="currentColor" stroke-width="1.2"/>
+<polyline points="20,160 32,166 44,154 56,163 68,151 80,160 92,152 104,165 122,158" fill="none" stroke="currentColor" stroke-width="1.2"/>
+<polyline points="20,186 32,180 44,191 56,183 68,194 80,184 92,190 104,181 122,188" fill="none" stroke="currentColor" stroke-width="1.2"/>
+<text x="12" y="226" font-size="13" fill="var(--muted)">z(k): 16 lags</text>
+<g stroke="currentColor" fill="none">
+<rect x="190" y="18" width="120" height="50"/><rect x="190" y="88" width="120" height="50"/><rect x="190" y="158" width="120" height="50"/><rect x="190" y="228" width="120" height="50"/>
+</g>
+<text x="202" y="40">State 1</text><text x="202" y="59" font-size="13" fill="var(--muted)">network Θ₁</text>
+<text x="202" y="110">State 2</text><text x="202" y="129" font-size="13" fill="var(--muted)">network Θ₂</text>
+<text x="202" y="180">State 3</text><text x="202" y="199" font-size="13" fill="var(--muted)">network Θ₃</text>
+<text x="202" y="250">State 4</text><text x="202" y="269" font-size="13" fill="var(--muted)">network Θ₄</text>
+<g stroke="currentColor" fill="none" stroke-width="1.2" marker-end="url(#ah)">
+<line x1="130" y1="160" x2="188" y2="43"/><line x1="130" y1="160" x2="188" y2="113"/><line x1="130" y1="160" x2="188" y2="183"/><line x1="130" y1="160" x2="188" y2="253"/>
+</g>
+<g stroke="var(--ind)" fill="none" stroke-width="1.6" marker-end="url(#ah)">
+<line x1="310" y1="43" x2="400" y2="152"/><line x1="310" y1="113" x2="399" y2="157"/><line x1="310" y1="183" x2="399" y2="165"/><line x1="310" y1="253" x2="401" y2="171"/>
+</g>
+<g fill="var(--ind)" font-size="15"><text x="340" y="74">λ₁</text><text x="342" y="124">λ₂</text><text x="342" y="189">λ₃</text><text x="340" y="232">λ₄</text></g>
+<circle cx="416" cy="162" r="15" fill="none" stroke="currentColor"/><text x="416" y="167" text-anchor="middle" font-size="16">+</text>
+<rect x="372" y="262" width="176" height="44" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+<text x="382" y="281">Kick after go, touch</text><text x="382" y="298" font-size="13" fill="var(--muted)">3 samples, same every trial</text>
+<line x1="416" y1="262" x2="416" y2="180" stroke="currentColor" stroke-width="1.2" marker-end="url(#ah)"/>
+<line x1="431" y1="162" x2="470" y2="162" stroke="currentColor" stroke-width="1.2" marker-end="url(#ah)"/>
+<text x="474" y="158">x(k+1)</text><text x="474" y="176" font-size="13" fill="var(--muted)">predicted</text>
+<text x="330" y="22" font-size="13" fill="var(--ind)">λ: ≥ 0, sum to 1,</text>
+<text x="330" y="38" font-size="13" fill="var(--ind)">this trial, this window</text>
+</g>
+</svg>
+</div>
+<figcaption>Model B. The four state networks are shared by all trials. The weights λ (indigo) belong to one trial and are constant
+over a window of w samples, so the blend can change within a trial and differ between trials, with no clock and no event times.
+The kicks are the only part tied to events.</figcaption>
+</figure>
+
+<nav class="scroll">
+<a href="#question">Question</a><a href="#data">Data</a><a href="#model">Model B</a><a href="#scoring">Scoring</a><a href="#recordings">Recordings</a><a href="#nulls">Null tests</a><a href="#says">What it says</a><a href="#flow">Data flow</a><a href="#decisions">Decisions</a><a href="#open">Open threads</a><a href="#code">Code</a><a href="#checks">Self-checks</a>
+</nav>
+</header>
+
+<main>
+<h2 id="question">The question</h2>
+<p>TP-GDAR describes the 22 channels as a blend of a few linear graph networks. The earlier fits tied the blend to a clock: 16 bins
+of warped trial time, the same blend on every trial at the same phase. Aditya asked whether the binning is needed at all, and how to
+handle inputs we cannot record. Model B (MATH §15.3) answers both: each trial reads its own blend from its own data, and the task
+events enter as brief kicks.</p>
+<p>A gain of B over one fixed network does not by itself show a network that changes. The evoked response changes size from trial
+to trial, and a per-trial blend could follow that. The second null test (MATH §15.12) builds data with one fixed network and each
+trial's evoked wave at its own fitted size, and asks how much of B's gain those data give.</p>
+
+<h2 id="data">Data</h2>
+<ul class="tight">
+<li>Monkey H, IOS Reach, 2021-11-12: the 320 trials without stimulation, 4 reach directions.</li>
+<li>22 channels of the <code>noart</code> signal (µV), decimated to one sample per 3 ms, −500 to +1500 ms around target onset
+(667 samples), each trial mean-centred per channel.</li>
+<li>Events: target onset, go (a median 400 ms after target), touch.</li>
+<li>Samples whose 48 ms history touches the cleaning steps of <code>noart</code> at 0 and 900 ms are left out (the step mask).</li>
+<li>Five folds, drawn within each reach direction. 140,412 samples of the 320 trials are scored.</li>
+</ul>
+
+<h2 id="model">Model B: one blend per trial and window</h2>
+<div class="eq">\[ x_i(k+1) = \sum_{v=1}^{4} \lambda_{i,\omega(k),v}\,\Theta_v\, z_i(k) + \kappa_i(k) + e_i(k), \qquad e_i(k) \sim \mathcal{N}(0, \Sigma) \]</div>
+<table class="stack">
+<thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>\(x_i(k)\)</td><td>the 22 channels of trial \(i\) at sample \(k\), µV</td></tr>
+<tr><td>\(z_i(k)\)</td><td>the last 16 samples (48 ms) of all channels, stacked</td></tr>
+<tr><td>\(\Theta_v\)</td><td>state network \(v\): a 16-lag linear map, symmetric, non-zero only between neighbouring electrodes; 4 states, shared by all trials</td></tr>
+<tr><td>\(\lambda_{i,\omega}\)</td><td>the blend of trial \(i\) in window \(\omega\) (blocks of \(w\) samples): \(\lambda_v \ge 0\), \(\sum_v \lambda_v = 1\)</td></tr>
+<tr><td>\(\kappa_i(k)\)</td><td>kicks: a vector \(b_{q,\ell}\) added \(\ell = 0, 1, 2\) samples after event \(q\), the same on every trial (\(L = 3\)); the target-onset kicks fall on masked samples and stay 0</td></tr>
+<tr><td>\(\mu\)</td><td>penalty on how far apart the 4 states sit; without it the states drift out to the noisiest windows</td></tr>
+</tbody></table>
+<p>The fit alternates exact steps, so its loss never increases: each window's blend (a small quadratic problem on the simplex), then
+the four states (one linear solve), then the kicks (the mean residual after each event). It starts from the 16-bin rank 3 states.</p>
+<h3>The rows it is compared with</h3>
+<table class="stack">
+<thead><tr><th>Row</th><th>Networks</th><th>Blend</th><th>Events</th></tr></thead>
+<tbody>
+<tr><td>GDAR (baseline)</td><td>one</td><td>none</td><td>none</td></tr>
+<tr><td>Fixed network with kicks</td><td>one</td><td>none</td><td>kicks</td></tr>
+<tr><td>Clock</td><td>16-bin states</td><td>by bin, needs the trial's go and touch times</td><td>none</td></tr>
+<tr><td>Two-stage</td><td>16-bin states</td><td>from the data, as B</td><td>none</td></tr>
+<tr><td>B with kicks</td><td>B's states</td><td>from the data</td><td>kicks</td></tr>
+</tbody></table>
+<p>The test for a network that changes beyond the events is B with kicks against the fixed network with the same kicks.</p>
+
+<h2 id="scoring">How a held-out trial is scored</h2>
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 560 250" role="img" aria-label="On a held-out trial the blend used at sample k is fitted to the w samples before k, then the next sample is predicted and scored against one fixed network. The window settings are chosen on a validation fold inside each training set.">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-size="14" fill="currentColor">
+<text x="20" y="22">One held-out trial</text>
+<line x1="30" y1="110" x2="530" y2="110" stroke="currentColor"/>
+<g stroke="currentColor"><line x1="30" y1="105" x2="30" y2="115"/><line x1="530" y1="105" x2="530" y2="115"/></g>
+<text x="30" y="132" text-anchor="middle" font-size="13" fill="var(--muted)">−500 ms</text>
+<text x="530" y="132" text-anchor="middle" font-size="13" fill="var(--muted)">+1500 ms</text>
+<g stroke="var(--muted)" stroke-dasharray="3 3"><line x1="155" y1="62" x2="155" y2="110"/><line x1="255" y1="62" x2="255" y2="110"/><line x1="361" y1="62" x2="361" y2="110"/></g>
+<g font-size="13" fill="var(--muted)" text-anchor="middle"><text x="155" y="56">Target</text><text x="255" y="56">Go</text><text x="361" y="56">Touch</text></g>
+<rect x="268" y="86" width="30" height="24" fill="var(--ind)" fill-opacity="0.25" stroke="var(--ind)"/>
+<line x1="298" y1="80" x2="298" y2="110" stroke="currentColor" stroke-width="2"/>
+<text x="268" y="80" font-size="13" fill="var(--ind)" text-anchor="end">w samples before k:</text>
+<text x="268" y="96" font-size="13" fill="var(--ind)" text-anchor="end">fit λ here</text>
+<path d="M298,118 C305,150 318,150 322,124" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ah2)"/>
+<text x="330" y="150" font-size="13">predict x(k+1), score it</text>
+<text x="20" y="190">Settings, in each of 5 test folds</text>
+<g stroke="currentColor" fill="none"><rect x="20" y="200" width="90" height="28"/><rect x="115" y="200" width="90" height="28"/><rect x="210" y="200" width="90" height="28"/><rect x="305" y="200" width="90" height="28"/><rect x="400" y="200" width="90" height="28"/></g>
+<rect x="20" y="200" width="90" height="28" fill="var(--ind)" fill-opacity="0.25" stroke="var(--ind)"/>
+<g font-size="13" text-anchor="middle"><text x="65" y="219">test</text><text x="160" y="219">validation</text><text x="255" y="219">fit</text><text x="350" y="219">fit</text><text x="445" y="219">fit</text></g>
+</g>
+</svg>
+</div>
+<figcaption>Top: the blend used at sample k is fitted to the w samples before k on that trial, so the score never uses later data
+and needs no event times. Bottom: (w, μ) is chosen on the validation fold from fits on the other three, among settings whose four
+states are all stable; then B is refitted on the four non-test folds and scored on the test fold. Each fold takes the test role once.</figcaption>
+</figure>
+<p>A row's gain is its held-out log-likelihood less GDAR's, per sample, averaged over the scored samples of all five test folds:</p>
+<div class="eq">\[ G = \frac{1}{n}\sum_{(i,k)} \Big[\log p_{\text{row}}\big(x_i(k+1)\big) - \log p_{\text{GDAR}}\big(x_i(k+1)\big)\Big] \quad \text{nats per sample}, \]</div>
+<p>with every row scored under one noise covariance (the fixed network with kicks'), so rows differ only in their predictions. The SE
+is over the 320 test trials, and differences between rows are paired over the same trials. The grid is
+\(w \in \{10, 20, 40, 80\}\) samples and \(\mu \in \{0, 10^{-3}, 10^{-2}, 10^{-1}, 1\}\); a state is stable when its spectral radius
+is below 1.</p>
+
+<h2 id="recordings">On the recordings, B gains 0.29 over one fixed network</h2>
+<figure class="wide">
+<img src="img/b_gain.png" alt="Held-out gain over GDAR of four rows on 11-12: fixed network with kicks about 0, clock 0.17, two-stage 0.23, B with kicks 0.29.">
+<figcaption>Held-out gain over GDAR of four rows. Filled: pooled over the 5 test folds, error bar SE over the 320 test trials. Open:
+each test fold. From <code>out/24_ios.pkl</code> through <code>scripts/make_deck_figures_b.py</code>.</figcaption>
+</figure>
+<ul class="tight">
+<li>B with kicks less the fixed network with kicks: +0.2897 (0.0168) nats per sample, +0.2685 to +0.3075 across the 5 test folds.</li>
+<li>B with kicks less the two-stage row at the same w: +0.0628 (0.0070), in all five folds. States fitted on every sample predict
+better than the binned states with the same kind of blend.</li>
+<li>B with kicks less the clock: +0.1224 (0.0229).</li>
+<li>The kicks add nothing: B with kicks less B without kicks, −0.0004 (0.0001). Their fitted sizes are close to what noise alone gives.</li>
+<li>The choice: μ = 0.01 in all 5 test folds, w = 40 in four and 20 in one. The stability rule changed the choice in two folds. The
+refitted states have spectral radius 0.965 to 0.994.</li>
+<li>By phase (hold, plan, move, post), B with kicks less the fixed network with kicks: +0.2362, +0.1950, +0.3687, +0.3103. The gain is
+largest in move.</li>
+</ul>
+<figure class="wide">
+<img src="img/b_weights.png" alt="Mean blend weights of the four states over held-out trials, aligned at go and at touch, five test folds.">
+<figcaption>B's blend on the held-out trials, mean over trials, aligned at go (left) and touch (right), every state of every test
+fold. Indigo: in each fold the state with the largest mean weight from 0 to 300 ms after go. Ochre: of the other three, the largest
+from 250 to 450 ms after touch. Gray: the other two. Dotted line: four equal weights (0.25).</figcaption>
+</figure>
+<ul class="tight">
+<li>From 0 to 300 ms after go the indigo state holds a mean 0.64 to 0.69 of the weight (5 folds). After touch the ochre state holds
+0.48 to 0.54 from 250 to 450 ms.</li>
+<li>The rule picks the largest of four curves in the same window it is then measured in, so these means are biased upward.</li>
+<li>These are means over trials. Single trials were not looked at.</li>
+</ul>
+
+<h2 id="nulls">Two null tests</h2>
+<h3>First null: a fixed network plus each trial's wave, all at one size</h3>
+<p>MATH §8.7: script 20's fixed network driven by noise, plus each trial's fitted evoked wave. The binned clock fit (rank 3) gained
++0.0214 on it, against +0.2242 on the recordings. That null has no trial-to-trial change in the wave's size, which B's per-trial
+blend could follow, so it does not test B.</p>
+<h3>Second null: each trial's wave at its own size</h3>
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 560 150" role="img" aria-label="Null trial n equals a fixed network driven by noise plus the target, go and touch parts of that trial's evoked wave, each scaled by its own size fitted to the recorded trial.">
+<g font-size="14" fill="currentColor">
+<polyline points="12,72 22,62 32,80 42,58 52,76 62,66 72,84 82,60 92,74 102,68" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="12" y="112">y</text><text x="12" y="130" font-size="12" fill="var(--muted)">fixed network, noise</text>
+<text x="118" y="78" font-size="20">+</text>
+<polyline points="140,72 150,72 156,50 164,90 172,66 182,72 230,72" fill="none" stroke="var(--ind)" stroke-width="1.5"/>
+<text x="140" y="112">α<tspan font-size="11" dy="4">target</tspan><tspan dy="-4"> m</tspan></text>
+<text x="244" y="78" font-size="20">+</text>
+<polyline points="266,72 290,72 298,58 308,84 318,72 356,72" fill="none" stroke="var(--ind)" stroke-width="1.5"/>
+<text x="266" y="112">α<tspan font-size="11" dy="4">go</tspan><tspan dy="-4"> m</tspan></text>
+<text x="370" y="78" font-size="20">+</text>
+<polyline points="392,72 420,72 426,90 434,62 442,72 482,72" fill="none" stroke="var(--ind)" stroke-width="1.5"/>
+<text x="392" y="112">α<tspan font-size="11" dy="4">touch</tspan><tspan dy="-4"> m</tspan></text>
+<text x="494" y="78" font-size="20">=</text>
+<text x="518" y="78" font-size="16">x̃</text>
+<text x="140" y="130" font-size="12" fill="var(--muted)">each size α fitted to trial n's recording</text>
+</g>
+</svg>
+</div>
+<figcaption>The null recipe for trial n (sketch). The three wave parts are that trial's evoked fit, split by event; only their sizes
+change from trial to trial.</figcaption>
+</figure>
+<div class="eq">\[ \tilde x_n(k) = y_n(k) + \sum_{q \in \{\text{target},\,\text{go},\,\text{touch}\}} \alpha_{n,q}\, m_{n,q}(k), \qquad
+\alpha_n = \arg\min_{\alpha} \sum_{k \in S} \Big\lVert x_n(k) - \sum_q \alpha_q \bar m_{n,q}(k) \Big\rVert^2 \]</div>
+<p>\(y_n\) is script 20's fixed network (spectral radius 0.9271), fitted with the evoked response removed and driven by Gaussian noise
+of its own covariance, seed 0. \(m_{n,q}\) is the part of trial \(n\)'s fitted evoked wave (MATH §3) that belongs to event \(q\), and
+\(\bar m_{n,q}\) the same less its mean. \(S\) leaves out the step windows. \(\alpha\) is not constrained. B is then run on the null
+exactly as on the recordings: same trials, folds, grid, choice rule, refits and scoring.</p>
+<figure class="wide">
+<img src="img/ex_null_trace.png" alt="One recorded trial and its null version on one channel, and the mean over all 320 trials of each.">
+<figcaption>Top: one trial and channel, recording (black) and null (gray). Bottom: the same channel, mean over the 320 trials; dashed
+lines at target onset and the median go and touch times. Channel: the largest range of the trial-mean recording; trial: the median
+go time (rules fixed before plotting). The means match because the sizes average about 1 (table below). From
+<code>scripts/make_explainer_figures.py</code>.</figcaption>
+</figure>
+<table class="stack">
+<thead><tr><th>Wave size α</th><th>Target</th><th>Go</th><th>Touch</th></tr></thead>
+<tbody>
+<tr><td>Trials fitted</td><td class="n">320</td><td class="n">320</td><td class="n">317</td></tr>
+<tr><td>Mean (SD)</td><td class="n">1.013 (0.564)</td><td class="n">1.013 (0.996)</td><td class="n">1.017 (0.909)</td></tr>
+<tr><td>Below 0</td><td class="n">12</td><td class="n">46</td><td class="n">40</td></tr>
+<tr><td>Refit on the null: correlation with the planted α</td><td class="n">0.848</td><td class="n">0.714</td><td class="n">0.685</td></tr>
+</tbody></table>
+<p>For go and touch, refitting α on the null trials misses the planted values by about as much as the sizes vary across recorded
+trials (SD of the difference 0.946 and 0.922). So much of the null's change in size is estimation noise, which gives B more to follow
+on the null, not less. The null's variance is also below the recordings' (797.61 against 955.22 µV² per sample and channel), which
+does the same.</p>
+<figure class="wide">
+<img src="img/b_null_gain.png" alt="Gain over GDAR of the clock, two-stage and B rows on the recordings and on the null.">
+<figcaption>Gain over GDAR of three rows, recordings (coloured as above) and null (gray), pooled over the 5 test folds, error bar SE
+over the 320 test trials. From <code>out/24_ios_null.pkl</code> and <code>out/24_ios.pkl</code>.</figcaption>
+</figure>
+<table class="stack">
+<thead><tr><th>Row</th><th>Null</th><th>Recordings</th></tr></thead>
+<tbody>
+<tr><td>B with kicks less fixed network with kicks</td><td class="n">+0.0861 (0.0067)</td><td class="n">+0.2897 (0.0168)</td></tr>
+<tr><td>Clock</td><td class="n">+0.0296 (0.0032)</td><td class="n">+0.1669 (0.0101)</td></tr>
+<tr><td>Two-stage, chosen w</td><td class="n">+0.0612 (0.0036)</td><td class="n">+0.2265 (0.0107)</td></tr>
+<tr><td>Fixed network with kicks</td><td class="n">+0.0001 (0.0001)</td><td class="n">−0.0004 (0.0001)</td></tr>
+<tr><td>B with kicks less two-stage</td><td class="n">+0.0249 (0.0033)</td><td class="n">+0.0628 (0.0070)</td></tr>
+</tbody></table>
+<ul class="tight">
+<li>Recordings less null: +0.2037 (0.0181), 11.26 SE, with the SE \(\sqrt{\text{SE}_\text{rec}^2 + \text{SE}_\text{null}^2}\), which
+treats the two runs as independent. Per test fold the null gives +0.0729 to +0.1095 and the recordings +0.2685 to +0.3075.</li>
+<li>The clock, two-stage and B rows gain less on the null, in the same order. The fixed network with kicks gains about nothing on
+either run.</li>
+<li>The choice on the null: w = 80, the largest in the grid, in 4 of 5 folds, so a longer window might score higher. The stability
+rule never changed the choice.</li>
+</ul>
+<figure class="wide">
+<img src="img/b_null_weights.png" alt="Mean blend weights on the null's held-out trials, aligned at go and touch, same colour rule.">
+<figcaption>As the weights figure above, on the null's held-out trials, with the same colour rule. Left of about −300 ms from go the
+curves cover the first few hundred ms of each trial, around target onset, and fewer trials.</figcaption>
+</figure>
+<ul class="tight">
+<li>From 0 to 300 ms after go the indigo state holds a mean 0.31 to 0.36 of the weight, against 0.64 to 0.69 on the recordings (both
+biased upward by the rule; equal weights are 0.25). No state takes most of the weight after go.</li>
+<li>In fold 0 the indigo state rises from 0.23 at go to 0.45 at +189 ms. In folds 1 to 4 its mean after go is below its value at go.</li>
+<li>In folds 1 to 4 one state holds 0.67 to 0.73 of the weight near the start of the trial, around target onset. This was not looked into.</li>
+</ul>
+
+<h2 id="says">What it says, and what it doesn't</h2>
+<p>On 11-12, a fixed network plus an evoked wave whose size changes from trial to trial gives B part of its gain over one fixed
+network, not most of it: +0.086 against +0.290, and the null leaves +0.204 (0.018). On the recordings one state's weight increases
+after go to about two thirds; on the null no state takes most of the weight after go.</p>
+<p><strong>Not verified.</strong></p>
+<ul class="tight">
+<li>What the remaining +0.204 is. A network that changes is one candidate. Changes in the wave's timing or shape between trials,
+sizes that differ between channels, noise whose covariance changes within a trial, and slow drift are others. This null can't
+separate them.</li>
+<li>One draw of the null (seed 0). The SE of the difference treats the runs as independent, though the null's wave and sizes come
+from the recordings.</li>
+<li>One session of one monkey. Single trials' blends were not looked at, and what B's four states look like was not looked at.</li>
+<li>On the null the choice sat at the grid's largest w in 4 folds.</li>
+</ul>
+
+<h2 id="flow">Data flow</h2>
+<figure>
+<div class="scroll">
+<svg class="dg" viewBox="0 0 560 330" role="img" aria-label="The lab cache is read by script 12's loader. Script 24 fits and scores the recordings; script 25 builds the null and script 24 with --null fits and scores it. A figure script reads both runs and feeds MATH, RESULTS, the deck and this page.">
+<defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<g fill="none" stroke="currentColor">
+<rect x="10" y="130" width="120" height="58"/>
+<rect x="160" y="130" width="120" height="58"/>
+<rect x="310" y="40" width="120" height="58"/><rect x="310" y="220" width="120" height="58"/>
+<rect x="160" y="220" width="120" height="58"/>
+<rect x="450" y="130" width="100" height="58"/>
+</g>
+<text x="20" y="152">Lab cache</text><text x="20" y="170" fill="var(--muted)">segs, read only</text>
+<text x="170" y="152">Script 12 load</text><text x="170" y="170" fill="var(--muted)">3 ms, 22 ch</text>
+<text x="320" y="62">Script 24</text><text x="320" y="80" fill="var(--muted)">recordings</text>
+<text x="170" y="242">Script 25</text><text x="170" y="260" fill="var(--muted)">25_null.npz</text>
+<text x="320" y="242">Script 24 --null</text><text x="320" y="260" fill="var(--muted)">the null</text>
+<text x="460" y="152">Figure</text><text x="460" y="170" fill="var(--muted)">scripts</text>
+<g stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#ah3)">
+<line x1="130" y1="159" x2="158" y2="159"/>
+<line x1="280" y1="150" x2="308" y2="80"/>
+<line x1="220" y1="188" x2="220" y2="218"/>
+<line x1="280" y1="249" x2="308" y2="249"/>
+<line x1="430" y1="69" x2="470" y2="128"/>
+<line x1="430" y1="249" x2="470" y2="190"/>
+</g>
+<text x="438" y="92" font-size="12" fill="var(--muted)">24_ios.pkl, .log</text>
+<text x="432" y="230" font-size="12" fill="var(--muted)">24_ios_null.pkl, .log</text>
+<text x="10" y="312" fill="var(--muted)">Figure scripts: make_deck_figures_b.py (gains, weights, b_numbers.json) and make_explainer_figures.py.</text>
+<text x="10" y="328" fill="var(--muted)">Their outputs feed MATH §15.11 and §15.12, RESULTS.md, the deck and this page.</text>
+</g>
+</svg>
+</div>
+<figcaption>Nothing here writes to the lab cache. Fits and scores happen only in script 24 (and script 25 for the null's wave and
+sizes); the figure scripts read saved runs and fit nothing.</figcaption>
+</figure>
+
+<h2 id="decisions">Decisions</h2>
+<p class="small">Copied from the research-log entries named; "who" is who decided, "status" as the entry has it.</p>
+<table class="stack">
+<thead><tr><th>Decision</th><th>Who</th><th>Status</th><th>Log</th></tr></thead>
+<tbody>
+<tr><td>B on 11-12 as written in MATH §15.11: all five test folds, choice nested in each, at L = 3 with L = 1 and 10 refitted, w = 80 added, evoked response left in</td><td>Aditya</td><td>approved 2026-12-11</td><td>L-2026-12-11-a, -b</td></tr>
+<tr><td>Scored set: at least 80 samples before, the same for every row; every row scored with the fixed network with kicks' Σ; SE over trials, paired</td><td>Claude</td><td>proposed in §15.11, approved with it</td><td>L-2026-12-11-a</td></tr>
+<tr><td>Drop the kicks from later fits, since they add nothing here</td><td>Aditya</td><td>open, through the gate</td><td>L-2026-12-11-d</td></tr>
+<tr><td>The second null as written in §15.12: fixed network plus each trial's scaled wave, one size per event by least squares, choice nested, one draw</td><td>Aditya</td><td>approved 2026-12-14</td><td>L-2026-12-14-a</td></tr>
+<tr><td>Null noise not rescaled to the recordings' variance; α by ordinary least squares; "close" means within about 2 SE</td><td>Claude</td><td>proposed in §15.12, approved with it</td><td>L-2026-12-13-a</td></tr>
+<tr><td>Weight figures' colour rule (indigo: largest after go; ochre: of the rest, largest after touch)</td><td>Aditya</td><td>approved 2026-12-14</td><td>L-2026-12-14-c</td></tr>
+<tr><td>After the out-of-memory stop, resume with the same 4 processes of 4 threads</td><td>Claude</td><td>done</td><td>L-2026-12-14-e</td></tr>
+<tr><td>Window means from the role rule on both runs, with the selection bias stated next to them</td><td>Claude</td><td>open</td><td>L-2026-12-14-f</td></tr>
+<tr><td>Wording for the null's weights ("no state takes most of the weight after go", plus fold 0's rise) and for readout 2</td><td>Claude</td><td>open, Aditya to review</td><td>L-2026-12-15-a</td></tr>
+<tr><td>What the next null adds</td><td>Aditya</td><td>deferred, "Decide later"</td><td>L-2026-12-15-a</td></tr>
+</tbody></table>
+
+<h2 id="open">Open threads</h2>
+<p><strong>State</strong> (L-2026-12-15-a): the §15.12 write-up matches its numbers. No null run is planned.</p>
+<p><strong>Resume:</strong> when Aditya picks what the next null adds, write it as a new MATH §15 section and its gate block before
+any code (script 25 builds the null, script 24 <code>--null</code> fits it; about 7.5 h on 4 processes).</p>
+<p>Choices waiting for Aditya: what the next null adds (wave timing or shape, channel-specific sizes, more draws, a wider w grid);
+whether to drop the kicks; widening the grid; the wording above; the deck's draft slide text.</p>
+
+<h2 id="code">Code at 2efd850</h2>
+<ul class="tight">
+<li>Model B fit: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/gdar_tp/binless.py#L349"><code>fit_binless</code></a>;
+fixed network: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/gdar_tp/binless.py#L225"><code>fit_fixed</code></a>;
+held-out blend: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/gdar_tp/binless.py#L190"><code>causal_weights</code></a>;
+score: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/gdar_tp/binless.py#L217"><code>loglik</code></a>.</li>
+<li>The run, <code>scripts/24_binless_ios.py</code>: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/24_binless_ios.py#L279">one fit</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/24_binless_ios.py#L369">the choice</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/24_binless_ios.py#L381">the test rows</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/24_binless_ios.py#L398">pooling and SE</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/24_binless_ios.py#L510">null against recordings</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/24_binless_ios.py#L549">weights aligned at events</a>.</li>
+<li>The null, <code>scripts/25_null_scaled.py</code>: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/25_null_scaled.py#L76">evoked fit</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/25_null_scaled.py#L87">waves by event</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/25_null_scaled.py#L96">α</a>,
+<a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/25_null_scaled.py#L112">the null data</a>.</li>
+<li>Loader: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/12_tp_vs_gdar_ios.py#L97"><code>load</code></a>.
+Figures: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/make_deck_figures_b.py"><code>make_deck_figures_b.py</code></a>,
+<a href="https://github.com/smartadi/tpgdar/blob/master/scripts/make_explainer_figures.py"><code>make_explainer_figures.py</code></a> (added after 2efd850).</li>
+<li>Math: <code>docs/MATH.md</code> §15.3 (model B), §15.10 (the choice and the stability rule), §15.11 (this run), §15.12 (the null).</li>
+</ul>
+
+<h2 id="checks">Self-checks</h2>
+<ul class="tight" id="checklist">
+<li>Numbers: every decimal number on this page was compared with MATH.md, RESULTS.md, RESEARCH_LOG.md and
+<code>figures/deck/b_numbers.json</code> by <code>scripts/check_explainer_numbers.py</code> (result in log L-2026-12-15-c).</li>
+<li>Decisions: each row of the table is taken from the log entry named in it.</li>
+<li>Data flow: each arrow follows a file that the receiving script reads (paths in each script's docstring).</li>
+</ul>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+  try { renderMathInElement(document.body, {delimiters: [{left: "\\[", right: "\\]", display: true}, {left: "\\(", right: "\\)", display: false}], throwOnError: false}); }
+  catch (e) {}
+}
+</script>
+</body>
+</html>

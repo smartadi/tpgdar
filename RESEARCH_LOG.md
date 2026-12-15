@@ -2,6 +2,24 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-15-c · Checkpoint: model B explainer page written, not yet published; its number self-check waits at the gate
+commit: 2efd850+this · branch: master · issues: #75 · pc: Pinnacle
+**Did/Found:** For L-2026-12-15-b. `docs/explainers/model-b-1112.html`: one page, the whole model B story on 11-12 (question, data, model, scoring, results on the recordings, both null tests, what it says, data flow, decisions, open threads, code links at 2efd850, self-checks). Four diagrams drawn inline (model B, held-out scoring and the nested choice, the null recipe, data flow). Figures: the four lab-style model B figures of `scripts/make_deck_figures_b.py` and a new real-data figure from `scripts/make_explainer_figures.py` (one trial and channel, recording against null, and the mean of the 320 trials of each; channel = largest range of the trial-mean recording, trial = median go time: channel index 5, trial 247, go 399 ms, touch 823 ms). It fits nothing; `sls.check_figure`: no required issue, bottom margin 3.6 mm left as is. Page text is Claude's draft and says so at the top. A helper agent is redrawing the older deck figures in the lab style into `figures/talk/` (`scripts/make_talk_figures.py`, not yet committed) for the trimmed deck.
+- The method gate refused `scripts/check_explainer_numbers.py` (it saw "tol = 0.5"). Block posted to Aditya, word for word:
+  Method decision: a self-check script for the explainer page that matches each number on the page to a logged number, allowing for rounding; it fits and scores nothing.
+  Asked: "priority one: explainer, better visuals and gimme a updated clean version of the one drive ppt"; the explainer rule (hub-research.md) asks for a self-check that every number on the page appears in a log.
+  Current method: no such script; the page's numbers were copied by hand from MATH §15.11 and §15.12, the run logs and b_numbers.json.
+  Proposed: new scripts/check_explainer_numbers.py. A decimal number v with d decimals on the page counts as found if a number s in MATH.md, RESULTS.md, RESEARCH_LOG.md, out/24_ios.log, out/24_ios_null.log, out/25_null.log or figures/deck/b_numbers.json has the same sign and |s − v| ≤ 0.5·10^(−d). Comma-grouped integers must appear verbatim. It prints the count and every number not found.
+  In plain words: the gate fired on the rounding tolerance of a text check of the page against the logs. No model, fit or score changes.
+  Alternatives: exact string matches only (every rounded headline number would fail and need checking by eye); checking by eye.
+  Why: rounding to the page's own precision is the narrowest match that still catches a mistyped number; a wrong number passes only if another logged number rounds to it.
+**Decisions:**
+- explainer as an HTML page in the repo, published as a private artifact, figures served beside it · Claude · scope · done
+- the real-data figure's channel and trial by fixed rules, chosen before plotting · Claude · display · open
+- the number self-check script · Aditya · gate block posted · open
+**State:** page committed, not published; self-check not run; deck not started; talk figures being drawn by a helper agent.
+**Resume:** after Aditya's approval, write `scripts/check_explainer_numbers.py` as in the block above, run `.venv\Scripts\python scripts/check_explainer_numbers.py docs/explainers/model-b-1112.html`, fix any number not found, then publish the page with `publish_files` (index.html = the page; img/b_gain.png, b_weights.png, b_null_gain.png, b_null_weights.png from figures/deck, img/ex_null_trace.png from figures/explainer). Then the trimmed deck (L-2026-12-15-b).
+
 ### L-2026-12-15-b · Checkpoint: explainer page, diagrams and a trimmed deck asked for (not started)
 commit: 3af1cf2+this · branch: master · issues: #75 · pc: Pinnacle
 **Did/Found:** Aditya, 2026-12-15: "priority one: explainer, better visuals and gimme a updated clean version of the one drive ppt". His answers to four questions: "Whole model B story (Recommended)" (one illustrated page, private artifact, the model, its results on 11-12, both null tests, open questions, built from the repo at a fixed commit, readable on a phone); "Explainer diagrams (Recommended)" (the model, the null and the data flow drawn in the lab style, real traces from 11-12 where it helps); "Trimmed talk, new file (Recommended)" (one point per slide, superseded slides cut, about 20 to 25 slides, lab style, Arial, a new file next to the 51-slide `TP-GDAR_IOS_Reach.pptx`, which stays as is); "Yazdan lab meeting (Recommended)".
