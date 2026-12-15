@@ -2,6 +2,15 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-15-b · Checkpoint: explainer page, diagrams and a trimmed deck asked for (not started)
+commit: 3af1cf2+this · branch: master · issues: #75 · pc: Pinnacle
+**Did/Found:** Aditya, 2026-12-15: "priority one: explainer, better visuals and gimme a updated clean version of the one drive ppt". His answers to four questions: "Whole model B story (Recommended)" (one illustrated page, private artifact, the model, its results on 11-12, both null tests, open questions, built from the repo at a fixed commit, readable on a phone); "Explainer diagrams (Recommended)" (the model, the null and the data flow drawn in the lab style, real traces from 11-12 where it helps); "Trimmed talk, new file (Recommended)" (one point per slide, superseded slides cut, about 20 to 25 slides, lab style, Arial, a new file next to the 51-slide `TP-GDAR_IOS_Reach.pptx`, which stays as is); "Yazdan lab meeting (Recommended)".
+**Decisions:**
+- explainer as one private HTML page covering model B on 11-12 and both nulls · Aditya · scope · done
+- trimmed deck as a new OneDrive file; the 51-slide file untouched · Aditya · scope · done
+**State:** nothing built yet. Order: explainer first, then the deck.
+**Resume:** explainer first (diagrams inline, data panels from a committed script), then the trimmed deck from `scripts/make_ios_update_deck.py`'s builders.
+
 ### L-2026-12-15-a · §15.12 write-up: two overstatements corrected; the next null deferred
 commit: ade0a36+this · branch: master · issues: #75 · pc: Pinnacle
 **Did/Found:** The paper session (L-2026-12-14-h) found two sentences in the §15.12 write-up that say more than the numbers. Both checked against the outputs and corrected in MATH §15.12, RESULTS.md and `docs/explainers/null-1112.md`. Text only; no number, script or figure changed.
