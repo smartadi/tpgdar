@@ -22,7 +22,7 @@ h1{font-size:clamp(28px,4.4vw,42px);line-height:1.1;margin:0 0 12px;font-weight:
 .keys b.ind{color:var(--ind)}
 .keys span{font-size:14px;color:var(--muted)}
 nav.scroll{display:flex;gap:16px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px;white-space:nowrap}
-nav a{color:var(--ink)}
+nav a{color:var(--ink);flex:none}
 h2{font-size:24px;line-height:1.2;margin:44px 0 10px}
 h3{font-size:18px;margin:26px 0 6px}
 p,li{max-width:72ch}
@@ -64,12 +64,13 @@ the scoring work, what was found, and what is still open.</p>
 <svg class="dg" viewBox="0 0 560 320" role="img" aria-label="Model B predicts the next sample of 22 channels as a weighted blend of four fixed networks applied to the last 48 ms, with weights that belong to each trial and change every w samples, plus a short kick after go and touch.">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
 <g font-size="14" fill="currentColor">
-<text x="12" y="104">Last 48 ms, 22 channels</text>
+<text x="12" y="104">Last 48 ms</text>
 <rect x="12" y="114" width="118" height="92" fill="none" stroke="currentColor"/>
 <polyline points="20,135 32,128 44,140 56,126 68,138 80,131 92,142 104,129 122,136" fill="none" stroke="currentColor" stroke-width="1.2"/>
 <polyline points="20,160 32,166 44,154 56,163 68,151 80,160 92,152 104,165 122,158" fill="none" stroke="currentColor" stroke-width="1.2"/>
 <polyline points="20,186 32,180 44,191 56,183 68,194 80,184 92,190 104,181 122,188" fill="none" stroke="currentColor" stroke-width="1.2"/>
 <text x="12" y="226" font-size="13" fill="var(--muted)">z(k): 16 lags</text>
+<text x="12" y="243" font-size="13" fill="var(--muted)">of 22 channels</text>
 <g stroke="currentColor" fill="none">
 <rect x="190" y="18" width="120" height="50"/><rect x="190" y="88" width="120" height="50"/><rect x="190" y="158" width="120" height="50"/><rect x="190" y="228" width="120" height="50"/>
 </g>
@@ -164,12 +165,13 @@ the four states (one linear solve), then the kicks (the mean residual after each
 <text x="530" y="132" text-anchor="middle" font-size="13" fill="var(--muted)">+1500 ms</text>
 <g stroke="var(--muted)" stroke-dasharray="3 3"><line x1="155" y1="62" x2="155" y2="110"/><line x1="255" y1="62" x2="255" y2="110"/><line x1="361" y1="62" x2="361" y2="110"/></g>
 <g font-size="13" fill="var(--muted)" text-anchor="middle"><text x="155" y="56">Target</text><text x="255" y="56">Go</text><text x="361" y="56">Touch</text></g>
-<rect x="268" y="86" width="30" height="24" fill="var(--ind)" fill-opacity="0.25" stroke="var(--ind)"/>
-<line x1="298" y1="80" x2="298" y2="110" stroke="currentColor" stroke-width="2"/>
-<text x="268" y="80" font-size="13" fill="var(--ind)" text-anchor="end">w samples before k:</text>
-<text x="268" y="96" font-size="13" fill="var(--ind)" text-anchor="end">fit λ here</text>
-<path d="M298,118 C305,150 318,150 322,124" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ah2)"/>
-<text x="330" y="150" font-size="13">predict x(k+1), score it</text>
+<rect x="400" y="86" width="30" height="24" fill="var(--ind)" fill-opacity="0.25" stroke="var(--ind)"/>
+<line x1="430" y1="80" x2="430" y2="110" stroke="currentColor" stroke-width="2"/>
+<text x="400" y="64" font-size="13" fill="var(--ind)">w samples before k:</text>
+<text x="400" y="80" font-size="13" fill="var(--ind)">fit λ here</text>
+<text x="436" y="100" font-size="13">k</text>
+<path d="M430,118 C436,150 450,150 454,124" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ah2)"/>
+<text x="520" y="160" font-size="13" text-anchor="end">predict x(k+1), score it</text>
 <text x="20" y="190">Settings, in each of 5 test folds</text>
 <g stroke="currentColor" fill="none"><rect x="20" y="200" width="90" height="28"/><rect x="115" y="200" width="90" height="28"/><rect x="210" y="200" width="90" height="28"/><rect x="305" y="200" width="90" height="28"/><rect x="400" y="200" width="90" height="28"/></g>
 <rect x="20" y="200" width="90" height="28" fill="var(--ind)" fill-opacity="0.25" stroke="var(--ind)"/>
@@ -248,8 +250,8 @@ blend could follow, so it does not test B.</p>
 <figcaption>The null recipe for trial n (sketch). The three wave parts are that trial's evoked fit, split by event; only their sizes
 change from trial to trial.</figcaption>
 </figure>
-<div class="eq">\[ \tilde x_n(k) = y_n(k) + \sum_{q \in \{\text{target},\,\text{go},\,\text{touch}\}} \alpha_{n,q}\, m_{n,q}(k), \qquad
-\alpha_n = \arg\min_{\alpha} \sum_{k \in S} \Big\lVert x_n(k) - \sum_q \alpha_q \bar m_{n,q}(k) \Big\rVert^2 \]</div>
+<div class="eq">\[ \tilde x_n(k) = y_n(k) + \sum_{q} \alpha_{n,q}\, m_{n,q}(k), \qquad q \in \{\text{target},\ \text{go},\ \text{touch}\} \]</div>
+<div class="eq">\[ \alpha_n = \arg\min_{\alpha} \sum_{k \in S} \Big\lVert x_n(k) - \sum_q \alpha_q\, \bar m_{n,q}(k) \Big\rVert^2 \]</div>
 <p>\(y_n\) is script 20's fixed network (spectral radius 0.9271), fitted with the evoked response removed and driven by Gaussian noise
 of its own covariance, seed 0. \(m_{n,q}\) is the part of trial \(n\)'s fitted evoked wave (MATH §3) that belongs to event \(q\), and
 \(\bar m_{n,q}\) the same less its mean. \(S\) leaves out the step windows. \(\alpha\) is not constrained. B is then run on the null
@@ -325,7 +327,7 @@ from the recordings.</li>
 <h2 id="flow">Data flow</h2>
 <figure>
 <div class="scroll">
-<svg class="dg" viewBox="0 0 560 330" role="img" aria-label="The lab cache is read by script 12's loader. Script 24 fits and scores the recordings; script 25 builds the null and script 24 with --null fits and scores it. A figure script reads both runs and feeds MATH, RESULTS, the deck and this page.">
+<svg class="dg" viewBox="0 0 560 305" role="img" aria-label="The lab cache is read by script 12's loader. Script 24 fits and scores the recordings; script 25 builds the null and script 24 with --null fits and scores it. A figure script reads both runs and feeds MATH, RESULTS, the deck and this page.">
 <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
 <g font-size="13" fill="currentColor">
 <g fill="none" stroke="currentColor">
@@ -349,15 +351,17 @@ from the recordings.</li>
 <line x1="430" y1="69" x2="470" y2="128"/>
 <line x1="430" y1="249" x2="470" y2="190"/>
 </g>
-<text x="438" y="92" font-size="12" fill="var(--muted)">24_ios.pkl, .log</text>
-<text x="432" y="230" font-size="12" fill="var(--muted)">24_ios_null.pkl, .log</text>
-<text x="10" y="312" fill="var(--muted)">Figure scripts: make_deck_figures_b.py (gains, weights, b_numbers.json) and make_explainer_figures.py.</text>
-<text x="10" y="328" fill="var(--muted)">Their outputs feed MATH §15.11 and §15.12, RESULTS.md, the deck and this page.</text>
+<text x="440" y="40" font-size="12" fill="var(--muted)">24_ios.pkl,</text>
+<text x="440" y="55" font-size="12" fill="var(--muted)">24_ios.log</text>
+<text x="440" y="282" font-size="12" fill="var(--muted)">24_ios_null.pkl,</text>
+<text x="440" y="297" font-size="12" fill="var(--muted)">24_ios_null.log</text>
 </g>
 </svg>
 </div>
 <figcaption>Nothing here writes to the lab cache. Fits and scores happen only in script 24 (and script 25 for the null's wave and
-sizes); the figure scripts read saved runs and fit nothing.</figcaption>
+sizes). The figure scripts, <code>make_deck_figures_b.py</code> (gains, weights, <code>b_numbers.json</code>) and
+<code>make_explainer_figures.py</code>, read saved runs and fit nothing; their outputs feed MATH §15.11 and §15.12, RESULTS.md,
+the deck and this page.</figcaption>
 </figure>
 
 <h2 id="decisions">Decisions</h2>
@@ -408,8 +412,10 @@ Figures: <a href="https://github.com/smartadi/tpgdar/blob/2efd850/scripts/make_d
 
 <h2 id="checks">Self-checks</h2>
 <ul class="tight" id="checklist">
-<li>Numbers: every decimal number on this page was compared with MATH.md, RESULTS.md, RESEARCH_LOG.md and
-<code>figures/deck/b_numbers.json</code> by <code>scripts/check_explainer_numbers.py</code> (result in log L-2026-12-15-c).</li>
+<li>Numbers: <code>scripts/check_explainer_numbers.py</code> found all 106 decimal numbers and the one comma-grouped count on this
+page in MATH.md, RESULTS.md, RESEARCH_LOG.md, the run logs or <code>figures/deck/b_numbers.json</code>, each to the page's own
+precision (log L-2026-12-15-d). Its limit: a 2-decimal number can be matched by an unrelated logged number. On a copy of the page with
+two numbers made wrong on purpose, it caught +0.2797 (for +0.2897) and missed 0.79 (for 0.69).</li>
 <li>Decisions: each row of the table is taken from the log entry named in it.</li>
 <li>Data flow: each arrow follows a file that the receiving script reads (paths in each script's docstring).</li>
 </ul>
