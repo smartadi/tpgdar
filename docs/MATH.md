@@ -1862,7 +1862,8 @@ every trial, not check 5 as §15.7 wrote it; one size per event (target onset, g
 data; $(w, \mu)$ chosen inside every test fold as on the recordings; one draw, seed 0. Approved by Aditya 2026-12-14, "Approve",
 after the gate block and before any code. Coded in `scripts/25_null_scaled.py` (the null data and readout 5) and the `--null`
 option of `scripts/24_binless_ios.py` (the run, readouts 1, 2 and 4), L-2026-12-14-a. The text below is the approved proposal,
-unchanged; "As coded" at the end adds what the code does and what script 25 found.
+unchanged; "As coded" at the end adds what the code does and what script 25 found, and "Results" what the run found
+(L-2026-12-14-f).
 
 **Why check 5 changed.** §15.7 built the null from the fixed network with kicks plus its fitted kicks, each trial's kicks scaled to
 that trial. On 11-12 the fitted kicks came out close to the size noise alone gives, and B with kicks scored the same as B without
@@ -1994,4 +1995,79 @@ against `out/24_ios.pkl`, and the chosen $(w, \mu)$ next to the recordings'. Rea
 out as `out/24_ios.png`. The quick run (`--quick --null`, 60 trials, 3 sweeps, 132 s) ran end to end with no scored target lost
 to a NaN row; its numbers are not results.
 
-**Status:** approved 2026-12-14 ("Approve"); coded; full run started 2026-12-14. Model A stays unapproved.
+**Results** (2026-12-14, L-2026-12-14-f). Numbers from `out/24_ios_null.log` (the null) next to `out/24_ios.log` (the
+recordings); figure `out/24_ios_null.png`. Readout 3's numbers come from `scripts/make_deck_figures_b.py`
+(`figures/deck/b_numbers.json`), which reads both runs through script 24's functions and fits nothing. The run stopped once, out
+of memory, after 108 of its 120 fits, and was resumed from the saved fits with the same settings (L-2026-12-14-e). Gains are over
+GDAR fitted to the same data, pooled over the five test folds: 140,412 targets of 320 trials, SE over trials, differences paired.
+None of the targets was dropped for a NaN row.
+
+Readout 1, B with kicks less the fixed network with kicks, both at $L = 3$, nats per sample:
+
+| | pooled (SE) | per test fold 0 to 4 |
+|---|---|---|
+| null, $G_{\text{null}}$ | +0.0861 (0.0067) | +0.0762 +0.0729 +0.1095 +0.0987 +0.0733 |
+| recordings, $G_{\text{rec}}$ | +0.2897 (0.0168) | +0.2685 +0.2991 +0.2704 +0.3075 +0.3038 |
+| $G_{\text{rec}} - G_{\text{null}}$ | +0.2037 (0.0181), 11.26 SE | |
+
+Readout 2, the other rows, gain over GDAR (or the difference named), null then recordings:
+
+| row | null | recordings |
+|---|---|---|
+| clock | +0.0296 (0.0032) | +0.1669 (0.0101) |
+| two-stage, chosen $w$ | +0.0612 (0.0036) | +0.2265 (0.0107) |
+| fixed + kicks, $L = 3$ | +0.0001 (0.0001) | −0.0004 (0.0001) |
+| B without kicks | +0.0861 (0.0067) | +0.2897 (0.0168) |
+| B with kicks, $L = 3$ | +0.0862 (0.0067) | +0.2893 (0.0168) |
+| B with kicks less two-stage, chosen $w$ | +0.0249 (0.0033) | +0.0628 (0.0070) |
+| B with kicks less clock | +0.0565 (0.0048) | +0.1224 (0.0229) |
+| B with kicks less B without kicks | +0.0001 (0.0001) | −0.0004 (0.0001) |
+
+- **Readout 1.** $G_{\text{null}}$ is above 0 and far below $G_{\text{rec}}$: the difference is +0.2037 (0.0181), 11.26 SE, and
+  the smallest per-fold gain on the recordings (+0.2685) is above the largest on the null (+0.1095). By "How to read it" this is the
+  in-between case: data with one fixed network and an evoked wave whose size changes from trial to trial give B a gain, and the null
+  leaves +0.2037 (0.0181) of the recordings' gain unexplained. Two choices in the null give B more room to gain on it, not less
+  (decision 3): its sizes $\alpha$ carry estimation noise that adds to their spread, and its variance is below the recordings'. The
+  SE of the difference treats the two runs as independent.
+- **Readout 2.** Every row gains less on the null than on the recordings, and the order is the same: clock, then two-stage, then
+  B. The kicks add nothing on the null either (+0.0001 (0.0001)), though the null holds the evoked wave at every event. Their fitted
+  sizes at $L = 3$ are above what noise alone gives (go 0.62 to 0.78 against 0.26, touch 0.44 to 0.54 against 0.29), unlike on the
+  recordings. The wave is added to the output and lasts hundreds of ms, and a kick of $L = 3$ samples covers 9 ms after the event;
+  this may be why the kicks take up so little of it. By phase (hold, plan, move, post), B with kicks less the fixed network with
+  kicks: null +0.0953, +0.0643, +0.0799, +0.1069; recordings +0.2362, +0.1950, +0.3687, +0.3103. On the recordings the gain is
+  largest in move; on the null it is largest in post and hold.
+- **Readout 3, weights on the test trials.** The same role rule as the deck figure (approved 2026-12-14): in each test fold the
+  vertex with the largest mean weight from 0 to 300 ms after go, and of the other three the one with the largest mean weight from
+  250 to 450 ms after touch.
+  - Recordings: the first holds a mean 0.64 to 0.69 of the weight from 0 to 300 ms after go (0.47 to 0.57 at go, highest 0.71 to
+    0.77 at +186 to +246 ms). The second goes from 0.17 to 0.20 at touch to a mean 0.48 to 0.54 from 250 to 450 ms after touch.
+  - Null: the first holds a mean 0.31 to 0.36 from 0 to 300 ms after go (0.23 to 0.38 at go). In folds 1 to 4 its highest mean
+    weight is at the start of the window, 0.67 to 0.73 at −579 to −450 ms from go, not after go. The second goes from 0.31 to 0.38 at
+    touch to a mean 0.32 to 0.44 from 250 to 450 ms after touch.
+  - The rule picks the largest of four curves in the window it is then measured in, so these window means are biased upward on both
+    runs; four equal weights would be 0.25 each. The rule is the same for both runs.
+  - Left of about −300 ms from go the means cover the first few hundred ms of each trial: target onset is a median 400 ms before go
+    (5th to 95th percentile −567 to −270 ms over the 320 test trials), and a trial's causal weights start at its $w$-th target. Fewer
+    trials enter there (at least 22 at −600 ms in null folds 1 to 4, at least 42 on the recordings). On the null one vertex holds most
+    of the weight in that stretch. This was not looked into.
+  - As in §15.11: means over trials, single trials not looked at; the folds share training trials; vertex numbers differ between fits.
+- **Readout 4, the choice.** Null: $(w, \mu) = (40, 0.1)$ in test fold 0 and $(80, 0.01)$ in folds 1 to 4. Recordings: $(40, 0.01)$
+  in folds 0, 2, 3, 4 and $(20, 0.01)$ in fold 1. On the null four folds chose the grid's largest $w$, and at the chosen $\mu$ the
+  validation score increases with $w$ in each of them (fold 1: +0.0418, +0.0815, +0.1001, +0.1076 at $w$ = 10, 20, 40, 80), so a $w$
+  beyond the grid might score higher. The chosen pair is within its SE of the next best stable pair in folds 0 and 3 (+0.0003
+  (0.0025), +0.0007 (0.0017)). The stability rule never bound on the null: in every fold the best of all 20 pairs was stable (on the
+  recordings it bound in folds 3 and 4). 26 of the 100 choice fits have a vertex of radius 1 or more, all at $\mu \in \lbrace 0,
+  0.001 \rbrace$ (recordings: 48, at $\mu \le 0.01$). The $L = 3$ refits' vertex radii are 0.927 to 0.942 (the fixed network's is
+  0.9271; recordings' refits 0.965 to 0.994), and no training window has radius 1 or more.
+- **Numerics.** $J_B$ fell at every block step in all 120 fits (largest relative change −8.9e-13), quadratic-form gap at most
+  2.4e-12. 23 fits stopped at the 200-sweep cap (last relative change 1.1e-7 to 4.2e-7), all choice fits, none of them chosen: the
+  five chosen pairs' choice fits stopped after 44 to 119 sweeps, the 20 refits after 60 to 105. Fit time 107,536 s over the 120 fits.
+
+**What the null says.** On H 2021-11-12, B gains +0.29 nats per sample over the fixed network on the recordings and +0.09 on a
+null made of one fixed network and each trial's evoked wave at its own fitted size. The recordings exceed the null by +0.204
+(0.018), in every test fold. So a fixed network plus an evoked wave whose size changes from trial to trial gives part of B's gain,
+not most of it. On the recordings one vertex's weight increases after go to about two thirds; on the null no vertex's does. A
+network that changes is one explanation of the rest. Changes in the wave's timing or shape between trials, sizes that differ
+between channels, noise whose covariance changes within a trial, and slow drift are others, and this test can't tell them apart.
+
+**Status:** approved 2026-12-14 ("Approve"); coded; ran 2026-12-14 (resumed once). Model A stays unapproved.

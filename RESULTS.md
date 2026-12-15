@@ -1116,6 +1116,37 @@ nats/sample, pooled over the five test folds (140,412 targets of 320 trials, SE 
   level at L = 3 and 10.
 - By phase (hold, plan, move, post), B with kicks gains +0.236, +0.195, +0.368, +0.310 over GDAR.
 - Test-trial weights: after go one vertex's weight increases and stays the largest until touch; after touch a second one increases.
-- Not yet evidence of a changing network: the null (check 5, MATH §15.7) is needed for that and is not approved.
+- Not yet evidence of a changing network: the null (check 5, MATH §15.7) is needed for that and is not approved. (The null was
+  rewritten as MATH §15.12, approved and run on 2026-12-14: next section.)
 
 Full numbers and caveats: MATH §15.11, Results. Explainer: `docs/explainers/b-ios-1112.md`.
+
+## Model B on the §15.12 null of H 2021-11-12 (`25_null_scaled.py`, `24_binless_ios.py --null`), 2026-12-14
+
+MATH §15.12, approved 2026-12-14. Source: `out/24_ios_null.log` next to `out/24_ios.log`, figure `out/24_ios_null.png`; the
+weights' numbers from `scripts/make_deck_figures_b.py`. The null: for each of the 320 trials, one fixed network (script 20's GDAR
+fit, spectral radius 0.9271) driven by noise, plus that trial's evoked wave after target onset, go and touch, each event's wave
+scaled by a size fitted to the recorded trial by least squares. Model B fitted to it exactly as to the recordings: same folds,
+grid, choice rule, refits and scoring. Gain over GDAR, nats/sample, pooled over the five test folds (140,412 targets of 320 trials,
+SE over trials, differences paired):
+
+| row | null | recordings |
+|---|---|---|
+| clock | +0.0296 (0.0032) | +0.1669 (0.0101) |
+| two-stage, chosen w | +0.0612 (0.0036) | +0.2265 (0.0107) |
+| B with kicks, L = 3 | +0.0862 (0.0067) | +0.2893 (0.0168) |
+| B with kicks less fixed + kicks, L = 3 (primary) | +0.0861 (0.0067) | +0.2897 (0.0168) |
+| B with kicks less two-stage, chosen w | +0.0249 (0.0033) | +0.0628 (0.0070) |
+
+- Primary: recordings less null +0.2037 (0.0181), 11.26 SE. Per test fold, null +0.0729 to +0.1095, recordings +0.2685 to
+  +0.3075. A fixed network with an evoked wave whose size changes from trial to trial gives B part of its gain, not most of it.
+- Weights: on the recordings the vertex with the most weight from 0 to 300 ms after go holds a mean 0.64 to 0.69 of it; on the null
+  0.31 to 0.36 (the rule picks the largest of four curves, so both are biased upward; equal weights are 0.25). On the null no
+  vertex's weight increases after go.
+- The choice on the null: w = 80, μ = 0.01 in four folds (the grid's largest w) and (40, 0.1) in fold 0; the stability rule never
+  bound. Kicks add nothing on the null either (+0.0001 (0.0001)).
+- What is left (+0.204) may come from a network that changes, or from what the null lacks: changes in the wave's timing or shape,
+  channel-specific sizes, noise that changes within a trial, slow drift. This test can't tell them apart.
+- The run stopped once, out of memory, after 108 of 120 fits, and was resumed from its saved fits (L-2026-12-14-e).
+
+Full numbers and caveats: MATH §15.12, Results. Explainer: `docs/explainers/null-1112.md`.
