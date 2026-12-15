@@ -9,8 +9,9 @@ Nothing is fitted or scored here.  Every quantity is read from the saved outputs
   cache/21_binless_synthetic.pkl, cache/21_binless_check2.npz (script 21, MATH 15.9)
   out/22_check3.pkl                                      (script 22, MATH 15.10)
   out/24_ios.pkl, out/24_ios_f{0..4}.npz                  (script 24 on the recordings, MATH 15.11)
+  out/24_ios_null.pkl, out/24_ios_f{0..4}_null.npz        (script 24 --null on the MATH 15.12 null, run ended 2026-12-14;
+                                                          readout 1 is checked against its log, out/24_ios_null.log)
 plus the electrode positions of H 2021-11-12 (script 12's position file and the channel list of the segment file; read only).
-It never reads out/24_ios_null* or out/25_null* (the null run of MATH 15.12 is still being written).
 
 Display rules made here (no number depends on them):
   - Vertex roles in the binned fit, for colour only: move = largest mean weight over the four move bins; hold = of the rest,
@@ -18,8 +19,10 @@ Display rules made here (no number depends on them):
     any vertex left is "other".  The same rule as script 14's rank2() for move and rest (MATH 11.4, not approved).
   - Model B's vertex roles: the rule of scripts/make_deck_figures_b.py, approved by Aditya 2026-12-14 for the deck: move =
     largest mean causal weight 0 to 300 ms after go; after touch = of the other three, largest 250 to 450 ms after touch.
+    Applied the same way to the null run, as that script does.  The figure names the two colours by the rule ("Largest
+    after go", "Largest after touch"), not by a role, since on the null the rule picks a vertex in every fold as well.
   - Colours: move indigo, post / after touch ochre, hold teal, other gray, in every figure.  Model rows and controllers in
-    black and grays, so no colour has two meanings.
+    black and grays, so no colour has two meanings.  The MATH 15.12 null in Fig. 5a is rose, a colour used nowhere else.
   - Edge maps: each edge's coefficient summed over the K = 16 lags (as scripts 13 and 14 draw them).
 
 Run:  .venv\Scripts\python scripts/paper_figures.py [--copy-to <tpgdar_paper>\figures]
@@ -33,9 +36,10 @@ Outputs (out/paper_figs/; each figure as a vector PDF and a PNG on white, drawn 
                    and removed (b); fold SE
   fig4_weights     rank 2 vertex weights over the 16 bins on the four session-conditions, evoked left in (top) and removed
                    (bottom); right: correlation of the move-minus-rest edge map with 11-12's
-  fig5_modelB      a: held-out gain over GDAR of five rows on H 2021-11-12, pooled (SE over trials) and per test fold;
-                   b, c: B's mean causal weights on test trials aligned at go and at touch, every vertex of every fold;
-                   the windows the two colour roles are chosen in are shaded
+  fig5_modelB      a: held-out gain over GDAR of five rows on H 2021-11-12, pooled (SE over trials) and per test fold, on
+                   the recordings and on the MATH 15.12 null; b, c: B's mean causal weights on the recordings' test trials
+                   aligned at go and at touch, every vertex of every fold; d, e: the same on the null's test trials; the
+                   windows the two colour roles are chosen in are shaded, and a dashed line marks four equal weights
   fig6_control     a: true closed-loop spectral radius over p, two unstable ends, median and range over 20 plants;
                    b: plants of 20 stable at every p against the number of inputs, two unstable ends
   numbers.json     every number drawn, with its source, so the paper quotes none by hand
@@ -47,6 +51,7 @@ import importlib
 import json
 import os
 import pickle
+import re
 import shutil
 import sys
 
@@ -471,79 +476,136 @@ B_ROWS = (("clock", "Clock"), ("two-stage, chosen w", "Two-stage"), (("fixed + k
           (("B", 0), "B, no kicks"), (("B", 3), "B + kicks"))
 WINDOW_MS = (-600, 600)
 MOVE_MS, AFTER_MS = (0, 300), (250, 450)
+EQUAL = 0.25                     # four equal weights: the dashed line on the weight panels
+RUNS_B = {"recordings": (s24.RES, s24.DATA),
+          "null": (os.path.join(s24.OUTDIR, "24_ios_null.pkl"), os.path.join(s24.OUTDIR, "24_ios_f{f}_null.npz"))}
+NULL_LOG = os.path.join(s24.OUTDIR, "24_ios_null.log")
+NULL_COL = sls.CATEGORICAL[3]   # rose: the null data, in this figure only (gray is the "other" vertices in b to e)
+B_STYLE = {"recordings": dict(pooled="0.1", fold="0.4", dy=-0.22),     # each row: recordings above, null below
+           "null": dict(pooled=NULL_COL, fold=NULL_COL, dy=0.12)}
+FOLD_DY = 0.14                   # a run's fold dots sit this far under its pooled point
+assert s24.RES.endswith("24_ios.pkl"), "script 24 was imported with --null or --quick"
 
 
-def b_curves(res):
+def b_curves(res, data):
+    """Per test fold: B's mean causal weights on the test trials aligned at go and at touch, and the two colour roles with
+    their window means (the rule in the docstring, as scripts/make_deck_figures_b.py applies it)."""
     lo, hi = (int(round(t / s24.DT)) for t in WINDOW_MS)
     out = []
     for f in range(s24.NF):
         ch = res["choice"][f]
         r = s24.fits_of(res, f, "outer", s24.L_CHOICE)[(ch["w"], ch["mu"])]
-        d = np.load(s24.DATA.format(f=f))
+        d = np.load(data.format(f=f))
         sample = d["ts"] + 1
         sc = res["folds"][f]["info"]["outer"]["sc"]
         lam = r["lam_sc"].astype(float)
         cur = {q: s24.aligned(lam, sample, d["ev"][sc, s24.EVENTS.index(q)], lo, hi) for q in ("go", "touch")}
         t, m = cur["go"]
         k = (t >= MOVE_MS[0]) & (t <= MOVE_MS[1])
-        move = int(np.argmax(np.nanmean(m[k], 0)))
+        early = np.nanmean(m[k], 0)
+        move = int(np.argmax(early))
         t, m = cur["touch"]
         k = (t >= AFTER_MS[0]) & (t <= AFTER_MS[1])
         late = np.nanmean(m[k], 0)
         late[move] = -np.inf
-        out.append(dict(fold=f, w=ch["w"], mu=ch["mu"], move=move, after=int(np.argmax(late)), **cur))
+        after = int(np.argmax(late))
+        out.append(dict(fold=f, w=ch["w"], mu=ch["mu"], move=move, after=after, move_mean=float(early[move]),
+                        after_mean=float(late[after]), **cur))
     return out
 
 
+def logged_readout1():
+    """MATH 15.12 readout 1 as script 24 --null wrote it: G_rec - G_null and its SE."""
+    with open(NULL_LOG, encoding="utf-8") as fh:
+        hit = re.search(r"G_rec - G_null ([+-]\d+\.\d+) \((\d+\.\d+)\)", fh.read())
+    return float(hit.group(1)), float(hit.group(2))
+
+
+def weight_panel(a, curves, q):
+    for c in curves:
+        t, m = c[q]
+        for v in range(m.shape[1]):
+            if v not in (c["move"], c["after"]):
+                a.plot(t, m[:, v], color=sls.GRAY, lw=0.6, zorder=1)
+    for c in curves:
+        t, m = c[q]
+        a.plot(t, m[:, c["after"]], color=ROLE_COL["after touch"], lw=0.9, zorder=2)
+        a.plot(t, m[:, c["move"]], color=ROLE_COL["move"], lw=0.9, zorder=3)
+    a.axvspan(*(MOVE_MS if q == "go" else AFTER_MS), color="0.92", lw=0, zorder=0)
+    ticks(a, [-600, 0, 600], axis="x")
+    ticks(a, [0, 0.5, 1], axis="y")
+    sls.reference_line(a, x=0)
+    sls.reference_line(a, y=EQUAL)
+
+
 def fig5():
-    res = load(s24.RES)
-    H = 56
+    res = {run: load(p) for run, (p, _) in RUNS_B.items()}
+    folds = tuple(range(s24.NF))
+    H = 110
     fig = sls.figure(TWO, H)
-    ax = axes_mm(fig, 28, 11, 44, 40)
-    NUM["fig5"] = dict(source=os.path.relpath(s24.RES, ROOT), gains={})
-    for y, (key, lab) in enumerate(B_ROWS):
-        m, se, per_fold, n = s24.pooled(res, tuple(range(s24.NF)), key, "GDAR")
-        ax.plot(per_fold, [y + 0.25] * len(per_fold), "o", ms=2.5, mfc="white", mec="0.4", mew=0.6, clip_on=False)
-        ax.errorbar(m, y, xerr=se, fmt="o", ms=4, color="0.1", elinewidth=0.9, capsize=0, clip_on=False)
-        NUM["fig5"]["gains"][lab] = dict(gain=round(m, 4), se=round(se, 4), per_fold=[round(x, 4) for x in per_fold],
-                                         n_targets=int(n))
-    for a, b, lab in ((("B", 3), ("fixed + kicks", 3), "B + kicks less fixed + kicks"),
-                      (("B", 3), "two-stage, chosen w", "B + kicks less two-stage")):
-        m, se, per_fold, n = s24.pooled(res, tuple(range(s24.NF)), a, b)
-        NUM["fig5"]["gains"][lab] = dict(gain=round(m, 4), se=round(se, 4), per_fold=[round(x, 4) for x in per_fold])
+    ax = axes_mm(fig, 28, 11, 44, 88)
+    NUM["fig5"] = dict(source=os.path.relpath(s24.RES, ROOT), gains={},
+                       null_source=os.path.relpath(RUNS_B["null"][0], ROOT), null_gains={})
+    pooled = {}
+    for run, st in B_STYLE.items():
+        out = NUM["fig5"]["gains" if run == "recordings" else "null_gains"]
+        for y, (key, lab) in enumerate(B_ROWS):
+            m, se, per_fold, n = s24.pooled(res[run], folds, key, "GDAR")
+            yy = y + st["dy"]
+            ax.plot(per_fold, [yy + FOLD_DY] * len(per_fold), "o", ms=2.5, mfc="white", mec=st["fold"], mew=0.6,
+                    clip_on=False)
+            ax.errorbar(m, yy, xerr=se, fmt="o", ms=4, color=st["pooled"], elinewidth=0.9, capsize=0, clip_on=False)
+            out[lab] = dict(gain=round(m, 4), se=round(se, 4), per_fold=[round(x, 4) for x in per_fold], n_targets=int(n))
+            pooled[run, lab] = (m, se)
+        for a, b, lab in ((("B", 3), ("fixed + kicks", 3), "B + kicks less fixed + kicks"),
+                          (("B", 3), "two-stage, chosen w", "B + kicks less two-stage")):
+            m, se, per_fold, n = s24.pooled(res[run], folds, a, b)
+            out[lab] = dict(gain=round(m, 4), se=round(se, 4), per_fold=[round(x, 4) for x in per_fold])
+            pooled[run, lab] = (m, se)
+    # MATH 15.12 readout 1: G_rec - G_null with SE sqrt(SE_rec^2 + SE_null^2), as script 24 --null computes and logs it
+    (gr, ser), (gn, sen) = (pooled[run, "B + kicks less fixed + kicks"] for run in ("recordings", "null"))
+    diff, se_diff = gr - gn, float(np.hypot(ser, sen))
+    assert (round(diff, 4), round(se_diff, 4)) == logged_readout1(), "readout 1 differs from out/24_ios_null.log"
+    NUM["fig5"]["readout1"] = dict(G_rec=round(gr, 4), se_rec=round(ser, 4), G_null=round(gn, 4), se_null=round(sen, 4),
+                                   diff=round(diff, 4), se_diff=round(se_diff, 4), n_se=round(diff / se_diff, 2),
+                                   checked_against=os.path.relpath(NULL_LOG, ROOT))
     sls.reference_line(ax, x=0)
     category_axis(ax, [lab for _, lab in B_ROWS])
     ticks(ax, [0, 0.2, 0.4], axis="x")
     ax.set_xlabel("Gain over GDAR (nats/sample)")
+    for run, lab in (("recordings", "Recordings"), ("null", "Null")):     # direct labels on the first row
+        m, se = pooled[run, B_ROWS[0][1]]
+        ax.text(m + se + 0.02, B_STYLE[run]["dy"], lab, color=B_STYLE[run]["pooled"], va="center", ha="left",
+                fontsize=TICK_PT)
     letter(fig, 1, H - 1, "a")
 
-    curves = b_curves(res)
-    NUM["fig5"]["roles"] = [dict(fold=c["fold"], w=c["w"], mu=c["mu"], move_vertex=c["move"] + 1,
-                                 after_touch_vertex=c["after"] + 1) for c in curves]
-    axes = [axes_mm(fig, 90, 11, 38, 40), axes_mm(fig, 138, 11, 38, 40)]
-    for i, (a, q) in enumerate(zip(axes, ("go", "touch"))):
-        for c in curves:
-            t, m = c[q]
-            for v in range(m.shape[1]):
-                if v not in (c["move"], c["after"]):
-                    a.plot(t, m[:, v], color=sls.GRAY, lw=0.6, zorder=1)
-        for c in curves:
-            t, m = c[q]
-            a.plot(t, m[:, c["after"]], color=ROLE_COL["after touch"], lw=0.9, zorder=2)
-            a.plot(t, m[:, c["move"]], color=ROLE_COL["move"], lw=0.9, zorder=3)
-        a.axvspan(*(MOVE_MS if q == "go" else AFTER_MS), color="0.92", lw=0, zorder=0)
-        sls.reference_line(a, x=0)
-        ticks(a, [-600, 0, 600], axis="x")
-        ticks(a, [0, 0.4, 0.8], axis="y")
-        a.set_xlabel(f"Time from {q} (ms)")
-        if i == 0:
-            a.set_ylabel("Mean causal weight")
-            a.text(600, 0.8, "Move", color=ROLE_COL["move"], va="top", ha="right", fontsize=TICK_PT)
-            letter(fig, 76, H - 1, "b")
-        else:
-            a.set_yticklabels([])
-            a.text(600, 0.8, "After touch", color=ROLE_COL["after touch"], va="top", ha="right", fontsize=TICK_PT)
-            letter(fig, 131, H - 1, "c")
+    NUM["fig5"]["roles"], NUM["fig5"]["null_roles"] = [], []
+    rows = (("recordings", 63, "Recordings", ("b", "c"), 10), ("null", 11, "Null", ("d", "e"), 8))
+    top = {}
+    for run, y0, title, letters, dl in rows:
+        curves = b_curves(res[run], RUNS_B[run][1])
+        NUM["fig5"]["roles" if run == "recordings" else "null_roles"] = [
+            dict(fold=c["fold"], w=c["w"], mu=c["mu"], move_vertex=c["move"] + 1, after_touch_vertex=c["after"] + 1,
+                 move_window_mean=round(c["move_mean"], 4), after_window_mean=round(c["after_mean"], 4))
+            for c in curves]
+        top[run] = max(float(np.nanmax(c[q][1])) for c in curves for q in ("go", "touch"))
+        for i, (x0, q) in enumerate(((90, "go"), (138, "touch"))):
+            a = axes_mm(fig, x0, y0, 38, 36)
+            weight_panel(a, curves, q)
+            if run == "null":
+                a.set_xlabel(f"Time from {q} (ms)")
+            if i == 0:
+                a.set_ylabel("Mean causal weight")
+                a.set_title(title, loc="left", fontsize=LABEL_PT)
+                letter(fig, 76, y0 + 36 + dl, letters[0])
+            else:
+                a.set_yticklabels([])
+                letter(fig, 131, y0 + 36 + dl, letters[1])
+            if run == "recordings":
+                lab, col = (("Largest after go", ROLE_COL["move"]) if q == "go"
+                            else ("Largest after touch", ROLE_COL["after touch"]))
+                a.text(600, 1.0, lab, color=col, va="top", ha="right", fontsize=TICK_PT)
+    NUM["fig5"]["largest_mean_weight_drawn"] = {k: round(v, 4) for k, v in top.items()}
     return finish(fig, "fig5_modelB")
 
 
