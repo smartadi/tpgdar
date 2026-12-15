@@ -7,12 +7,14 @@ same file as OneDrive\Talks\TP-GDAR_IOS_Reach.pptx on 2026-12-14). The new secti
 the control example:
   since 5 November (summary); the 16-bin clock and the stable-state results (slides of make_azadeh_explainer_deck.py, with
   "Result N:" taken off the titles); the evoked response, the noart steps and the first null test (slides of
-  make_evoked_overlap_deck.py); model B in plain words, its held-out gain, its weights around go and touch, the full-scale null
-  (running) and open questions (new here).
+  make_evoked_overlap_deck.py); model B in plain words, its held-out gain, its weights around go and touch, the second null test
+  (MATH §15.12: its design, model B's gain on it, its weights; added after the run ended, L-2026-12-14-f) and open questions
+  (new here).
 Slide text is Claude's draft and every new slide's notes say so. Numbers are read from the caches, figures/deck/b_numbers.json
 and out/25_null.npz, never typed.
 
-Run:  .venv\Scripts\python scripts/make_deck_figures_b.py      (model B figures and numbers, from out/24_ios.pkl)
+Run:  .venv\Scripts\python scripts/make_deck_figures_b.py      (model B figures and numbers, from out/24_ios.pkl and
+                                                                 out/24_ios_null.pkl)
       .venv\Scripts\python scripts/make_ios_update_deck.py
 Outputs:
   TP-GDAR_IOS_Reach_2026-12-14.pptx   the updated deck, in the repo; copy it over OneDrive\Talks\TP-GDAR_IOS_Reach.pptx by hand
@@ -91,6 +93,7 @@ def summary_slide(d, nums):
     rec, nul = evd.gain("", "felix", 3), evd.gain("_null", "felix", 3)
     bfix = g(nums, "B with kicks, L = 3 less fixed + kicks, L = 3")
     btwo = g(nums, "B with kicks, L = 3 less two-stage, chosen w")
+    r1 = nums["readout1"]
     s = d.slide("Since 5 November")
     d.text(s, ["16 trial bins. The states must now be stable; rank 3 gives one for hold and one for move",
                "Each trial's blend can be read off 60 ms of its own data, and predicts better than the clock",
@@ -98,10 +101,11 @@ def summary_slide(d, nums):
                f"A fixed network plus the real wave gives {nul:+.3f} of the {rec:+.3f} rank 3 gain",
                f"Model B drops the clock: {bfix['gain']:+.3f} nats/sample over one network with event kicks, "
                f"{btwo['gain']:+.3f} over the 16-bin states, in all 5 test folds",
-               "A stricter null test for model B is running"], 1.5, 4.8, size=24)
+               f"On a fixed network plus each trial's wave at its own size, model B gains {num(r1['G_null'])}, against "
+               f"{num(r1['G_rec'])} on the recordings"], 1.5, 4.8, size=24)
     notes(s, "Monkey H, 2021-11-12, no stimulation, 320 trials. Rank 3 gains with evoked left in, 5 folds: recordings and null "
-             "data read from the caches of script 13. Model B: out/24_ios.pkl through scripts/make_deck_figures_b.py. "
-             "MATH §2.3, §9.6, §10, §3, §15.11, §15.12.")
+             "data read from the caches of script 13. Model B: out/24_ios.pkl and out/24_ios_null.pkl through "
+             "scripts/make_deck_figures_b.py. MATH §2.3, §9.6, §10, §3, §15.11, §15.12.")
 
 
 def stable_state_slides(d, c13, c14):
@@ -172,10 +176,13 @@ def b_gain_slide(d, nums):
 
 def b_weights_slide(d, nums):
     F = nums["folds"]
+    ws = [f["w"] for f in F]
+    w = max(set(ws), key=ws.count)                 # the w chosen in most test folds
     s = d.slide("One state takes over from go to touch, a second after touch")
     picture(s, "b_weights", (13.333 - figb.WEIGHTS_MM[0] * MM) / 2, 1.25, figb.WEIGHTS_MM[0])
-    caption(d, s, "Mean weight of each of the 4 states over held-out trials, 5 test folds. Each weight is read from the w "
-                  "samples before it (120 ms at w = 40), so a change shows up late by up to that much.", y=6.15)
+    caption(d, s, "Mean weight of each of the 4 states over held-out trials, 5 test folds; dotted line, 4 equal weights. Each "
+                  f"weight is read from the w samples before it ({w * figb.s24.DT:.0f} ms at w = {w}), so a change shows up "
+                  "late by up to that much.", y=6.15)
     notes(s, "Colours, by a fixed rule approved by Aditya 2026-12-14: indigo is the state with the largest mean weight from go "
              "to 300 ms after go; ochre the state, of the other three, with the largest mean weight from 250 to 450 ms after "
              "touch; gray the other two. State numbers are arbitrary in each fold. Move state peak "
@@ -190,16 +197,15 @@ def b_weights_slide(d, nums):
 def null_slide(d):
     z = np.load(NULL)
     alpha, fitted, refit = z["alpha"], z["fitted"].astype(bool), z["alpha_refit"]
-    s = d.slide("Next: is model B's gain the evoked wave? (running)")
+    s = d.slide("Second null test: each trial's wave at its own size")
     y = az.explained(d, s, [
         ("Null data", r"\tilde x_n(t)=y_n(t)+\sum_{q}\alpha_{n,q}\,m_{n,q}(t)",
          "y: one fixed network driven by noise, so no state ever changes. m: trial n's evoked wave after target, go and "
          "touch. α: the size of that wave on that trial, fitted to the recording."),
     ], 1.35)
     d.text(s, ["Model B is fitted to the null exactly as to the recordings: same trials, folds, settings and choice",
-               "If B gains about as much on the null (within about 2 SE), a wave whose size changes from trial to trial "
-               "can explain the gain",
-               "Started on 14 December; result to follow"], y + 0.1, 1.9, size=20)
+               "If B gained about as much on the null (within about 2 SE), a wave whose size changes from trial to trial "
+               "could explain the gain"], y + 0.1, 1.9, size=20)
     rows = [["Wave size α", "Target", "Go", "Touch"],
             ["Trials with a fitted size"] + [f"{int(fitted[:, q].sum())}" for q in range(3)],
             ["Mean (SD) over those trials"] + [f"{alpha[fitted[:, q], q].mean():.2f} ({alpha[fitted[:, q], q].std(ddof=1):.2f})"
@@ -211,19 +217,74 @@ def null_slide(d):
              "the §3 evoked fit. α by least squares on the recorded trial, outside the step windows; a wave with no sample in "
              "the trial keeps 1. Fitting α again on the null data recovers the planted sizes with correlation "
              f"{corr[0]:.2f}, {corr[1]:.2f}, {corr[2]:.2f} (target, go, touch), so for go and touch much of the spread is "
-             "estimation noise, which makes the null harder to beat. Source: out/25_null.npz (script 25); the run is "
+             "estimation noise, which gives B more to gain on the null. The null's variance is also below the recordings' "
+             "(MATH §15.12, As coded), which does the same. Source: out/25_null.npz (script 25); the run is "
              "scripts/24_binless_ios.py --null.")
 
 
-def open_slide(d):
+def null_gain_slide(d, nums):
+    r1 = nums["readout1"]
+    key = "B with kicks, L = 3 less fixed + kicks, L = 3"
+    rec, nul = nums["gains"][key], nums["null"]["gains"][key]
+    n = nums["null"]["gains"]["B with kicks, L = 3"]["n_targets"]
+    s = d.slide("Model B gains much less on the null than on the recordings")
+    picture(s, "b_null_gain", LEFT - 0.1, 1.35, figb.GAIN_MM[0])
+    x = LEFT - 0.1 + figb.GAIN_MM[0] * MM + 0.2
+    d.text(s, [f"Over one network with event kicks: null {fmt(nul)}, recordings {fmt(rec)} nats/sample",
+               f"Recordings less null: {num(r1['diff'])} ({r1['se_diff']:.3f}), {r1['z']:.0f} SE; higher in every test fold",
+               "The 16-bin models also gain less on the null",
+               "So the wave's changing size gives part of the gain, not most of it"],
+           1.45, 4.6, x=x, w=13.333 - x - 0.3, size=19)
+    caption(d, s, f"H 2021-11-12, the same held-out trials, folds and scoring as on the recordings (320 trials, {n:,} scored "
+                  "samples). Pooled over 5 test folds; error bar SE over trials.")
+    notes(s, f"MATH §15.12 readout 1. Per test fold: null {num(min(nul['per_fold']), 4)} to {num(max(nul['per_fold']), 4)}, "
+             f"recordings {num(min(rec['per_fold']), 4)} to {num(max(rec['per_fold']), 4)}. The SE of the difference is "
+             "sqrt(SE_rec² + SE_null²), treating the two runs as independent (the null's noise is drawn apart from the "
+             "recordings, though its wave and sizes come from them). The null gives B more to gain, not less: its sizes carry "
+             "estimation noise and its variance is below the recordings'. The rest could be a network that changes, or what "
+             "the null lacks: trial-to-trial changes in the wave's timing or shape, sizes that differ between channels, noise "
+             "that changes within a trial, slow drift. This test can't tell them apart. One draw of the null (seed 0). "
+             "Source: out/24_ios_null.log and out/24_ios.log, through scripts/make_deck_figures_b.py.")
+
+
+def null_weights_slide(d, nums):
+    R, N = nums["folds"], nums["null"]["folds"]
+    tg = nums["target_from_go_ms"]
+    late = [f for f in N if f["move_peak_ms"] < 0]
+    wl = max(f["w"] for f in late)
+    s = d.slide("On the null no state takes over after go")
+    picture(s, "b_null_weights", (13.333 - figb.WEIGHTS_MM[0] * MM) / 2, 1.25, figb.WEIGHTS_MM[0])
+    caption(d, s, "The same figure and colour rule as for the recordings, on the null's held-out trials; dotted line, 4 equal "
+                  "weights. Left of about −300 ms from go the curves cover the start of each trial, around target onset, "
+                  "and fewer trials.", y=6.15)
+    notes(s, "Indigo: in each fold the state with the largest mean weight from go to 300 ms after go; ochre: of the other "
+             "three, the largest from 250 to 450 ms after touch (the rule approved for the recordings' figure). Mean weight "
+             f"of the indigo state from 0 to 300 ms after go: null {min(f['move_mean'] for f in N):.2f} to "
+             f"{max(f['move_mean'] for f in N):.2f}, recordings {min(f['move_mean'] for f in R):.2f} to "
+             f"{max(f['move_mean'] for f in R):.2f}. The rule picks the largest of four curves in the window it is then "
+             "measured in, so both are biased upward; four equal weights are 0.25. In "
+             f"{len(late)} of 5 null folds the indigo state's highest mean weight is at the start of the window "
+             f"({min(f['move_peak'] for f in late):.2f} to {max(f['move_peak'] for f in late):.2f} at "
+             f"{min(f['move_peak_ms'] for f in late):+.0f} to {max(f['move_peak_ms'] for f in late):+.0f} ms from go): "
+             f"target onset is a median {-tg['median']:.0f} ms before go ({-tg['p95']:.0f} to {-tg['p5']:.0f} ms, 5th to "
+             f"95th percentile), and a trial's weights start only w samples in ({wl * figb.s24.DT:.0f} ms at w = {wl}), "
+             "so fewer trials enter "
+             f"there (at least {min(f['min_trials_go'] for f in N)}). Why one state holds most of the weight there on the "
+             "null was not looked into. Means over trials; the folds share training trials. Source: out/24_ios_null.pkl "
+             "through scripts/make_deck_figures_b.py. MATH §15.12 readout 3.")
+
+
+def open_slide(d, nums):
+    r1 = nums["readout1"]
     s = d.slide("Open questions")
-    d.text(s, ["Model B's gain: a network that changes, or an evoked wave whose size changes from trial to trial? "
-               "The null test is running",
+    d.text(s, [f"What the null leaves ({num(r1['diff'])} nats/sample): a network that changes, or changes in the wave's "
+               "timing or shape, sizes that differ between channels, drift?",
                "What model B's four states look like, and whether they match the 16-bin states: not looked at yet",
                "Single trials: the weights shown are means over trials",
                "11-11 light trials: no stable set. Add the light as an input?",
-               "One monkey so far, and model B on one session"], 1.5, 4.5, size=24)
-    notes(s, "MATH §15.11 lists what B on 11-12 does not show; docs/explainers/b-ios-1112.md, 'Not verified'.")
+               "One monkey so far, and model B and its null on one session"], 1.5, 4.5, size=24)
+    notes(s, "MATH §15.11 and §15.12 list what B on 11-12 and its null do not show; docs/explainers/b-ios-1112.md and "
+             "docs/explainers/null-1112.md, 'Not verified'.")
 
 
 def move_section(d, n_new):
@@ -248,7 +309,9 @@ def build():
     b_gain_slide(d, nums)
     b_weights_slide(d, nums)
     null_slide(d)
-    open_slide(d)
+    null_gain_slide(d, nums)
+    null_weights_slide(d, nums)
+    open_slide(d, nums)
     n_new = len(d.p.slides) - BASE_SLIDES
     move_section(d, n_new)
     for slide in d.p.slides:        # connectors inherit a soft shadow from the default theme, which blurs thin lines
