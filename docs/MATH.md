@@ -2029,8 +2029,10 @@ Readout 2, the other rows, gain over GDAR (or the difference named), null then r
   leaves +0.2037 (0.0181) of the recordings' gain unexplained. Two choices in the null give B more room to gain on it, not less
   (decision 3): its sizes $\alpha$ carry estimation noise that adds to their spread, and its variance is below the recordings'. The
   SE of the difference treats the two runs as independent.
-- **Readout 2.** Every row gains less on the null than on the recordings, and the order is the same: clock, then two-stage, then
-  B. The kicks add nothing on the null either (+0.0001 (0.0001)), though the null holds the evoked wave at every event. Their fitted
+- **Readout 2.** The clock, two-stage and B rows gain less on the null than on the recordings, and their order is the same: clock,
+  then two-stage, then B. The fixed network with kicks gains about nothing on either run (at $L = 3$, null +0.0001 (0.0001),
+  recordings −0.0004 (0.0001)), so it is the one row that is not lower on the null (corrected L-2026-12-15-a; the paper session
+  found it, L-2026-12-14-h). The kicks add nothing to B on the null either (+0.0001 (0.0001)), though the null holds the evoked wave at every event. Their fitted
   sizes at $L = 3$ are above what noise alone gives (go 0.62 to 0.78 against 0.26, touch 0.44 to 0.54 against 0.29), unlike on the
   recordings. The wave is added to the output and lasts hundreds of ms, and a kick of $L = 3$ samples covers 9 ms after the event;
   this may be why the kicks take up so little of it. By phase (hold, plan, move, post), B with kicks less the fixed network with
@@ -2041,8 +2043,9 @@ Readout 2, the other rows, gain over GDAR (or the difference named), null then r
   250 to 450 ms after touch.
   - Recordings: the first holds a mean 0.64 to 0.69 of the weight from 0 to 300 ms after go (0.47 to 0.57 at go, highest 0.71 to
     0.77 at +186 to +246 ms). The second goes from 0.17 to 0.20 at touch to a mean 0.48 to 0.54 from 250 to 450 ms after touch.
-  - Null: the first holds a mean 0.31 to 0.36 from 0 to 300 ms after go (0.23 to 0.38 at go). In folds 1 to 4 its highest mean
-    weight is at the start of the window, 0.67 to 0.73 at −579 to −450 ms from go, not after go. The second goes from 0.31 to 0.38 at
+  - Null: the first holds a mean 0.31 to 0.36 from 0 to 300 ms after go (0.23 to 0.38 at go). In fold 0 it rises from 0.23 at go
+    to 0.45 at +189 ms. In folds 1 to 4 its window mean is below its value at go, and its highest mean weight is at the start of the
+    window, 0.67 to 0.73 at −579 to −450 ms from go, not after go. The second goes from 0.31 to 0.38 at
     touch to a mean 0.32 to 0.44 from 250 to 450 ms after touch.
   - The rule picks the largest of four curves in the window it is then measured in, so these window means are biased upward on both
     runs; four equal weights would be 0.25 each. The rule is the same for both runs.
@@ -2066,7 +2069,8 @@ Readout 2, the other rows, gain over GDAR (or the difference named), null then r
 **What the null says.** On H 2021-11-12, B gains +0.29 nats per sample over the fixed network on the recordings and +0.09 on a
 null made of one fixed network and each trial's evoked wave at its own fitted size. The recordings exceed the null by +0.204
 (0.018), in every test fold. So a fixed network plus an evoked wave whose size changes from trial to trial gives part of B's gain,
-not most of it. On the recordings one vertex's weight increases after go to about two thirds; on the null no vertex's does. A
+not most of it. On the recordings one vertex's weight increases after go to about two thirds in every fold. On the null no vertex
+takes most of the weight after go; in one fold of five the picked vertex's weight increases after go, to 0.45. A
 network that changes is one explanation of the rest. Changes in the wave's timing or shape between trials, sizes that differ
 between channels, noise whose covariance changes within a trial, and slow drift are others, and this test can't tell them apart.
 

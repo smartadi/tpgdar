@@ -1142,7 +1142,10 @@ SE over trials, differences paired):
   +0.3075. A fixed network with an evoked wave whose size changes from trial to trial gives B part of its gain, not most of it.
 - Weights: on the recordings the vertex with the most weight from 0 to 300 ms after go holds a mean 0.64 to 0.69 of it; on the null
   0.31 to 0.36 (the rule picks the largest of four curves, so both are biased upward; equal weights are 0.25). On the null no
-  vertex's weight increases after go.
+  vertex takes most of the weight after go. In fold 0 the picked vertex rises from 0.23 at go to 0.45 at +189 ms; in folds 1 to 4
+  its window mean is below its value at go.
+- The clock, two-stage and B rows gain less on the null; the fixed network with kicks gains about nothing on either run (L = 3:
+  null +0.0001 (0.0001), recordings −0.0004 (0.0001)).
 - The choice on the null: w = 80, μ = 0.01 in four folds (the grid's largest w) and (40, 0.1) in fold 0; the stability rule never
   bound. Kicks add nothing on the null either (+0.0001 (0.0001)).
 - What is left (+0.204) may come from a network that changes, or from what the null lacks: changes in the wave's timing or shape,

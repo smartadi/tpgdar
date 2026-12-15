@@ -2,6 +2,18 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-15-a · §15.12 write-up: two overstatements corrected; the next null deferred
+commit: ade0a36+this · branch: master · issues: #75 · pc: Pinnacle
+**Did/Found:** The paper session (L-2026-12-14-h) found two sentences in the §15.12 write-up that say more than the numbers. Both checked against the outputs and corrected in MATH §15.12, RESULTS.md and `docs/explainers/null-1112.md`. Text only; no number, script or figure changed.
+- "On the null no vertex's weight increases after go" is wrong for test fold 0: the vertex the role rule picks goes from 0.23 at go to 0.45 at +189 ms (`figures/deck/b_numbers.json`, from `scripts/make_deck_figures_b.py`). In folds 1 to 4 its mean from 0 to 300 ms after go (0.31 to 0.33) is below its value at go (0.34 to 0.38). Now: no vertex takes most of the weight after go, plus fold 0's rise. The deck's title ("On the null no state takes over after go") already says this and is unchanged.
+- "Every row gains less on the null" is wrong for the fixed network with kicks: at L = 3 null +0.0001 (0.0001), recordings −0.0004 (0.0001) (`out/24_ios_null.log`). Now names the clock, two-stage and B rows, and gives the kicks row.
+- Aditya, asked what the next null should add (wave timing or shape, channel-specific sizes, more draws, a wider w grid): "Decide later".
+**Decisions:**
+- what the next null adds · Aditya · deferred ("Decide later", 2026-12-15) · open
+- the corrected wording for the null's weights and for readout 2 · Claude · wording · open (Aditya to review)
+**State:** §15.12 write-up matches its numbers and the paper's Section V-F wording. No null run is planned.
+**Resume:** when Aditya picks what the next null adds, write it as a new MATH §15 section and its gate block before any code (script 25 builds the null, script 24 `--null` fits it; about 7.5 h on 4 processes, and close MATLAB and Illustrator first, L-2026-12-14-e).
+
 ### L-2026-12-14-h · Paper figures: the MATH §15.12 null added to Fig. 5 of the TP-GDAR paper (smartadi/tpgdar_paper Section V-F)
 commit: e273b2b+this · branch: master · issues: none (asked through Hub control) · pc: Pinnacle
 **Did/Found:** Hub control, for Aditya: the §15.12 null run had finished, so write the paper's Section V-F and the null's part of Fig. 5. `scripts/paper_figures.py` now reads `out/24_ios_null.pkl` and `out/24_ios_f{0..4}_null.npz` (script 24 `--null`, finished 2026-12-14 15:56) through script 24's own `pooled`, `fits_of` and `aligned`; it fits and scores nothing. Fig. 5, now 182 × 110 mm: (a) the five rows' gain over GDAR on the recordings (black) and on the null (rose), pooled with SE over trials and per test fold; (b, c) the recordings' test-trial weights as before; (d, e) the same on the null, with the role rule of `make_deck_figures_b.py` on both runs. The weight axes now run 0 to 1, since one null curve reaches 0.8115, with a dashed line at 0.25. The numbers equal `out/24_ios_null.log`. B with kicks less the fixed network with kicks: null +0.0861 (0.0067), per fold +0.0729 to +0.1095; recordings +0.2897 (0.0168). Readout 1, G_rec − G_null = +0.2037 (0.0181), 11.26 SE, is recomputed with §15.12's formula, and the script asserts it equals the log's line to 4 decimals. The role vertices' window means equal `figures/deck/b_numbers.json` in every fold (null largest-after-go 0.3078 to 0.3589, recordings 0.6400 to 0.6855). `sls.check_figure`: no required issue; the right margin of 3.7 mm (a preference) is as before. One critique subagent saw only the PNG and the claim.
