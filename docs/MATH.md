@@ -2216,8 +2216,10 @@ $x(t)^\top P x(t) \le \alpha^{2t}\thinspace x(0)^\top P x(0)$. The controller ne
 
 - **Slide 23:** the true and recovered states as network drawings, 2 rows of 5. Line width is the weight, on one scale for all
   ten. Each recovered state has its relative error under it.
-- **A control slide after slide 23, if Aditya adds one:** the network with the two stimulated sites; $\rho$ against p, open and
-  closed loop; the drift run, with activity per module and the stimulation.
+- **A control slide right after slide 23** (Aditya in the Arbor session, 2026-12-16: "Yes, add a slide"; L-2026-12-16-d): the
+  network with the two stimulated sites; $\rho$ against p, open and closed loop; the drift run, with activity per module and the
+  stimulation. Same box and layout as slide 23. It uses the recovery figure's network and stimulated sites.
+- Both figures leave about the bottom 25 mm free for a one-line caption.
 
 ### 16.9 Alternatives
 

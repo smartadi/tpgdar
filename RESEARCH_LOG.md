@@ -2,6 +2,21 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-d · §16, question 4 answered: a control slide right after slide 23
+commit: 1f3a3b9+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** Hub control relayed Aditya's answer to question 4 of L-2026-12-16-c, given in the Arbor session: "Yes, add a slide" (2026-12-16 23:14 UTC; Hub control checked it in that transcript). It answers question 4 only. It does not approve §16 or answer questions 1 to 3. What the Arbor session needs for the slide, from Hub control:
+- a new slide right after slide 23, 1.5 to 2 min;
+- the figure on the right in a box of about 163 x 112 mm, drawn with `sls.use("talk")`, with about the bottom 25 mm free for a one-line caption;
+- the same network and stimulated sites as the redrawn recovery figure;
+- no placeholder slide: the Arbor session adds the slide only when the figure and its log ID arrive.
+
+MATH §16.8 now says so.
+**Decisions:**
+- a control slide right after slide 23 · Aditya · "Yes, add a slide" (Arbor session, relayed by Hub control) · settled
+- its figure: about 163 x 112 mm in the talk style, bottom 25 mm free, the recovery figure's network and sites · Hub control and the Arbor session · layout · settled
+**State:** §16 still waits for Aditya's plain approval in this session's chat, and questions 1 to 3 are open. The block in L-2026-12-16-c is unchanged.
+**Resume:** as L-2026-12-16-c. Both figures leave the bottom 25 mm free.
+
 ### L-2026-12-16-c · MATH §16 proposed: a brain-like simulation for the Arbor talk (network states, single pulses, a two-hub controller)
 commit: 9ce43db+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Hub control relayed three messages Aditya sent the Arbor session on 2026-12-16 (Hub control checked them in that transcript): "make the simulation more brain looking"; "by that i mean make the candidate vertices network like"; "add flavor to the stim as well and make the control simulation also more intribuing instead of all site stimulation". Figures are wanted by Thu 2026-12-17 evening for the talk on Fri 2026-12-18. New MATH §16, proposed and not approved: 24 sites in 4 modules (a hub and 5 ring sites each; 100 links); five states on that wiring (Segregated, Feedforward, Focal, Hubs, Global; radius 0.9, except Focal and Global at 1.03) mixed as in script 08; a recording with single pulses at 4 sites; script 08's fit plus the input term; a controller at 2 hubs by §12.2 on the recovered states; four tests on the true network. New `scripts/card_26_brain_network.py` draws the picture card from §16's definitions only (`out/card_26_brain_network.png`, 8 × 20.9 in): the wiring, the five states, one draw of the pulse rule (seed 0), the fit, the two-hub controller and the drift. Its printed check: radii after scaling 0.900 (Segregated, Feedforward, Hubs) and 1.030 (Focal, Global); 100 directed links; the facing ring-site pairs (module, from, to) are (1, 5, 8), (2, 10, 13), (3, 14, 23), (4, 19, 4); the stimulated sites are 0, 12, 7, 20. The defaults were checked for feasibility in a scratch run on the true states (radii, and whether §12.2's LMI can be solved). Nothing from that run is reported; scripts 26 and 27 will give the numbers. §13 has a row for §16, and the header mentions it. Nothing is simulated or fitted.
