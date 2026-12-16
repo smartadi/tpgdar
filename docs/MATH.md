@@ -15,6 +15,7 @@ B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-
 (L-2026-12-11-b). It ran the same day; results at the end of §15.11 (L-2026-12-11-d).
 The null (check 5), rewritten with the evoked wave in place of the kicks (§15.12, proposed in L-2026-12-13-a), was approved on
 2026-12-14 and is coded in `scripts/25_null_scaled.py` and the `--null` option of `scripts/24_binless_ios.py` (L-2026-12-14-a).
+§16 proposes a brain-like simulation for the Arbor talk (L-2026-12-16-c); not approved, nothing coded.
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1111,6 +1112,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in (`scripts/23_b_recordings_size.py`, `scripts/24_binless_ios.py`) | approved | 2026-12-11 | "Approve" | "fit model B to H 2021-11-12, choosing (w, mu) inside the training folds of each of 5 test folds (MATH §15.11)" | L-2026-12-11-a (write-up), L-2026-12-11-b (code), L-2026-12-11-d (results) |
 | 15.12 | the null (check 5) rewritten: script 20's fixed network plus each trial's §3 wave, one size per event fitted to the trial by least squares, run through script 24 unchanged (`scripts/25_null_scaled.py`, `scripts/24_binless_ios.py --null`; picture card `docs/method-cards/L-2026-12-14-a.png`) | approved | 2026-12-14 | "Approve" | "fit model B to a null that has a network that never changes plus each trial's evoked wave, with the wave's size set separately for each event on each trial, using script 24 unchanged (check 5 rewritten, MATH §15.12)" | L-2026-12-13-a (write-up), L-2026-12-14-a (code) |
 | 15 (rest) | model A; the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
+| 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2, tests (picture card `scripts/card_26_brain_network.py`) | proposed, not approved | 2026-12-16 | | | L-2026-12-16-c |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -2075,3 +2077,158 @@ network that changes is one explanation of the rest. Changes in the wave's timin
 between channels, noise whose covariance changes within a trial, and slow drift are others, and this test can't tell them apart.
 
 **Status:** approved 2026-12-14 ("Approve"); coded; ran 2026-12-14 (resumed once). Model A stays unapproved.
+
+## 16. Proposed: a brain-like simulation for the Arbor talk (proposed 2026-12-16, not approved)
+
+Asked through Hub control for the Arbor job talk (Fri 2026-12-18). Aditya's words to the Arbor session on 2026-12-16, relayed by
+Hub control: "make the simulation more brain looking"; "by that i mean make the candidate vertices network like"; "add flavor to
+the stim as well and make the control simulation also more intribuing instead of all site stimulation". Simulation only: no
+recorded data (Azadeh asked that no unpublished data be shown). Picture card: `scripts/card_26_brain_network.py`, which draws this
+section's definitions and nothing else (`out/card_26_brain_network.png`). Nothing here is coded yet. The planned scripts are
+`scripts/26_brain_network.py` (simulation, fit, pairing) and `scripts/27_brain_control.py` (controller and tests).
+
+### 16.1 What runs now
+
+- **Script 08 (slide 23 now).** An 8 × 8 array with 8-neighbour links (420 links). Five grid operators: isotropic, rightward,
+  upward, focal, synchrony, each scaled to spectral radius 0.8. They are mixed by hat weights on 5 knots. At each of 21 values of p
+  there is one segment of 6000 samples, driven by noise of s.d. 0.1, with no input. The fit is per-p least squares on the array
+  graph (`fit_grid`, absolute ridge $10^{-4}$), then HOSVD, rank from the largest gap, and an SPA hull with that many vertices.
+  Pairing is by |corr| on the support, self-weights included. Re-run 2026-12-16: rank 5, mean |corr| 0.998 (L-2026-12-16-a).
+- **Scripts 15 and 16 (in no talk yet).** A 3 × 3 grid, K = 2, symmetric TP-GDAR of rank 2. Script 15 has an input at every
+  site; script 16 has 1 to 5 input sites. One fixed gain from §12.2's LMI (not yet approved) is compared with LQR gains. The loop
+  is closed on the true plant.
+
+### 16.2 The wiring $G$
+
+There are $N = 24$ sites in 4 modules of 6. Module $m$ has a hub and five ring sites. The site index is $6(m-1) + k$, and the
+hub is $k = 0$. $G$ is the set of ordered pairs $(i, j)$, read "$j$ drives $i$", whose weight $a_{ij}$ may be nonzero. Every
+pair below is in $G$ in both directions.
+- In each module, the hub and each of its 5 ring sites, and each ring site and its 2 ring neighbours: 20 links per module.
+- Every pair of hubs: 12 links.
+- Between neighbouring modules (1 and 2, 2 and 3, 3 and 4, 4 and 1), the two ring sites that face each other: 8 links.
+
+That makes 100 links, plus the 24 self-weights $a_{ii}$. The fit is told $G$, as it is told the array graph now.
+
+### 16.3 The five states
+
+Each state starts as one weight per class of link (table), giving $\tilde A_v$. It is then scaled to its spectral radius
+$\rho_v$: $A_v = (\rho_v / \rho(\tilde A_v))\thinspace \tilde A_v$. Weights are into a site from the site named second, so
+"ring to hub" is $a_{h,r}$.
+
+| State $v$ | self | ring to hub | hub to ring | ring to ring | hub to hub | facing ring sites | $\rho_v$ |
+|---|---|---|---|---|---|---|---|
+| 1 Segregated | 0.5 | 0.1 | 0.1 | 0.1 | 0 | 0 | 0.9 |
+| 2 Feedforward | 0.5 | 0.05 | 0.05 | 0.05 | 0 | 0.4 one way: 1 to 2, 2 to 3, 3 to 4 | 0.9 |
+| 3 Focal | 0.5 | 0.2 in module 1, 0.03 in the others | as ring to hub | as ring to hub | 0.03 | 0 | 1.03 |
+| 4 Hubs | 0.4 | 0.15 | 0.15 | 0.02 | 0.25 | 0 | 0.9 |
+| 5 Global | 0.45 | $0.45 / d_i$ on every link of $G$ into site $i$ | | | | | 1.03 |
+
+For Global, $\tilde A_5 = 0.45\thinspace I + 0.45\thinspace D^{-1} A_G$, as script 08's synchrony. Here $A_G$ is the 0/1 matrix
+of $G$'s links and $D$ its row sums $d_i$.
+
+The states are mixed as in script 08:
+
+```math
+A(p) = \sum_{v=1}^{5} w_v(p)\thinspace A_v,
+```
+
+with $w_v$ the hat weights on knots $0, 0.25, 0.5, 0.75, 1$, in the table's order. Each state is the only one active at its knot,
+so the five are the true vertices. Focal and Global have $\rho_v \gt 1$: on their own, activity in them grows without bound. This
+gives the controller something to stop. Script 15's "two unstable" case used the same pair of radii, 0.90 and 1.03.
+
+### 16.4 The recording: noise and single pulses
+
+```math
+x(t+1) = A(p)\thinspace x(t) + B\thinspace u(t) + e(t), \qquad e(t) \sim \mathcal{N}(0, \sigma^2 I), \quad \sigma = 0.1 .
+```
+
+- $B$ has one unit column per stimulated site, 4 sites. They are the hubs of modules 1 and 3 (sites 0 and 12) and one ring site
+  in each of modules 2 and 4 that has no link outside its module (sites 7 and 20, the first such site by index).
+- $u_m(t) \in \lbrace 0, 1 \rbrace$ is a single pulse, independent across sites and samples, with $\Pr[u_m(t) = 1] = 0.05$:
+  one pulse every 20 samples per site on average.
+- 21 values of p from 0 to 1. At each, 30 trials of 200 samples start from $x(0) = 0$. Seeds are fixed in the script.
+
+The trials are short and start from rest, as in script 15, because a long segment in Focal or Global grows without bound.
+
+### 16.5 The fit
+
+Per p and per row $i$, let $z(t) = [x(t); u(t)]$ and let $c_i$ be the columns that $G$ allows for row $i$, plus the 4 inputs
+(`tpgdar.row_columns`). Then
+
+```math
+\hat\theta_i(p) = \arg\min_\theta \sum_{n=1}^{30} \sum_{t} \left( x_{n,i}(t+1) - \theta^\top z_{n,c_i}(t) \right)^2
++ \sum_{c \in c_i} \lambda_c \theta_c^2, \qquad \lambda_c = 10^{-4} \sum_{n,t} z_{n,c}(t)^2 .
+```
+
+This is the edge-wise class of §4.4, summed over trials so that no sum crosses a trial boundary (`tpgdar.trial_stats`,
+`fit_per_condition`). $\hat A(p)$ and $\hat B(p)$ are its two blocks. Then, as in script 08:
+1. HOSVD of the $21 \times 24 \times 24$ tensor of $\hat A(p)$.
+2. The rank $\hat r$ is the largest drop in the singular values after the first (`gap_rank`).
+3. The HOSVD is truncated to $\hat r$, and an SPA hull with $\hat r$ vertices gives $\hat A_1, \dots, \hat A_{\hat r}$, with
+   weights on the simplex.
+
+$\hat B = \frac{1}{21} \sum_p \hat B(p)$, since $B$ does not depend on p here.
+
+**Pairing and scores.** Each recovered vertex is paired with a true state by the best one-to-one assignment on |corr| of the
+off-diagonal weights on $G$. The self-weights are left out, so the pairing reads the links. Script 08 includes them, and there
+the wrong pairs score 0.768 to 0.949 (L-2026-12-16-a). Each pair also gets its relative error
+$\lVert \hat A_v - A_v \rVert_F / \lVert A_v \rVert_F$, with the |corr| of the wrong pairs as the reference.
+
+**Differs from script 08:** trials, the input term, a ridge scaled per regressor, and pairing without the self-weights.
+
+### 16.6 The controller: record 24 sites, stimulate 2
+
+The stimulated sites are $S = \lbrace 0, 12 \rbrace$, the hubs of modules 1 and 3. All 24 sites are recorded, and
+$u_S(t) = F\thinspace x(t)$. $F$ comes from §12.2 on the fitted vertices, with $\hat B_S$ ($\hat B$'s two columns for $S$).
+Since K = 1, the companion lift of §12.1 is the identity. Find $Q \succeq I$ and $Y$ with
+
+```math
+\begin{bmatrix} \alpha Q & (\hat A_v Q + \hat B_S Y)^\top \cr \hat A_v Q + \hat B_S Y & \alpha Q \end{bmatrix} \succ 0, \qquad v = 1, \dots, \hat r,
+```
+
+minimising $\mathrm{tr}\thinspace Q$; then $F = Y Q^{-1}$. With $P = Q^{-1}$, every vertex then has
+$(\hat A_v + \hat B_S F)^\top P (\hat A_v + \hat B_S F) \prec \alpha^2 P$. So with no noise and any $p(t)$ inside the hull,
+$x(t)^\top P x(t) \le \alpha^{2t}\thinspace x(0)^\top P x(0)$. The controller never sees p.
+- $\alpha$ is the smallest of 0.9, 0.95, 0.98 and 0.995 at which the LMI holds on the fit. It holds when the solver returns a
+  solution and `lmi_residual` is at most $10^{-6}$ (script 16's rule).
+- If none holds, stop and report; no other controller is put in its place.
+- This asks approval of §12.2 for this use.
+
+### 16.7 Tests, on the true network only
+
+1. $\rho(A(p) + B_S F)$ against $\rho(A(p))$ at 41 values of p.
+2. **Drift.** $p(t) = t / 2000$ for $t = 0, \dots, 2000$, with $e(t)$ as in §16.4. One noise draw is shared by every run, and
+   there are no pulses. Readouts: rms $x$ per module over windows of 50 samples, and rms $u$ per stimulated site, open and closed
+   loop. Open loop grows without bound in the runaway stretches, so it is drawn on a log scale.
+3. **Where to stimulate.** The same design with $S$ = the two ring sites, 7 and 20.
+4. **A rival blind to p.** One operator is fitted to the 21 conditions pooled (`fit_pooled`). LQR with $Q = I$, $R = 1$ on it
+   gives a gain at $S$, as script 16's "pooled".
+
+**Checks.**
+- Each state's radius after scaling is $\rho_v$. The card prints 0.900 and 1.030.
+- $\hat r = 5$; the recovered radii are near 0.9 and 1.03; $\hat B$ is near the unit columns, with the off-site entries near 0.
+- The hull's containment warning.
+- The LMI residual, and the closed loop's radius below 1 at every p on the true network.
+- Limiting case: with $F = 0$, test 1's closed-loop curve equals the open-loop curve.
+- Units: none (a.u.), one sample per step.
+
+### 16.8 Figures (`sls.use("talk")`, 163 × 112 mm)
+
+- **Slide 23:** the true and recovered states as network drawings, 2 rows of 5. Line width is the weight, on one scale for all
+  ten. Each recovered state has its relative error under it.
+- **A control slide after slide 23, if Aditya adds one:** the network with the two stimulated sites; $\rho$ against p, open and
+  closed loop; the drift run, with activity per module and the stimulation.
+
+### 16.9 Alternatives
+
+- **Keep script 08 and scripts 15 and 16 as they are.** This is what Aditya asked to change.
+- **Keep the 8 × 8 array, split into 4 areas with long links.** It keeps the array, but a network drawing of 64 sites is crowded
+  at talk size.
+- **A nonlinear Wilson–Cowan network as the plant**, as CLAUDE.md's control loop is. It is closer to cortex, but the fit is then
+  only approximate, and it would not be ready by Thursday.
+- **All five states stable, with control for a faster decay.** The controller would have nothing to stop.
+- **A cost on activity outside module 1** ($H_\infty$ or $H_2$). This is new math beyond §12.2.
+- **Pulses at every site in turn**, so that $\hat B$ covers all 24 sites and the model picks the two. It is more to explain on one
+  slide.
+
+**Status:** proposed 2026-12-16, not approved. The four defaults wait on Aditya's answers (L-2026-12-16-c).
