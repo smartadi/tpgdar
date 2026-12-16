@@ -2,6 +2,13 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-b · Explainer page for the talk-size five-graph recovery figure
+commit: 79ec014+this · branch: master · issues: none (asked through Hub control for the Arbor talk session) · pc: Pinnacle
+**Did/Found:** `docs/explainers/recovery-talk-figure.md`, built from the repo at 79ec014 as hub-research.md asks: finding, method with code links at that commit, data flow, decisions, open threads, figure and self-checks. The method's constants are copied from script 08's code at 79ec014 (`build_operators`, `main`): isotropic 0.7 I − 0.05 L; the two advection operators 0.7 on the diagonal, +0.30 from one neighbour and −0.10 from the opposite one; focal 0.5 I + 0.25 times the adjacency inside the top-left quadrant; synchrony 0.45 I + 0.45 D^-1 A; each scaled to spectral radius 0.8; noise s.d. 0.1. `scripts/check_explainer_numbers.py` on the page: 38 decimal numbers checked, all found.
+**Decisions:** none new; the page copies L-2026-12-16-a's.
+**State:** the figure is built, checked and critiqued; placing it on the slide is the Arbor session's step. The Arbor slide's caption and notes call the maps "out-strength" and "total coupling out of each electrode"; the code computes the summed |weight| into each electrode. The slide's "correlation 0.998" has no reference on the slide; wrong pairings score 0.768 to 0.949.
+**Resume:** redraw with `.venv\Scripts\python scripts/make_recovery_talk_figure.py` (about 10 s; layout in `draw`). If Aditya wants the reference on the figure, a strip under each recovered map (its |corr| with its own operator against the other four) fits in the free bottom strip. A match measure on the edge weights alone, self-weights left out, would separate the pairs more; that is a scoring change and goes through the gate.
+
 ### L-2026-12-16-a · Five-graph recovery redrawn at talk size for the Arbor job talk; script 08 re-run unchanged
 commit: 5faa1d3+this · branch: master · issues: none (asked through Hub control for the Arbor talk session) · pc: Pinnacle
 **Did/Found:** Hub control relayed the request on 2026-12-16. Azadeh asked Aditya not to show unpublished, patentable Yazdan lab work. Aditya: "azadeh wants me to not show unpublished patentable work, but i want to show off some work like tp gdar and metion i am doing lti stuf on ecog, we can do gdar on simulations i thinks", then "Yes, go ahead" to moving slide 24 of the Arbor talk from the reach data to this simulation.
