@@ -2,6 +2,22 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-17-c · Script 29's two recovery figures revised after their critique
+commit: 437c91b+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** A subagent saw only the two PNGs and their claims and answered "Yes" for both. Its main change for each, quoted: networks, "Remove the gray area patchwork. ... If the areas matter for the talk, keep thin pale outlines only."; weights, "Deal with the visible offset. ... If the offset is real, say so in the caption. That is a scientific choice, not a styling fix." Done in `scripts/29_cortex_fit.py` (display only, redrawn with `--plot` from the saved fit):
+- networks: the areas are thin pale outlines (0.72 gray, 0.4 pt) with no fills and no thick sulcus; the network names are in their colours, as on the weights figure; script 28's width key (0.02, 0.05, 0.1) sits above the names; the drawings are 32 mm (were 34) to make room.
+- weights: the true bands are opaque pale tints (35% of each colour), since the translucent ones mixed into a brown strip at 0; the y axis starts at −0.06 so the dots at 0 clear the x axis, whose ticks now point out; the event lines are darker (0.35 gray, 1 pt); the y label is "Network weight"; the key reads "True" and "Recovered", as the network figure's rows do.
+Not changed on the figures: the offset is real. It is the stretch MATH §17.6 expects: the vertices are the purest bins, where the true weight is 0.941 to 0.948, and they get 1. The caption draft below says so. The critique's other two points (what r is, and how each recovered network was paired) also go in the caption. `sls.check_figure`: no required issues on either. No second critique was run.
+Caption drafts by Claude, for Aditya to edit (not approved):
+- cortex_recovery_networks: "Top, the four networks that drove the simulated activity. Bottom, the four networks TP-GDAR found from the activity alone, each under the true network it matches (one-to-one assignment). r, correlation of link weights with the true network. Line width, link weight; weights below 0 are not drawn."
+- cortex_recovery_weights: "Each network's weight in 16 warped time bins of the reach (4 per phase), true (pale band) and recovered by TP-GDAR (dots). The recovered weights are stretched: the fit's vertices are its purest bins, where the true weight is about 0.95, and they get 1."
+**Decisions:**
+- the critique's main change for the networks figure, and the smaller ones listed above · Claude · display · done
+- the offset left on the weights figure and explained in the caption, not removed · Claude (the critique: "a scientific choice") · display · open (Aditya's)
+- the two caption drafts · Claude · text · open (Aditya's)
+**State:** the two recovery figures are final unless Aditya asks for changes; the captions are drafts. The explainer page for §17 is next.
+**Resume:** write `docs/explainers/cortex-simulation.md` at this commit, run both explainer checks, commit; hub worklog; report to Aditya.
+
 ### L-2026-12-17-b · Script 29: TP-GDAR fitted to the cortex-like simulation finds the four networks, one vertex per phase
 commit: 4bfa2c4+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** `scripts/29_cortex_fit.py` implements MATH §17.6 as approved in L-2026-12-17-a (the calls of script 26's `fit_and_pair`, on hard warped bins) and ran in 10 s on script 28's data (`out/29_cortex_fit.log`):

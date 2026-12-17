@@ -52,7 +52,9 @@ RIDGE = 0.0                  # MATH §17.6: plain least squares, as §16.5 (tpgd
 HULL_ENERGY = 0.9999         # MATH §17.6: the SPA hull's PCA coordinates keep this fraction of the variance (script 26)
 SIZE_MM = (163, 112)         # the talk's figure box, the bottom 25 mm left for the caption (as script 28)
 MIN_FONT = 14
-SHEET_MM = 34.0              # side of each network drawing
+SHEET_MM = 32.0              # side of each network drawing
+OUTLINE = dict(color="0.72", lw=0.4)   # area borders: thin and pale, no fills (critique, L-2026-12-17-c)
+BAND_TINT = 0.35             # the true weights' bands: this share of the network's colour on white, opaque
 PHASE_NAMES = ("Hold", "Plan", "Move", "Post")
 
 
@@ -235,9 +237,25 @@ def run(log):
 # ---------------------------------------------------------------------------------------------------------------------
 # figures
 # ---------------------------------------------------------------------------------------------------------------------
+def draw_area_outlines(ax, label, pos):
+    """The four areas as thin pale outlines only: every border between two areas, and the edge of the sheet."""
+    for i in range(cx.N):
+        for j in cx.neighbours4(i):
+            if j > i and label[i] != label[j]:
+                (x0, y0), (x1, y1) = pos[i], pos[j]
+                if y0 == y1:
+                    seg = ([(x0 + x1) / 2] * 2, [y0 - 0.5, y0 + 0.5])
+                else:
+                    seg = ([x0 - 0.5, x0 + 0.5], [(y0 + y1) / 2] * 2)
+                ax.plot(*seg, solid_capstyle="butt", zorder=0.6, **OUTLINE)
+    lo, hi = -0.5, cx.NX - 0.5
+    ax.plot([lo, hi, hi, lo, lo], [lo, lo, hi, hi, lo], solid_joinstyle="miter", zorder=0.6, **OUTLINE)
+
+
 def fig_networks(s28, sim, res):
     """The true networks (top) and the vertex paired with each (bottom), on script 28's line-width scale (its largest
-    true link weight drawn LW_MAX wide), with r under each recovered network.  Weights below 0 are not drawn."""
+    true link weight drawn LW_MAX wide, with its key), and r under each recovered network.  Weights below 0 are not
+    drawn.  The network names are in their colours, as on the weights figure."""
     import steinmetzlab_style as sls
 
     col = s28.network_colors()
@@ -246,56 +264,78 @@ def fig_networks(s28, sim, res):
     off = ~np.eye(cx.N, dtype=bool)
     wmax = float(max(A[k][off].max() for k in range(len(A))))
     fig = sls.figure(*SIZE_MM)
-    x0, gap, s, ys = 10.0, 3.0, SHEET_MM, (69.0, 32.0)
+    x0, gap, s, ys = 11.0, 4.0, SHEET_MM, (68.0, 33.0)
     for row, (mats, name) in enumerate(((A, "True"), (rec, "Recovered"))):
-        fig.text(4 / SIZE_MM[0], (ys[row] + s / 2) / SIZE_MM[1], name, rotation=90, ha="center", va="center",
+        fig.text(4.5 / SIZE_MM[0], (ys[row] + s / 2) / SIZE_MM[1], name, rotation=90, ha="center", va="center",
                  fontsize=16)
         for v, net in enumerate(cx.NETWORKS):
             ax = s28.mm_axes(fig, x0 + v * (s + gap), ys[row], s, s)
-            s28.draw_areas(ax, label, pos, border_lw=0.5, sulcus_lw=1.2)
+            draw_area_outlines(ax, label, pos)
             s28.draw_links(ax, pos, sim, M=mats[v], color=col[net], wmax=wmax)
             s28.finish_sheet(ax, pos, node_size=2)
             if row == 0:
-                ax.set_title(net, pad=2, fontsize=16)
+                ax.set_title(net, pad=2, fontsize=16, color=col[net])
             else:
                 ax.text(0.5, -0.04, f"r = {res['corr_signed'][v, v]:.2f}", transform=ax.transAxes, ha="center",
                         va="top", fontsize=14)
+    # the width key, script 28's, right-aligned above the network names
+    keys = [x for x in (0.02, 0.05, 0.1, 0.2, 0.5) if x <= wmax][-3:]
+    right = x0 + 4 * s + 3 * gap
+    key = s28.mm_axes(fig, right - 74, 106, 74, 5)          # laid out in mm, 0 to 74
+    key.text(17, 0.5, "Weight", ha="right", va="center", fontsize=14)
+    for n, x in enumerate(keys):
+        xk = 19 + n * 20.5
+        key.plot([xk, xk + 5], [0.5, 0.5], color="0.1", lw=s28.LW_MAX * x / wmax, solid_capstyle="butt")
+        key.text(xk + 6.5, 0.5, f"{x:g}", ha="left", va="center", fontsize=14)
+    key.set_xlim(0, 74)
+    key.set_ylim(0, 1)
+    key.axis("off")
     return fig, wmax
 
 
+def tint(color, share=BAND_TINT):
+    """``share`` of ``color`` on white, as an opaque colour."""
+    from matplotlib.colors import to_rgb
+
+    return tuple(1 - share * (1 - c) for c in to_rgb(color))
+
+
 def fig_weights(s28, res):
-    """True (thick, pale) and recovered (dots) weights of each network over the 16 warped bins, each network named over
-    the phase it leads; target, go and touch at the bin boundaries."""
+    """True (thick pale bands) and recovered (dots) weights of each network over the 16 warped bins, each network named
+    over the phase it leads; target, go and touch at the bin boundaries.  The y axis starts below 0 so that the dots at
+    0 clear the x axis."""
     import steinmetzlab_style as sls
 
     col = s28.network_colors()
     wbar, w_hat = res["wbar"], res["hull_weights"][:, res["order"]]
     fig = sls.figure(*SIZE_MM)
-    ax = s28.mm_axes(fig, 26, 38, 124, 54)
+    ax = s28.mm_axes(fig, 28, 38, 122, 54)
     g = np.arange(NBINS) + 0.5
-    for b in (4, 8, 12):
-        sls.reference_line(ax, x=b)
     for v, net in enumerate(cx.NETWORKS):
-        ax.plot(g, wbar[:, v], color=col[net], lw=7, alpha=0.3, solid_capstyle="round", zorder=1)
+        ax.plot(g, wbar[:, v], color=tint(col[net]), lw=7, solid_capstyle="round", zorder=1)
+    for v, net in enumerate(cx.NETWORKS):
         ax.plot(g, w_hat[:, v], color=col[net], lw=1.5, marker="o", ms=6, mew=0, zorder=2)
-        ax.text(2 + 4 * v, 1.04, net, color=col[net], ha="center", va="bottom", fontsize=16)
+        ax.text(2 + 4 * v, 1.08, net, color=col[net], ha="center", va="bottom", fontsize=16)
     ax.set_xlim(0, NBINS)
-    ax.set_ylim(0, 1)
+    ax.set_ylim(-0.06, 1.06)
     ax.set_yticks([0, 1])
     ax.set_xticks([0, 4, 8, 12, 16], labels=["", "target", "go", "touch", ""])   # the axis runs over all 16 bins
+    ax.tick_params(axis="x", direction="out")
     sls.spines_to_ticks(ax)
+    for b in (4, 8, 12):
+        sls.reference_line(ax, x=b, color="0.35", lw=1.0)
     # the key for the two line styles, one row above the network names (no empty space inside the axes is wide enough)
-    key = s28.mm_axes(fig, 26, 103, 80, 6)                  # laid out in mm, 0 to 80
-    key.plot([0, 7], [0.5, 0.5], color="0.5", lw=7, alpha=0.3, solid_capstyle="round")
-    key.text(9.5, 0.5, "true", ha="left", va="center", fontsize=14)
+    key = s28.mm_axes(fig, 28, 104, 80, 6)                  # laid out in mm, 0 to 80
+    key.plot([0, 7], [0.5, 0.5], color=tint("0.35"), lw=7, solid_capstyle="round")
+    key.text(9.5, 0.5, "True", ha="left", va="center", fontsize=14)
     key.plot([24, 31], [0.5, 0.5], color="0.35", lw=1.5)
     key.plot([27.5], [0.5], color="0.35", marker="o", ms=6, mew=0)
-    key.text(33.5, 0.5, "recovered", ha="left", va="center", fontsize=14)
+    key.text(33.5, 0.5, "Recovered", ha="left", va="center", fontsize=14)
     key.set_xlim(0, 80)
     key.set_ylim(0, 1)
     key.axis("off")
     ax.set_xlabel("Warped time")
-    ax.set_ylabel("Weight")
+    ax.set_ylabel("Network weight")
     return fig
 
 
