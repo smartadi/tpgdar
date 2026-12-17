@@ -2,6 +2,14 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-h · Explainer page for the brain-like simulation (MATH §16, scripts 26, 26b and 27)
+commit: c7430bb+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** New `docs/explainers/brain-simulation.md`, built from the repo at c7430bb: Finding (recovery with and without the ridge, the four control designs, what is not verified), Method (seven steps with their equations and links to the code at c7430bb), Data flow, Decisions (copied from L-2026-12-16-d to L-2026-12-16-g), Open threads (L-2026-12-16-g's State and Resume), Figures and Self-checks. `scripts/check_explainer_numbers.py docs/explainers/brain-simulation.md`: 115 decimal numbers checked, 0 not found; 2 grouped integers checked, 0 not found. No math changed.
+**Decisions:**
+- one explainer for the whole piece (scripts 26, 26b and 27 and both talk figures), since Hub control's request was one piece of work · Claude · scope · done
+**State:** as L-2026-12-16-g: both figures drawn under the approved ridge; the ridge change waits for Aditya through the gate.
+**Resume:** as L-2026-12-16-g. After a rerun with a new ridge, rebuild this page from the new commit and rerun the number check.
+
 ### L-2026-12-16-g · Script 27: two-hub control of the brain-like simulation (MATH §16.6, §16.7); critiques of both talk figures
 commit: ba5895c+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Math approved by Aditya 2026-12-16: "Approve" (L-2026-12-16-e); equations in MATH §16.6 and §16.7, which use §12.2's LMI for this simulation only.
