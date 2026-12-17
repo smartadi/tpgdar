@@ -1114,6 +1114,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 15.12 | the null (check 5) rewritten: script 20's fixed network plus each trial's §3 wave, one size per event fitted to the trial by least squares, run through script 24 unchanged (`scripts/25_null_scaled.py`, `scripts/24_binless_ios.py --null`; picture card `docs/method-cards/L-2026-12-14-a.png`) | approved | 2026-12-14 | "Approve" | "fit model B to a null that has a network that never changes plus each trial's evoked wave, with the wave's size set separately for each event on each trial, using script 24 unchanged (check 5 rewritten, MATH §15.12)" | L-2026-12-13-a (write-up), L-2026-12-14-a (code) |
 | 15 (rest) | model A; the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 | 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2 (approved for this use only), tests (picture card `docs/method-cards/L-2026-12-16-e.png`) | approved | 2026-12-16 | "Approve" | "rebuild the Arbor talk's simulation as a 24-site network of 4 modules with five network states, single pulses at 4 sites during the recording, and a controller at 2 hubs designed on the recovered states (MATH §16)" | L-2026-12-16-c (write-up), L-2026-12-16-d (question 4), L-2026-12-16-e (approval) |
+| 16.5 (ridge) | §16.5's per-p fit without the ridge: plain least squares (`scripts/26_brain_network.py`, `RIDGE = 0.0`; evidence in `scripts/26b_ridge_check.py`) | approved | 2026-12-16 | "Approve" | "in MATH §16.5, fit each p by plain least squares (ridge 0) in place of the ridge 1e-4 times each regressor's summed square; everything after the per-p fit stays as approved" | L-2026-12-16-f (evidence), L-2026-12-16-i (approval and code) |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -2159,11 +2160,21 @@ Per p and per row $i$, let $z(t) = [x(t); u(t)]$ and let $c_i$ be the columns th
 
 ```math
 \hat\theta_i(p) = \arg\min_\theta \sum_{n=1}^{30} \sum_{t} \left( x_{n,i}(t+1) - \theta^\top z_{n,c_i}(t) \right)^2
-+ \sum_{c \in c_i} \lambda_c \theta_c^2, \qquad \lambda_c = 10^{-4} \sum_{n,t} z_{n,c}(t)^2 .
+= \Big( \sum_{n,t} z_{n,c_i}(t)\thinspace z_{n,c_i}(t)^\top \Big)^{-1} \sum_{n,t} z_{n,c_i}(t)\thinspace x_{n,i}(t+1),
 ```
 
-This is the edge-wise class of §4.4, summed over trials so that no sum crosses a trial boundary (`tpgdar.trial_stats`,
-`fit_per_condition`). $\hat A(p)$ and $\hat B(p)$ are its two blocks. Then, as in script 08:
+plain least squares, with $t$ over the 199 transitions of each trial. This is the edge-wise class of §4.4, summed over trials
+so that no sum crosses a trial boundary (`tpgdar.trial_stats`, `fit_per_condition` with `ridge = 0`, to which `tpgdar._ridge`
+adds only $10^{-300}$). $\hat A(p)$ and $\hat B(p)$ are its two blocks.
+
+**Changed 2026-12-16** (Aditya: "Approve", L-2026-12-16-i). The version approved first added
+$\sum_{c \in c_i} \lambda_c \theta_c^2$ with $\lambda_c = 10^{-4} \sum_{n,t} z_{n,c}(t)^2$. In Focal and Global the recording
+grows, a regressor's summed square reaches 3.39e7 (p = 0.5) and 1.03e7 (p = 1), and that ridge put weights up to 3.39e3 and
+1.03e3 on the coefficients, against smallest Gram eigenvalues of 58.7 and 59.7. Focal and Global then came back with relative
+errors 0.265 and 0.511; with no ridge, 0.028 and 0.025 (`scripts/26b_ridge_check.py`, L-2026-12-16-f). Over all 21 values of
+p the smallest eigenvalue of the full Gram matrix is 56.6 or more, so the plain fit is well posed.
+
+Then, as in script 08:
 1. HOSVD of the $21 \times 24 \times 24$ tensor of $\hat A(p)$.
 2. The rank $\hat r$ is the largest drop in the singular values after the first (`gap_rank`).
 3. The HOSVD is truncated to $\hat r$, and an SPA hull with $\hat r$ vertices gives $\hat A_1, \dots, \hat A_{\hat r}$, with
@@ -2176,7 +2187,8 @@ off-diagonal weights on $G$. The self-weights are left out, so the pairing reads
 the wrong pairs score 0.768 to 0.949 (L-2026-12-16-a). Each pair also gets its relative error
 $\lVert \hat A_v - A_v \rVert_F / \lVert A_v \rVert_F$, with the |corr| of the wrong pairs as the reference.
 
-**Differs from script 08:** trials, the input term, a ridge scaled per regressor, and pairing without the self-weights.
+**Differs from script 08:** trials, the input term, no ridge (script 08's `fit_grid` has an absolute ridge of $10^{-4}$), and
+pairing without the self-weights.
 
 ### 16.6 The controller: record 24 sites, stimulate 2
 
@@ -2246,5 +2258,6 @@ grows, the summed squares of the regressors reach about $10^7$, and the ridge ou
 are 0.015 to 0.038 (script 26b). The two-hub design holds at $\alpha = 0.9$, and on the true network the closed loop's radius is
 0.563 to 0.938, below 1 at every p. At the two ring sites no $\alpha$ holds. The rival blind to p (test 4) also keeps every p
 below 1 (0.506 to 0.939), with a gain about twice the size. Feedforward's radius is 0.89998, not 0.9: its eigenvalues repeat, and
-numpy's radius of the whole matrix, which the scaling divides by, is off by $2 \times 10^{-5}$. Plain least squares in §16.5 goes
-to Aditya as a gate block; until he answers, §16.5 stands as written.
+numpy's radius of the whole matrix, which the scaling divides by, is off by $2 \times 10^{-5}$. These results are from the
+first fit, with the ridge. Aditya approved plain least squares for §16.5 on 2026-12-16 (L-2026-12-16-i), and scripts 26 and
+27 were rerun with it.

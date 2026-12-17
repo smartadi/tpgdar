@@ -29,8 +29,9 @@ and the rms stimulation at each hub.  sls.use("talk"), 163 x 112 mm, the bottom 
 Run:  .venv\Scripts\python scripts/27_brain_control.py          (minutes: each LMI solve takes 10 s or more)
       .venv\Scripts\python scripts/27_brain_control.py --plot   (redraws the figure from out/27_brain_control.npz)
 Outputs:
-  out/27_brain_control.log    each design's solves (alpha, solver, status, LMI residual, radius on the fit, time),
-                              the chosen alpha and gain size, tests 1 to 4
+  out/27_brain_control.log    each design's solves (alpha, every solver tried and its status, LMI residual, radius on
+                              the fit, time), the chosen alpha and gain size, tests 1 to 4 (with the stimulation size of
+                              each design that holds, the rival's included)
   out/27_brain_control.npz    F for each design that holds, rho against p, the drift runs' x and u and window rms
   figures/talk/brain_control.pdf, .png   the control slide
 """
@@ -78,29 +79,31 @@ def load_s26():
 
 
 def solve_lmi(vertices, B_S, alpha):
-    """§12.2 at one alpha, Clarabel then SCS (control._solve's order), keeping which solver answered."""
-    last = None
+    """§12.2 at one alpha, Clarabel then SCS (control._solve's order).  Returns the last solver's (solver, result,
+    status), the time of all attempts, and each attempt as "SOLVER status" for the log."""
+    last, tried, t_all = None, [], time.time()
     for solver in ("CLARABEL", "SCS"):
-        t0 = time.time()
         try:
             res = synthesize_quadratic_feedback([[A] for A in vertices], B_S, decay=alpha, solver=solver)
         except Exception as exc:                      # a solver error: try the next one, as control._solve does
-            last = (solver, None, f"error {type(exc).__name__}", time.time() - t0)
+            last = (solver, None, f"error {type(exc).__name__}")
+            tried.append(f"{solver} {last[2]}")
             continue
-        last = (solver, res, res.status, time.time() - t0)
+        last = (solver, res, res.status)
+        tried.append(f"{solver} {res.status}")
         if res.status in ("optimal", "optimal_inaccurate"):
             break
-    return last
+    return last, time.time() - t_all, tried
 
 
 def design(vertices, B_S, log, label):
     """MATH §16.6's alpha rule.  Returns (alpha, SynthesisResult) or (None, None)."""
     for a in ALPHAS:
-        solver, res, status, secs = solve_lmi(vertices, B_S, a)
+        (solver, res, status), secs, tried = solve_lmi(vertices, B_S, a)
         holds = res is not None and res.F is not None and res.lmi_residual <= LMI_TOL
         extra = (f", LMI residual {res.lmi_residual:.3g}, worst radius on the fit {res.max_rho:.4f}, |F| {np.linalg.norm(res.F, 2):.3f}"
                  if res is not None and res.F is not None else "")
-        log(f"  {label}, alpha {a}: {solver} {status}{extra}; holds: {'yes' if holds else 'no'} ({secs:.0f} s)")
+        log(f"  {label}, alpha {a}: {'; '.join(tried)}{extra}; holds: {'yes' if holds else 'no'} ({secs:.0f} s)")
         if holds:
             return a, res
     return None, None
@@ -207,7 +210,9 @@ def run(log):
             f"{bn.spectral_radius(A_pool + B_pool_S @ F_lqr):.4f}")
         log(f"  test 1, true network: closed-loop radius {closed.min():.4f} to {closed.max():.4f}; above 1 at "
             f"p = {P41[closed >= 1].round(3).tolist()}")
-        log(f"  test 2, drift: largest window rms per module {np.round(designs['lqr_pooled']['rms'].max(0), 3).tolist()}")
+        log(f"  test 2, drift: largest window rms per module {np.round(designs['lqr_pooled']['rms'].max(0), 3).tolist()}; "
+            f"rms u per site over the run {np.round(np.sqrt((u_l[:DRIFT_T] ** 2).mean(0)), 3).tolist()}, largest window "
+            f"{np.round(designs['lqr_pooled']['rms_u'].max(0), 3).tolist()}")
 
     save = dict(out)
     for key, d in designs.items():

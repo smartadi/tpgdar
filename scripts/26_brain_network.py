@@ -1,14 +1,16 @@
 r"""Brain-like simulation for the Arbor talk: record 24 sites in 4 modules while p moves the network between five
 states, with single pulses at 4 sites; fit TP-GDAR; pair the recovered states with the true ones (MATH §16).
 
-Math approved by Aditya 2026-12-16: "Approve" (L-2026-12-16-e); equations in MATH §16.2 to §16.5.
+Math approved by Aditya 2026-12-16: "Approve" (L-2026-12-16-e); equations in MATH §16.2 to §16.5.  The ridge of §16.5
+set to 0 (plain least squares): Math approved by Aditya 2026-12-16: "Approve" (L-2026-12-16-i).
 - The network (wiring G, the five states, the hat-weight mixing, the stimulated sites) is gdar_tp/brain_net.py, the
   definitions the approved card draws (tests/test_brain_net.py checks that).
 - Recording (§16.4): x(t+1) = A(p) x(t) + B u(t) + e(t); B has unit columns at sites 0, 12, 7, 20; u_m(t) in {0, 1}
   with probability 0.05; e ~ N(0, 0.1^2 I); 21 values of p, 30 trials of 200 samples each from x(0) = 0.  The trials
   at grid point g use np.random.default_rng([26, g]).
 - Fit (§16.5): per p, edge-wise least squares on G plus the 4 inputs, summed over trials (tpgdar.trial_stats,
-  fit_per_condition), ridge 1e-4 times each regressor's summed square.  Then script 08's steps: HOSVD of the
+  fit_per_condition), plain least squares (RIDGE = 0; tpgdar._ridge then adds only 1e-300).  Until L-2026-12-16-i the
+  ridge was 1e-4 times each regressor's summed square; scripts/26b_ridge_check.py compares the two.  Then script 08's steps: HOSVD of the
   21 x 24 x 24 tensor of A_hat(p), the rank from the largest drop after the first (script 08's gap_rank), the HOSVD
   truncated to that rank, an SPA hull with that many vertices.  B_hat is the mean of B_hat(p) over p.
 - Pairing (§16.5): best one-to-one assignment on |corr| of the off-diagonal weights on G (script 08's _match with the
@@ -60,7 +62,7 @@ LOG = os.path.join(OUT, "26_brain_network.log")
 
 P_GRID = np.linspace(0.0, 1.0, 21)     # MATH §16.4
 N_TRIALS, N_SAMPLES = 30, 200
-RIDGE = 1e-4                           # MATH §16.5, scaled per regressor by tpgdar._ridge
+RIDGE = 0.0                            # MATH §16.5 as changed 2026-12-16 (L-2026-12-16-i): plain least squares
 SEED = 26
 
 SIZE_MM = (163, 112)                   # slide 23's figure box (Hub control for the Arbor session, 2026-12-16)
@@ -162,7 +164,8 @@ def run(log):
         f"(largest at p = {P_GRID[int(np.argmax(rms))]:.2f})")
     res = fit_and_pair(s08, stats, states, G, sites, RIDGE)
     s, r, poly, B_hat = res["sv"], res["rank"], res["poly"], res["B_hat"]
-    log(f"fit: per-p least squares on G plus {len(sites)} inputs, ridge {RIDGE:g} times each regressor's summed square")
+    log(f"fit: per-p least squares on G plus {len(sites)} inputs, ridge {RIDGE:g} times each regressor's summed square"
+        + (" (plain least squares)" if RIDGE == 0 else ""))
     log(f"HOSVD singular values / first: {np.round(s[:8] / s[0], 4).tolist()}")
     log(f"rank from the largest drop after the first: {r} (true 5); sv{r}/sv1 {s[r - 1] / s[0]:.4f}, "
         f"sv{r + 1}/sv1 {s[r] / s[0]:.4f}, a {s[r - 1] / s[r]:.1f}x drop")

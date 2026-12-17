@@ -2,6 +2,19 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-i · MATH §16.5's ridge set to 0 (plain least squares), approved; script 27 logs every solver and the rival's stimulation
+commit: d83cd7a+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** Math approved by Aditya 2026-12-16: "Approve" (gate block "in MATH §16.5, fit each p by plain least squares (ridge 0) in place of the ridge 1e-4 times each regressor's summed square; everything after the per-p fit stays as approved"); equations in MATH §16.5, register row "16.5 (ridge)" in §13.
+- `scripts/26_brain_network.py`: `RIDGE = 0.0`; the docstring and the log line say so. Script 27's pooled fit (test 4) reads script 26's ridge from its npz, so it is 0 too.
+- `scripts/27_brain_control.py`, logging only: each solve logs every solver tried with its status (L-2026-12-16-g's run kept only the last), and test 4 logs the rival's stimulation size as test 2 does for the hub design. No computed quantity changes.
+- MATH §16.5 rewritten for the plain fit, with the first version and its evidence kept under "Changed 2026-12-16". The results paragraph at the end of §16.9 now says its numbers are the first fit's.
+- `tests/test_brain_net.py`: 8 pass.
+**Decisions:**
+- plain least squares in §16.5, everything after the per-p fit unchanged · Aditya · "Approve" · settled
+- the first fit's numbers stay in L-2026-12-16-f, L-2026-12-16-g and MATH §16.9, marked as the ridge fit's; the rerun's go in a new entry · Claude · record · done
+**State:** code changed and committed; the reruns follow this commit.
+**Resume:** run `.venv\Scripts\python scripts/26_brain_network.py` (about 15 s; writes `out/26_brain_network.log`, `.npz`, `out/26_pairing.csv`, `figures/talk/brain_recovery.pdf`/`.png`), then `.venv\Scripts\python scripts/27_brain_control.py` (about 20 min; writes `out/27_brain_control.log`, `.npz`, `figures/talk/brain_control.pdf`/`.png`). Then a results entry, both critiques, the explainer rebuilt from the new commit, and its number check.
+
 ### L-2026-12-16-h · Explainer page for the brain-like simulation (MATH §16, scripts 26, 26b and 27)
 commit: c7430bb+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** New `docs/explainers/brain-simulation.md`, built from the repo at c7430bb: Finding (recovery with and without the ridge, the four control designs, what is not verified), Method (seven steps with their equations and links to the code at c7430bb), Data flow, Decisions (copied from L-2026-12-16-d to L-2026-12-16-g), Open threads (L-2026-12-16-g's State and Resume), Figures and Self-checks. `scripts/check_explainer_numbers.py docs/explainers/brain-simulation.md`: 115 decimal numbers checked, 0 not found; 2 grouped integers checked, 0 not found. No math changed.
