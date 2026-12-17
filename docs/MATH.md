@@ -18,7 +18,8 @@ The null (check 5), rewritten with the evoked wave in place of the kicks (§15.1
 §16, a brain-like simulation for the Arbor talk (proposed in L-2026-12-16-c), was approved on 2026-12-16 with its four
 defaults (L-2026-12-16-e). Scripts 26 and 27 ran on 2026-12-16 (L-2026-12-16-f, L-2026-12-16-g) and were rerun the same day with plain least squares in §16.5 (L-2026-12-16-j); results at the end of §16.9.
 §17, a cortex-like sheet whose four networks follow a reach trial (Aditya's redesign of §16 for the same talk), proposed in
-L-2026-12-16-m and revised in L-2026-12-16-n, was approved on 2026-12-16 (L-2026-12-16-o).
+L-2026-12-16-m and revised in L-2026-12-16-n, was approved on 2026-12-16 (L-2026-12-16-o). Script 28 ran the same day
+(L-2026-12-16-p). Its fit (§17.6, proposed in L-2026-12-16-q) was approved on 2026-12-17 (L-2026-12-17-a).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1118,6 +1119,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2 (approved for this use only), tests (picture card `docs/method-cards/L-2026-12-16-e.png`) | approved | 2026-12-16 | "Approve" | "rebuild the Arbor talk's simulation as a 24-site network of 4 modules with five network states, single pulses at 4 sites during the recording, and a controller at 2 hubs designed on the recovered states (MATH §16)" | L-2026-12-16-c (write-up), L-2026-12-16-d (question 4), L-2026-12-16-e (approval) |
 | 16.5 (ridge) | §16.5's per-p fit without the ridge: plain least squares (`scripts/26_brain_network.py`, `RIDGE = 0.0`; evidence in `scripts/26b_ridge_check.py`) | approved | 2026-12-16 | "Approve" | "in MATH §16.5, fit each p by plain least squares (ridge 0) in place of the ridge 1e-4 times each regressor's summed square; everything after the per-p fit stays as approved" | L-2026-12-16-f (evidence), L-2026-12-16-i (approval and code) |
 | 17 | cortex-like simulation for the Arbor talk: a 10 × 10 sheet with four irregular areas, four networks with their own links, a reach-like mix at $\beta$ = 4 (picture card `docs/method-cards/L-2026-12-16-o.png`) | approved | 2026-12-16 | "Approve" | "simulate a 10 × 10 cortex-like electrode sheet with four irregular areas, whose four networks mix through a reach-like trial (MATH §17); the fit is proposed after you have seen the data" | L-2026-12-16-m, -n (proposal), L-2026-12-16-o (approval) |
+| 17.6 | the fit of §17's simulation: §16.5's steps (plain least squares on $G$, HOSVD, rank at the largest drop after the first, SPA hull, pairing on the absolute correlation of the link weights) on §2.3's 16 hard warped bins, with scores over the links and of the weights (`scripts/29_cortex_fit.py`) | approved | 2026-12-17 | "Approve" | "fit TP-GDAR to script 28's simulated activity with §16.5's steps on MATH §2.3's 16 warped bins, and score the recovered networks and weights against the simulation's truth (MATH §17.6)" | L-2026-12-16-q (write-up), L-2026-12-17-a (approval) |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -2283,7 +2285,8 @@ structure that explains what is happening", then "i want it look like the ios re
 networks do thier own things, they can even have differnet edges but mix together the overall network should look like a cortex
 lets simulate first then procedd". On the first version of this section (L-2026-12-16-m): "more random looking than columns"
 and "also this is only for the job talk purposes so not too complicated". For the Arbor talk (Fri 2026-12-18), simulation only.
-This section is the simulation. The fit is proposed after Aditya has seen the simulated data (§17.6). Picture card:
+§17.1 to §17.5 are the simulation. Its fit (§17.6) was proposed after Aditya had seen the simulated data (L-2026-12-16-q)
+and approved on 2026-12-17 (L-2026-12-17-a). Picture card:
 `scripts/card_28_cortex_phases.py` (`out/card_28_cortex_phases.png`). It draws the networks with their relative weights (the
 table of §17.2), since their scale $\lambda_v$ is what the method gate holds until approval. Proposed in L-2026-12-16-m and
 revised in L-2026-12-16-n. Approved 2026-12-16 (L-2026-12-16-o), with the card committed as
@@ -2379,11 +2382,73 @@ so $`\lVert A(t) \rVert_2 \le 0.95`$ at every sample, whatever the weights do: t
    three single trials' weights;
 3. one trial's activity, by area.
 
-### 17.6 Not decided here: the fit
+### 17.6 The fit and its scores (approved 2026-12-17)
 
-The fit, how recovered networks are paired with true ones and scored, and the talk figure. The simplest fit is script 26's on
-the 16 warped bins (per-bin edgewise least squares, HOSVD, SPA hull); IOS's symmetric TP-GDAR (§5 to §9) and model B (§15) are
-the others. These are proposed after Aditya has seen §17.5's figures.
+Proposed in L-2026-12-16-q after Aditya had seen §17.5's figures, and approved on 2026-12-17 ("Approve", L-2026-12-17-a). The
+steps are §16.5's (picture card `docs/method-cards/L-2026-12-16-e.png`), here on the 16 warped bins of §2.3. The fit is given
+the activity, each trial's target, go and touch times, and $G$. Nothing else from the simulation goes into it. Code:
+`scripts/29_cortex_fit.py`.
+
+**Bins.** §2.3's 16 warped bins: hold, plan, move and post, each cut into 4 equal fractions at each trial's own target, go and
+touch, with nothing after 1400 ms. They are hard bins, with no overlap (§2.4). A transition $x_n(t) \to x_n(t+1)$ belongs to the
+bin of its target $x_n(t+1)$, as in the IOS fits. Below, $(n, t) \in g$ means that the target of trial $n$'s transition from
+$t$ is in bin $g$.
+
+**One model per bin.** For bin $g$ and electrode $i$, let $c_i = \lbrace j : G_{ij} = 1 \rbrace$: electrode $i$, its neighbours
+on the sheet and its bundle partner if it has one. Plain least squares, pooled over the 320 trials:
+
+```math
+\hat\theta_{g,i} = \Big( \sum_{(n,t) \in g} x_{n,c_i}(t)\thinspace x_{n,c_i}(t)^\top \Big)^{-1} \sum_{(n,t) \in g} x_{n,c_i}(t)\thinspace x_{n,i}(t+1)
+```
+
+Row $i$ of $\hat A_g$ is $\hat\theta_{g,i}$ on the columns $c_i$ and 0 elsewhere. There are no inputs, and no centering, since
+the simulated activity has mean 0 (`bins.weighted_bin_stats` with one-hot weights, then `tpgdar.fit_per_condition` with
+`ridge = 0`).
+
+**Rank and hull.** Let $s_1 \ge s_2 \ge \dots$ be the singular values of the $16 \times 10^4$ matrix whose rows are the
+$\hat A_g$: the HOSVD of the $16 \times 100 \times 100$ tensor along its bin mode. The rank is the largest drop after the first
+(script 08's `gap_rank`):
+
+```math
+\hat r = \arg\min_{2 \le k \le 9} \frac{s_{k+1}}{s_k}
+```
+
+$\tilde A_g$ is the tensor rebuilt from its first $\hat r$ components. The SPA hull (`tp.convex_hull` with method `spa`, in the
+PCA coordinates that keep 0.9999 of the variance) picks $\hat r$ bins $g_1, \dots, g_{\hat r}$. The first is the bin farthest
+from the mean, and each next one is the bin farthest from the affine span of those already picked. Their models are the vertex
+networks, $\hat A^{(k)} = \tilde A_{g_k}$. Each bin gets weights $\hat w_{g,k} \ge 0$ that sum to 1 (nonnegative least squares
+in the same coordinates), so that $\tilde A_g \approx \sum_k \hat w_{g,k}\thinspace \hat A^{(k)}$.
+
+**Network scores.** Let $L = \lbrace (i, j) : G_{ij} = 1,\ i \ne j \rbrace$, the links of $G$ with each counted in both
+directions. For true network $v$ and vertex $k$:
+
+```math
+\rho_{vk} = \Bigl\lvert \mathrm{corr}_{(i,j) \in L}\bigl( (A_v)_{ij},\ \hat A^{(k)}_{ij} \bigr) \Bigr\rvert, \qquad
+\varepsilon_{vk} = \frac{\lVert \hat A^{(k)}_L - (A_v)_L \rVert_F}{\lVert (A_v)_L \rVert_F}
+```
+
+$\rho$ is the absolute Pearson correlation of the weights on the links, and $\varepsilon$ the relative error over the links. The
+pairing $\pi$ is the one-to-one assignment of vertices to networks that maximises $\sum_v \rho_{v \pi(v)}$ (script 08's
+`_match`). Reported: $\rho_{v \pi(v)}$ and $\varepsilon_{v \pi(v)}$ for each network, with the wrong pairs ($k \ne \pi(v)$) as
+the reference. The self-weights are left out of both: the four networks share 0.5 on the diagonal, which would make up most of
+$\lVert A_v \rVert_F$.
+
+**Weight scores.** The true mean weight of bin $g$ is the weight that drove each of its transitions, averaged over them:
+
+```math
+\bar w_{g,v} = \frac{1}{\lvert g \rvert} \sum_{(n,t) \in g} w_{n,v}(t)
+```
+
+where $\lvert g \rvert$ is the number of transitions in bin $g$. For each network $v$ the scores are the correlation over the 16
+bins between $\hat w_{g,\pi(v)}$ and $\bar w_{g,v}$, and $\max_g \lvert \hat w_{g,\pi(v)} - \bar w_{g,v} \rvert$. This mean pools
+the transitions, as the fit does. Script 28's weights figure (§17.5) averages each trial's bin mean over trials instead.
+
+**Talk figure.** The true networks above the recovered ones, with $\rho$ under each, and the recovered and true weights over the
+16 bins.
+
+**What to expect.** A vertex is the purest bin the data have: in the middle bins of each phase, 0.941 to 0.948 of the weight is
+one network (script 28's log, L-2026-12-16-p). So each recovered network should be close to one true network but not equal to
+it, and the recovered weights are stretched: a vertex bin gets 1 where the truth is about 0.95.
 
 ### 17.7 Alternatives
 
@@ -2399,4 +2464,16 @@ the others. These are proposed after Aditya has seen §17.5's figures.
   target, go and touch, as in IOS Reach (left out so that the phases come from the networks alone); event times from the
   recordings (unpublished data).
 
+For the fit (§17.6), from L-2026-12-16-q:
+- script 13's symmetric fit with a regular-simplex hull (the analysis on the recordings); its rotation is free, so its corners
+  need not land on the networks;
+- overlapping bins ($\Delta = 1$, the IOS default since 2026-12-01), which blend neighbouring bins and move the corners further
+  from pure networks;
+- model B (§15), which learns corners and weights together without bins, and is more to explain on a slide;
+- a minimum-volume or other hull rule to undo the stretch, a new rule that is not needed when each phase is near-pure;
+- a fit given the true weights, which uses the answer;
+- §16.5's relative error over the whole matrix, which would mostly measure the shared self-weights;
+- bins in real time, where each bin would mix phases, since the events move from trial to trial.
+
 **Status:** approved 2026-12-16, "Approve" (L-2026-12-16-o). Proposed in L-2026-12-16-m and revised in L-2026-12-16-n.
+The fit (§17.6): approved 2026-12-17, "Approve" (L-2026-12-17-a), proposed in L-2026-12-16-q.

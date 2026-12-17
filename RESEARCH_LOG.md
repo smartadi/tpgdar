@@ -2,6 +2,14 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-17-a · MATH §17.6 approved: the fit of the cortex-like simulation (§16.5's steps on the 16 warped bins)
+commit: b44a862+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** Math approved by Aditya 2026-12-17: "Approve", for the method block in L-2026-12-16-q (posted in chat word for word). MATH §17.6 now gives the fit, its scores and the talk figure as equations: hard warped bins with each transition in its target's bin, plain least squares on G per bin, the rank at the largest drop after the first, the truncation, the SPA hull, the pairing on |corr| over the links, the relative error over the links, and the weight scores against the pooled true mean weight. §13 has its row, and §17.7 lists the fit's alternatives from the block. No new picture card: the steps are §16.5's (card `docs/method-cards/L-2026-12-16-e.png`). The block wrote the no-overlap case as "δ = 0"; §17.6 calls it hard bins, as §2.4's Δ is a width greater than 0.
+**Decisions:**
+- the fit, scores and talk figure of L-2026-12-16-q · Aditya · method · done (approved)
+**State:** approved, not yet coded.
+**Resume:** write `scripts/29_cortex_fit.py` per §17.6 (reusing `bins.weighted_bin_stats`, `tpgdar.fit_per_condition`, `tp.hosvd`, `tp.convex_hull`, script 08's `gap_rank` and `_match`), run it, draw the recovery figure, critique, send.
+
 ### L-2026-12-16-r · Script 28's three figures revised after their critique
 commit: 86e9b56+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** A subagent saw only each PNG and its claim and answered "Partly" for all three. Its main change for each, quoted: networks, "Write PM, M1, S1 and PPC on the areas inside each small panel, or at least on the areas that network joins."; weights, "Put thin black ticks for target, go and touch above each trial's trace, named once on Trial 1."; activity, "Replace the colored bar with plain black ticks for target, go and touch on the time axis." All three are done (display only, `scripts/28_cortex_sim.py`), with these too:
