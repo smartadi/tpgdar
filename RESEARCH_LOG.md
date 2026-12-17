@@ -2,6 +2,22 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-17-b · Script 29: TP-GDAR fitted to the cortex-like simulation finds the four networks, one vertex per phase
+commit: 4bfa2c4+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** `scripts/29_cortex_fit.py` implements MATH §17.6 as approved in L-2026-12-17-a (the calls of script 26's `fit_and_pair`, on hard warped bins) and ran in 10 s on script 28's data (`out/29_cortex_fit.log`):
+- bins: 9250 (move 1/4) to 14574 (plan 1/4) transitions per bin; the bins are recomputed from t, go and touch and equal script 28's. The smallest eigenvalue of a bin's full sum x(t) x(t)ᵀ is 8944.4, so the plain fit is well posed.
+- rank: singular values 20.3718, 1.9332, 1.6225, 1.2163, then 0.2632 and below. The 4 → 5 ratio is 0.2164; every other ratio after the first is 0.7496 or more. Rank 4.
+- hull: vertices at bins hold 1/4, plan 2/4, move 2/4 and post 3/4, one per phase; there the leading network has 0.948, 0.947, 0.941 and 0.947 of the true weight. Largest residual 0.02102 (0.00401 of the largest rebuilt model's norm); the hull warns that it does not contain the whole trajectory (max distance outside 0.021, spread 0.875).
+- networks: each vertex pairs with the network of its phase. |corr| over the 700 link entries 0.9525 (Rest), 0.9938 (Plan), 0.9872 (Move), 0.9874 (Feedback), all positive; relative error over the links 0.0734, 0.1005, 0.1271, 0.1069. Wrong pairs (n = 12): |corr| 0.167 to 0.460, relative error 0.605 to 1.230. True networks against each other: |corr| 0.193 to 0.460. Rest's links have similar weights (0.0494 to 0.0699, 0 on the bundle; L-2026-12-16-p), which is consistent with its lower |corr| next to the lowest relative error.
+- recovered link weights below 0: 8 (Rest), 147 (Plan), 127 (Move), 62 (Feedback) of 700, the lowest −0.0102. The figure does not draw them; the positive ones it draws on script 28's width scale (0.1471 at 3.5 pt).
+- weights: correlation with the pooled true bin means 0.9996 (Rest), 0.9999 (Plan, Move, Feedback); largest |ŵ − w̄| 0.0521, 0.0530, 0.0587, 0.0596, at the vertex bins or next to them (the stretch §17.6 expects).
+Two talk figures, not one: `figures/talk/cortex_recovery_networks` (true above recovered, r under each) and `figures/talk/cortex_recovery_weights` (true and recovered weights over the 16 bins). With both on one 163 × 112 mm figure the network drawings shrank to about 24 mm; split, they are 34 mm and each slide makes one point. `sls.check_figure`: no required issues on either. MATH §17.6 has these results at its end.
+**Decisions:**
+- the recovery shown as two talk figures in place of one · Claude · display · open (Aditya may want one)
+- recovered weights below 0 not drawn; r (the paired correlation, all positive) under each recovered network · Claude · display · open
+**State:** fit done and logged; the two figures wait for a critique.
+**Resume:** critique the two PNGs (a subagent with only the PNGs and claims), revise, send to Aditya; then the explainer for §17 and the hub worklog.
+
 ### L-2026-12-17-a · MATH §17.6 approved: the fit of the cortex-like simulation (§16.5's steps on the 16 warped bins)
 commit: b44a862+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Math approved by Aditya 2026-12-17: "Approve", for the method block in L-2026-12-16-q (posted in chat word for word). MATH §17.6 now gives the fit, its scores and the talk figure as equations: hard warped bins with each transition in its target's bin, plain least squares on G per bin, the rank at the largest drop after the first, the truncation, the SPA hull, the pairing on |corr| over the links, the relative error over the links, and the weight scores against the pooled true mean weight. §13 has its row, and §17.7 lists the fit's alternatives from the block. No new picture card: the steps are §16.5's (card `docs/method-cards/L-2026-12-16-e.png`). The block wrote the no-overlap case as "δ = 0"; §17.6 calls it hard bins, as §2.4's Δ is a width greater than 0.

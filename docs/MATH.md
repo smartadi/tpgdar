@@ -2450,6 +2450,15 @@ the transitions, as the fit does. Script 28's weights figure (§17.5) averages e
 one network (script 28's log, L-2026-12-16-p). So each recovered network should be close to one true network but not equal to
 it, and the recovered weights are stretched: a vertex bin gets 1 where the truth is about 0.95.
 
+**Results** (`out/29_cortex_fit.log`, L-2026-12-17-b). The singular values drop most from the 4th to the 5th (ratio
+0.2164; every other ratio after the first is 0.7496 or more), so $\hat r = 4$. The SPA hull's vertices are the bins hold
+1/4, plan 2/4, move 2/4 and post 3/4, one in each phase, where the leading network has 0.941 to 0.948 of the true weight.
+Each vertex pairs with the network of its phase: $\rho$ = 0.9525 (Rest), 0.9938 (Plan), 0.9872 (Move) and 0.9874
+(Feedback), with relative errors over the links of 0.0734, 0.1005, 0.1271 and 0.1069. The 12 wrong pairs have $\rho$ from
+0.167 to 0.460 and relative errors from 0.605 to 1.230; the true networks against each other have $\rho$ from 0.193 to
+0.460. The recovered weights correlate with the true bin means at 0.9996 (Rest) and 0.9999 (the other three) over the 16
+bins. The largest differences, 0.0521 to 0.0596, are at the vertex bins and next to them, as expected from the stretch.
+
 ### 17.7 Alternatives
 
 - §16's modules, with five states mixed along a known p. Aditya: "seems a bit off from what i want".
