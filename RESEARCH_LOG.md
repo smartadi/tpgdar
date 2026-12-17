@@ -2,6 +2,17 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-k · Explainer page rebuilt at a509411 with the plain least-squares results; a link checker for explainer pages
+commit: a509411+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** `docs/explainers/brain-simulation.md` rebuilt from the repo at a509411. The recovery and control tables hold the rerun's numbers (L-2026-12-16-j), with the first fit's relative errors kept as one column. Not verified adds the hull containment warning and why α = 0.9 no longer holds at the hubs. Decisions add L-2026-12-16-i and L-2026-12-16-j. Open threads are L-2026-12-16-j's State and Resume. Every code link points at a509411.
+- New `scripts/check_explainer_links.py`: for each code link on a page, reads the linked file at the linked commit with `git show` and checks that the linked line defines the name the link shows. On this page: "27 links checked, 0 not landing on their name". On a scratch copy with two links moved down one line it printed both misses and exited 1.
+- `scripts/check_explainer_numbers.py docs/explainers/brain-simulation.md`: "128 decimal numbers checked, 0 not found; 2 grouped integers checked, 0 not found".
+**Decisions:**
+- the first fit's relative errors kept in the recovery table as a comparison column · Claude · display · open
+- the explainer's flow self-check made by a committed script in place of a hand check · Claude · scope · done
+**State:** the explainer matches a509411. The open scientific choices are L-2026-12-16-j's.
+**Resume:** none for the page. For a later explainer, run both checkers on it before committing.
+
 ### L-2026-12-16-j · Scripts 26 and 27 rerun with plain least squares: all five states within 4%, the hub design at α = 0.95, the rival blind to p now fails; both figures redrawn and critiqued
 commit: 620bd70+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Math approved by Aditya 2026-12-16: "Approve" (L-2026-12-16-e for §16; L-2026-12-16-i for plain least squares in §16.5). The code that ran is 620bd70's; this commit changes only how the control figure is drawn (the stimulation range, the shading colour and two labels). The first runs' logs are kept as `out/26_brain_network_ridge1e-4.log` and `out/27_brain_control_ridge1e-4.log`.
