@@ -2,6 +2,14 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-o · MATH §17 approved: the cortex-like simulation for the Arbor talk; card committed
+commit: 91ed706+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** Math approved by Aditya 2026-12-16: "Approve" (his reply to the block in L-2026-12-16-n's State, posted in chat word for word). MATH §17's heading, introduction and status line, the document's header line and §13's row now say so. The card is committed as `docs/method-cards/L-2026-12-16-o.png`, the PNG that `scripts/card_28_cortex_phases.py` drew at 91ed706 and that was sent to him. No simulation code yet.
+**Decisions:**
+- MATH §17 as in L-2026-12-16-n's block · Aditya · method · done
+**State:** approved; not yet coded.
+**Resume:** write `gdar_tp/cortex.py` with tests on synthetic data and `scripts/28_cortex_sim.py` per MATH §17.5; run it; look at and send the figures; then propose the fit (§17.6) with its own block.
+
 ### L-2026-12-16-n · MATH §17 revised on Aditya's comments: irregular areas, one mixing level and no drift; card redrawn
 commit: 87bb168+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Aditya, 2026-12-16, on L-2026-12-16-m's block: "more random looking than columns", then "also this is only for the job talk purposes so not too complicated". Not an approval. MATH §17 rewritten, with its §13 row and header line:

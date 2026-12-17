@@ -17,8 +17,8 @@ The null (check 5), rewritten with the evoked wave in place of the kicks (§15.1
 2026-12-14 and is coded in `scripts/25_null_scaled.py` and the `--null` option of `scripts/24_binless_ios.py` (L-2026-12-14-a).
 §16, a brain-like simulation for the Arbor talk (proposed in L-2026-12-16-c), was approved on 2026-12-16 with its four
 defaults (L-2026-12-16-e). Scripts 26 and 27 ran on 2026-12-16 (L-2026-12-16-f, L-2026-12-16-g) and were rerun the same day with plain least squares in §16.5 (L-2026-12-16-j); results at the end of §16.9.
-§17, a cortex-like sheet whose four networks follow a reach trial (Aditya's redesign of §16 for the same talk), is a proposal
-(L-2026-12-16-m, revised in L-2026-12-16-n), not yet approved.
+§17, a cortex-like sheet whose four networks follow a reach trial (Aditya's redesign of §16 for the same talk), proposed in
+L-2026-12-16-m and revised in L-2026-12-16-n, was approved on 2026-12-16 (L-2026-12-16-o).
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1117,7 +1117,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 15 (rest) | model A; the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 | 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2 (approved for this use only), tests (picture card `docs/method-cards/L-2026-12-16-e.png`) | approved | 2026-12-16 | "Approve" | "rebuild the Arbor talk's simulation as a 24-site network of 4 modules with five network states, single pulses at 4 sites during the recording, and a controller at 2 hubs designed on the recovered states (MATH §16)" | L-2026-12-16-c (write-up), L-2026-12-16-d (question 4), L-2026-12-16-e (approval) |
 | 16.5 (ridge) | §16.5's per-p fit without the ridge: plain least squares (`scripts/26_brain_network.py`, `RIDGE = 0.0`; evidence in `scripts/26b_ridge_check.py`) | approved | 2026-12-16 | "Approve" | "in MATH §16.5, fit each p by plain least squares (ridge 0) in place of the ridge 1e-4 times each regressor's summed square; everything after the per-p fit stays as approved" | L-2026-12-16-f (evidence), L-2026-12-16-i (approval and code) |
-| 17 | cortex-like simulation for the Arbor talk: a 10 × 10 sheet with four irregular areas, four networks with their own links, a reach-like mix at $\beta$ = 4 (picture card `scripts/card_28_cortex_phases.py`) | not yet approved | | | "simulate a 10 × 10 cortex-like electrode sheet with four irregular areas, whose four networks mix through a reach-like trial (MATH §17); the fit is proposed after you have seen the data" | L-2026-12-16-m, L-2026-12-16-n |
+| 17 | cortex-like simulation for the Arbor talk: a 10 × 10 sheet with four irregular areas, four networks with their own links, a reach-like mix at $\beta$ = 4 (picture card `docs/method-cards/L-2026-12-16-o.png`) | approved | 2026-12-16 | "Approve" | "simulate a 10 × 10 cortex-like electrode sheet with four irregular areas, whose four networks mix through a reach-like trial (MATH §17); the fit is proposed after you have seen the data" | L-2026-12-16-m, -n (proposal), L-2026-12-16-o (approval) |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -2275,7 +2275,7 @@ to 0.644 and relative errors 0.223 to 1.359. The largest $|\hat B - B|$ is 0.002
 largest window rms per module is 0.153 to 0.185. At the two ring sites no $\alpha$ holds. The rival blind to p (test 4) has
 $|F|$ 7.229, and its closed loop on the true network has radius 0.5259 to 1.1041, above 1 at p = 0.9 to 1.
 
-## 17. A cortex-like sheet whose four networks follow a reach trial (proposed 2026-12-16, not approved)
+## 17. A cortex-like sheet whose four networks follow a reach trial (approved 2026-12-16)
 
 Asked by Aditya on 2026-12-16. After §16's figures (L-2026-12-16-l): "give me a 10 by 10 electrode map such that 4 networks
 exist and drive dynamics, with smooth mixing and we fit tpgdar to it, point it is to identify a convext vertiex betwork
@@ -2286,7 +2286,8 @@ and "also this is only for the job talk purposes so not too complicated". For th
 This section is the simulation. The fit is proposed after Aditya has seen the simulated data (§17.6). Picture card:
 `scripts/card_28_cortex_phases.py` (`out/card_28_cortex_phases.png`). It draws the networks with their relative weights (the
 table of §17.2), since their scale $\lambda_v$ is what the method gate holds until approval. Proposed in L-2026-12-16-m and
-revised in L-2026-12-16-n.
+revised in L-2026-12-16-n. Approved 2026-12-16 (L-2026-12-16-o), with the card committed as
+`docs/method-cards/L-2026-12-16-o.png`.
 
 ### 17.1 The sheet $G$
 
@@ -2398,4 +2399,4 @@ the others. These are proposed after Aditya has seen §17.5's figures.
   target, go and touch, as in IOS Reach (left out so that the phases come from the networks alone); event times from the
   recordings (unpublished data).
 
-**Status:** proposed 2026-12-16 (L-2026-12-16-m, revised in L-2026-12-16-n), not approved.
+**Status:** approved 2026-12-16, "Approve" (L-2026-12-16-o). Proposed in L-2026-12-16-m and revised in L-2026-12-16-n.
