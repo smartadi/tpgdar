@@ -16,7 +16,7 @@ B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-
 The null (check 5), rewritten with the evoked wave in place of the kicks (§15.12, proposed in L-2026-12-13-a), was approved on
 2026-12-14 and is coded in `scripts/25_null_scaled.py` and the `--null` option of `scripts/24_binless_ios.py` (L-2026-12-14-a).
 §16, a brain-like simulation for the Arbor talk (proposed in L-2026-12-16-c), was approved on 2026-12-16 with its four
-defaults (L-2026-12-16-e). Scripts 26 and 27 ran on 2026-12-16 (L-2026-12-16-f, L-2026-12-16-g); results at the end of §16.9.
+defaults (L-2026-12-16-e). Scripts 26 and 27 ran on 2026-12-16 (L-2026-12-16-f, L-2026-12-16-g) and were rerun the same day with plain least squares in §16.5 (L-2026-12-16-j); results at the end of §16.9.
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -2251,9 +2251,9 @@ $x(t)^\top P x(t) \le \alpha^{2t}\thinspace x(0)^\top P x(0)$. The controller ne
 Focal and Global running away; single pulses at 4 sites during the recording, plus the controller's stimulation at 2 hubs;
 control on its own slide after slide 23. Proposed in L-2026-12-16-c.
 
-**Results, 2026-12-16** (`scripts/26_brain_network.py`, `scripts/26b_ridge_check.py`, `scripts/27_brain_control.py`;
-L-2026-12-16-f, L-2026-12-16-g). With §16.5 as written, $\hat r = 5$ and each recovered vertex pairs with the state at its own
-knot (|corr| 0.926 to 0.998). The relative errors are 0.037, 0.018, 0.265, 0.056 and 0.511. In Focal and Global the recording
+**First results, with the ridge, 2026-12-16** (`scripts/26_brain_network.py`, `scripts/26b_ridge_check.py`,
+`scripts/27_brain_control.py`; L-2026-12-16-f, L-2026-12-16-g). With the first version of §16.5 (ridge $10^{-4}$ times each
+regressor's summed square), $\hat r = 5$ and each recovered vertex pairs with the state at its own knot (|corr| 0.926 to 0.998). The relative errors are 0.037, 0.018, 0.265, 0.056 and 0.511. In Focal and Global the recording
 grows, the summed squares of the regressors reach about $10^7$, and the ridge outweighs the data. With no ridge the five errors
 are 0.015 to 0.038 (script 26b). The two-hub design holds at $\alpha = 0.9$, and on the true network the closed loop's radius is
 0.563 to 0.938, below 1 at every p. At the two ring sites no $\alpha$ holds. The rival blind to p (test 4) also keeps every p
@@ -2261,3 +2261,13 @@ below 1 (0.506 to 0.939), with a gain about twice the size. Feedforward's radius
 numpy's radius of the whole matrix, which the scaling divides by, is off by $2 \times 10^{-5}$. These results are from the
 first fit, with the ridge. Aditya approved plain least squares for §16.5 on 2026-12-16 (L-2026-12-16-i), and scripts 26 and
 27 were rerun with it.
+
+**Results with plain least squares, 2026-12-16** (scripts 26 and 27 at 620bd70; L-2026-12-16-j). These replace the first
+results. $\hat r = 5$ (sv5/sv1 0.0467, sv6/sv1 0.0126), and the SPA vertices sit at the five knots. Each recovered vertex
+pairs with the state at its own knot, with |corr| 0.9874 to 0.9987 and relative errors 0.0266, 0.0152, 0.0280, 0.0381 and
+0.0249 (Segregated to Global). Their radii are 0.9028, 0.9119, 1.0310, 0.9039 and 1.0298. The 20 wrong pairs have |corr| 0.034
+to 0.644 and relative errors 0.223 to 1.359. The largest $|\hat B - B|$ is 0.0028. The hull containment warning still fires
+(max distance outside 0.0307, spread 1.19). The two-hub design does not hold at $\alpha = 0.9$ and holds at $\alpha = 0.95$
+($|F|$ 0.708). On the true network its closed loop's radius is 0.5339 to 0.9379, below 1 at every p, and in the drift the
+largest window rms per module is 0.153 to 0.185. At the two ring sites no $\alpha$ holds. The rival blind to p (test 4) has
+$|F|$ 7.229, and its closed loop on the true network has radius 0.5259 to 1.1041, above 1 at p = 0.9 to 1.

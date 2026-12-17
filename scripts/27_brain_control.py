@@ -231,7 +231,7 @@ def run(log):
 def draw_control(res, r26):
     """The control slide.  Display choices (no method choice): the wiring drawn with one line width; sites coloured by
     module as on slide 23; the stimulated hubs ringed; the stretches of the drift where the open loop's radius is
-    above 1 shaded (computed on the drift's own p(t)); one log scale for both activity panels."""
+    above 1 shaded in light gray (computed on the drift's own p(t)); one log scale for both activity panels."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -266,7 +266,7 @@ def draw_control(res, r26):
 
     W, H = SIZE_MM
     fig = sls.figure(W, H)
-    rose = sls.PALETTE["rose"]
+    c_shade = "0.88"                     # light gray, the lab's context colour; rose is module 4's colour
     c_open, c_closed = "0.45", "k"       # no control and control: the same in the radius panel and the titles
     spans = runaway_spans()
 
@@ -275,7 +275,7 @@ def draw_control(res, r26):
 
     def shade(ax, scale):
         for s, e in spans:
-            ax.axvspan(s * scale, e * scale, color=rose, alpha=0.18, lw=0)
+            ax.axvspan(s * scale, e * scale, color=c_shade, lw=0)
 
     # left: the network with the two stimulated hubs ringed, the module numbers, a one-line key for the rings
     ax = axes(2, 68, 42, 42)
@@ -296,8 +296,10 @@ def draw_control(res, r26):
     ax.axhline(1.0, color="0.3", lw=1, ls=":")
     ax.plot(res["p41"], res["open_rho"], color=c_open, lw=2)
     ax.plot(res["p41"], res["hubs_closed_rho"], color=c_closed, lw=2)
-    ax.text(1.0, 1.25, "No control", ha="right", va="top", fontsize=14, color=c_open)
-    ax.text(0.01, 0.51, "Control", ha="left", va="bottom", fontsize=14, color=c_closed)
+    # the label is wider than the gap between the two shaded stretches: a white backing keeps it off them
+    ax.text(1.0, 1.25, "No control", ha="right", va="top", fontsize=14, color=c_open,
+            bbox=dict(facecolor="white", edgecolor="none", pad=1))
+    ax.text(0.03, 0.51, "Control", ha="left", va="bottom", fontsize=14, color=c_closed)
     ax.set_xlim(0, 1)
     ax.set_xticks([0, 1])
     ax.set_xlabel("p")
@@ -329,11 +331,12 @@ def draw_control(res, r26):
         ax.spines["bottom"].set_visible(False)
         ax.set_title(title, loc="left", pad=3, fontsize=14, color=color)
         if title == "No control":                   # name the shading once, beside its first stretch
-            ax.text(spans[0][0] - 20, 1.3, "Unstable", ha="right", va="center", fontsize=14, color=rose)
+            ax.text(spans[0][0] - 20, 1.3, "Unstable", ha="right", va="center", fontsize=14)
     fig.text((x0 - 13) / W, 80 / H, "Activity (a.u.)", rotation=90, ha="center", va="center", fontsize=16)
 
     # right, below: the stimulation at each hub, coloured by its module
-    if res["hubs_rms_u"].max() > 0.2:
+    u_top = 0.1                                     # the panel's fixed range, 0 to u_top
+    if res["hubs_rms_u"].max() > u_top:
         raise ValueError("the stimulation is outside the panel's fixed range; widen it")
     ax = axes(x0, 40, w, 11)
     shade(ax, 1.0)
@@ -342,9 +345,9 @@ def draw_control(res, r26):
     ax.set_xlim(0, DRIFT_T)
     ax.set_xticks([0, 1000, 2000])
     ax.set_xlabel("Sample", labelpad=1)
-    ax.set_ylim(0, 0.2)
-    ax.set_yticks([0, 0.2])
-    ax.set_yticklabels(["0", "0.2"])
+    ax.set_ylim(0, u_top)
+    ax.set_yticks([0, u_top])
+    ax.set_yticklabels(["0", f"{u_top:g}"])
     ax.set_title("Stimulation (a.u.)", loc="left", pad=3, fontsize=14)
     sls.spines_to_ticks(ax)
     return fig
