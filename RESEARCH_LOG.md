@@ -2,6 +2,20 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-r · Script 28's three figures revised after their critique
+commit: 86e9b56+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** A subagent saw only each PNG and its claim and answered "Partly" for all three. Its main change for each, quoted: networks, "Write PM, M1, S1 and PPC on the areas inside each small panel, or at least on the areas that network joins."; weights, "Put thin black ticks for target, go and touch above each trial's trace, named once on Trial 1."; activity, "Replace the colored bar with plain black ticks for target, go and touch on the time axis." All three are done (display only, `scripts/28_cortex_sim.py`), with these too:
+- networks: the width key moved under the four networks, since the big map's links are all one gray. The area borders are now lighter (0.5 gray) than the key's lines, so the thick sulcus no longer reads as a strong link. The area grays are a little darker for a projector. The largest weight is drawn 3.5 pt wide (was 3), so the weakest links (0.0294) stay visible. Each area's name sits at the electrode it grew from, because at the centroids PM and M1 overlapped in the Move panel (`sls.check_figure`).
+- weights: the right panel marks target, go and touch at its bin boundaries in place of the phase names, whose "Hold" and "Post" clashed with the networks' "Rest" and "Feedback". The y label is "True weight".
+- activity: the bar of the leading network is gone (the fit is not given it, and its colours looked like the colour map's). The y label is "Electrodes by area".
+
+Not changed: "a mean with no spread shown" (the claim drops "every reach"), and the steps between the 16 bins' means (the binning the fit uses). The critique also noted that the networks differ in their weights as well as their links; the claim changes, not the figure. Trial 1's go is at 656 ms and touch at 1083 ms (`out/28_cortex_sim.log`). `sls.check_figure`: no required issues. No second critique was run.
+**Decisions:**
+- the critique's three main changes, and the others listed above · Claude · display · done
+- area names at each area's seed electrode · Claude · display · done
+**State:** the three figures are final unless Aditya asks for changes. The fit waits for his approval (block in L-2026-12-16-q).
+**Resume:** as in L-2026-12-16-q.
+
 ### L-2026-12-16-q · The fit for MATH §17 proposed (§17.6): §16.5's steps on the 16 warped bins; figures critiqued
 commit: 03e8e2c+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Script 28's three figures went to a critique by a subagent that saw only each PNG and its claim (quoted in the chat report). The fit is written up as a method block and not coded. No picture card: its steps are §16.5's (card `docs/method-cards/L-2026-12-16-e.png`), and the 16 bins are drawn on `figures/talk/cortex_weights`.

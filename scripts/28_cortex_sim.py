@@ -14,7 +14,7 @@ Outputs:
                               size overall and by area and phase; the true weights in the 16 warped bins; figure checks
   figures/talk/cortex_networks.png/.pdf   the areas, and the four networks with line width = weight after scaling
   figures/talk/cortex_weights.png/.pdf    true weights on trials 1 to 3 (ms) and their mean in the 16 warped bins
-  figures/talk/cortex_activity.png/.pdf   trial 1's activity, electrodes grouped by area, under the leading network
+  figures/talk/cortex_activity.png/.pdf   trial 1's activity, electrodes grouped by area, with target, go and touch
 """
 
 from __future__ import annotations
@@ -38,8 +38,11 @@ FREE_MM = 25                # the bottom strip left for the slide's caption
 MIN_FONT = 14
 EXAMPLES = (0, 1, 2)        # the example trials: the first three simulated, not chosen
 CLIP_PCT = 99.0             # activity colour limits: +- the 99th percentile of |x| on the example trial
-AREA_GRAYS = ("0.84", "0.95", "0.89", "0.80")   # as on the approved card
+AREA_GRAYS = ("0.80", "0.93", "0.87", "0.74")   # the card's order, a little darker for a projector (critique, L-2026-12-16-r)
+BORDER_GRAY = "0.5"         # lighter than the width key's lines, so the sulcus does not read as a strong link
+LW_MAX = 3.5                # line width (pt) of the largest link weight
 PHASE_NAMES = ("Hold", "Plan", "Move", "Post")
+EVENT_NAMES = ("target", "go", "touch")
 
 
 class Log:
@@ -124,8 +127,20 @@ def network_colors():
     return dict(zip(cx.NETWORKS, sls.CATEGORICAL[:4]))     # indigo, ochre, teal, rose, as on the card
 
 
-def draw_areas(ax, label, pos, names=False, border_lw=0.8, sulcus_lw=2.0):
-    """Area cells in grays, a line along every border between areas, the M1-S1 border (the sulcus) thicker."""
+def area_anchor(a):
+    """Where area a's name goes: the electrode the area grew from (MATH §17.1), inside the area and away from the other
+    areas' names (centroids put PM and M1 within a name's width of each other)."""
+    return np.array(cx.AREA_SEEDS[a], dtype=float)
+
+
+def joined_areas(v):
+    """The areas whose links network v uses (MATH §17.2's table), named on its panel."""
+    return tuple(a for a in cx.AREAS if any(r > 0 and a in c.split("-") for c, r in cx.REL[v].items()))
+
+
+def draw_areas(ax, label, pos, names=(), fontsize=16, border_lw=0.8, sulcus_lw=2.0):
+    """Area cells in grays, a line along every border between areas (the M1-S1 border, the sulcus, thicker), and the
+    names of the areas listed in ``names``."""
     from matplotlib.colors import ListedColormap
 
     ax.imshow(label.reshape(cx.NY, cx.NX), cmap=ListedColormap(AREA_GRAYS), vmin=-0.5, vmax=len(cx.AREAS) - 0.5,
@@ -140,14 +155,14 @@ def draw_areas(ax, label, pos, names=False, border_lw=0.8, sulcus_lw=2.0):
                 else:
                     seg = ([x0 - 0.5, x0 + 0.5], [(y0 + y1) / 2] * 2)
                 lw = sulcus_lw if {label[i], label[j]} == sulcus else border_lw
-                ax.plot(*seg, color="0.25", lw=lw, solid_capstyle="butt", zorder=0.6)
-    if names:
-        for a, name in enumerate(cx.AREAS):
-            ax.text(*pos[label == a].mean(0), name, ha="center", va="center", fontsize=16, zorder=5,
-                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.5))
+                ax.plot(*seg, color=BORDER_GRAY, lw=lw, solid_capstyle="butt", zorder=0.6)
+    for a, name in enumerate(cx.AREAS):
+        if name in names:
+            ax.text(*area_anchor(a), name, ha="center", va="center", fontsize=fontsize, zorder=5,
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.2))
 
 
-def draw_links(ax, pos, res, M=None, color="0.6", wmax=1.0, lw_max=3.0):
+def draw_links(ax, pos, res, M=None, color="0.6", wmax=1.0, lw_max=LW_MAX):
     """All of G's links (M is None, thin gray), or one network's links with width = weight on one scale."""
     from matplotlib.patches import FancyArrowPatch
 
@@ -171,8 +186,23 @@ def finish_sheet(ax, pos, node_size=4):
     ax.axis("off")
 
 
+def event_strip(fig, x, y, w, xlim, events, names=False, h=2.2):
+    """Short black ticks at target, go and touch above a panel, and their names when ``names``."""
+    ax = mm_axes(fig, x, y, w, h)
+    for e in events:
+        ax.plot([e, e], [0, 1], color="black", lw=1.5, solid_capstyle="butt")
+    if names:
+        for e, s in zip(events, EVENT_NAMES):
+            ax.text(e, 1.4, s, ha="center", va="bottom", fontsize=14)
+    ax.set_xlim(*xlim)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+    return ax
+
+
 def fig_networks(res):
-    """The areas with all of G's links, and each network's links in its colour; one line-width scale for the four."""
+    """The areas with all of G's links; each network's links in its colour, on one line-width scale, with the names of
+    the areas it joins (Rest joins all four, so its panel names none); the width key under the four networks."""
     import steinmetzlab_style as sls
 
     col = network_colors()
@@ -180,38 +210,40 @@ def fig_networks(res):
     off = ~np.eye(cx.N, dtype=bool)
     wmax = float(max(A[k][off].max() for k in range(4)))
     fig = sls.figure(*SIZE_MM)
-    ax = mm_axes(fig, 2, 40, 68, 68)
-    draw_areas(ax, label, pos, names=True)
+    ax = mm_axes(fig, 2, 35, 69, 69)
+    draw_areas(ax, label, pos, names=cx.AREAS)
     draw_links(ax, pos, res)
     finish_sheet(ax, pos)
-    side, xs, ys = 33.0, (86.0, 127.0), (70.0, 28.0)
+    side, xs, ys = 30.0, (88.0, 128.0), (74.0, 35.0)
     for k, v in enumerate(cx.NETWORKS):
         ax = mm_axes(fig, xs[k % 2], ys[k // 2], side, side)
-        draw_areas(ax, label, pos, border_lw=0.5, sulcus_lw=1.4)
+        draw_areas(ax, label, pos, names=() if v == "Rest" else joined_areas(v), fontsize=14, border_lw=0.5,
+                   sulcus_lw=1.2)
         draw_links(ax, pos, res, M=A[k], color=col[v], wmax=wmax)
         finish_sheet(ax, pos, node_size=2)
         ax.set_title(v, pad=2, fontsize=16)
     keys = [x for x in (0.02, 0.05, 0.1, 0.2, 0.5) if x <= wmax][-3:]
-    key = mm_axes(fig, 2, 29, 82, 7)                 # laid out in mm: 0 to 82
-    key.text(19, 0.5, "Weight", ha="right", va="center", fontsize=14)
+    key = mm_axes(fig, 86, 27, 74, 6)                 # laid out in mm (0 to 74), under the four networks
+    key.text(17, 0.5, "Weight", ha="right", va="center", fontsize=14)
     for n, x in enumerate(keys):
-        x0 = 21 + n * 22.5
-        key.plot([x0, x0 + 6], [0.5, 0.5], color="0.3", lw=3.0 * x / wmax, solid_capstyle="butt")
-        key.text(x0 + 7.5, 0.5, f"{x:g}", ha="left", va="center", fontsize=14)
-    key.set_xlim(0, 82)
+        x0 = 19 + n * 20.5
+        key.plot([x0, x0 + 5], [0.5, 0.5], color="0.1", lw=LW_MAX * x / wmax, solid_capstyle="butt")
+        key.text(x0 + 6.5, 0.5, f"{x:g}", ha="left", va="center", fontsize=14)
+    key.set_xlim(0, 74)
     key.set_ylim(0, 1)
     key.axis("off")
     return fig, wmax, keys
 
 
 def fig_weights(res):
-    """True weights over three single trials (ms), and their mean over trials in the 16 warped bins."""
+    """True weights over three single trials (ms), and their mean over trials in the 16 warped bins; target, go and
+    touch marked above every panel."""
     import steinmetzlab_style as sls
 
     col = network_colors()
-    t, W, wbar, nbin = res["t"], res["W"], res["wbar"], res["nbin"]
+    t, W, wbar, go, touch = res["t"], res["W"], res["wbar"], res["go"], res["touch"]
     fig = sls.figure(*SIZE_MM)
-    x0, w0, h0, ys = 20.0, 72.0, 14.0, (84.0, 64.0, 44.0)
+    x0, w0, h0, ys = 20.0, 72.0, 14.0, (81.0, 61.0, 41.0)
     for row, n in enumerate(EXAMPLES):
         ax = mm_axes(fig, x0, ys[row], w0, h0)
         for k, v in enumerate(cx.NETWORKS):
@@ -229,16 +261,17 @@ def fig_weights(res):
             ax.set_xticks([-500, 0, 500, 1000, 1500], labels=["", "0", "500", "1000", "1500"])  # -500 met the 0 of y
             ax.set_xlabel("Time from target (ms)")
         if row == 1:
-            ax.set_ylabel("Weight")
+            ax.set_ylabel("True weight")
+        event_strip(fig, x0, ys[row] + h0 + 0.5, w0, (-500, 1500), (0.0, go[n], touch[n]), names=row == 0)
     # one key for the figure: the network names in their colours, in one row above the trials
     x = x0
     for v in cx.NETWORKS:
-        txt = fig.text(x / SIZE_MM[0], 104 / SIZE_MM[1], v, color=col[v], fontsize=16, ha="left", va="center")
+        txt = fig.text(x / SIZE_MM[0], 107 / SIZE_MM[1], v, color=col[v], fontsize=16, ha="left", va="center")
         fig.canvas.draw()
         bb = txt.get_window_extent().transformed(fig.dpi_scale_trans.inverted())
         x += bb.width * 25.4 + 5.0
 
-    ax = mm_axes(fig, 110, 44, 50, 53)
+    ax = mm_axes(fig, 110, 41, 50, 50)
     g = np.arange(len(wbar)) + 0.5
     for b in (4, 8, 12):
         sls.reference_line(ax, x=b)
@@ -248,27 +281,24 @@ def fig_weights(res):
     ax.set_ylim(0, 1)
     ax.set_yticks([0, 1])
     ax.set_xticks([0, 4, 8, 12, 16], labels=[])
-    ax.set_xticks([2, 6, 10, 14], labels=list(PHASE_NAMES), minor=True)
-    ax.tick_params(axis="x", which="minor", length=0)
     sls.spines_to_ticks(ax)
-    ax.set_title(f"Mean of {len(W)} trials", pad=6, fontsize=16)
     ax.set_xlabel("Warped time")
+    event_strip(fig, 110, 91.5, 50, (0, 16), (4.0, 8.0, 12.0), names=True)
+    fig.text(135 / SIZE_MM[0], 107 / SIZE_MM[1], f"Mean of {len(W)} trials", fontsize=16, ha="center", va="center")
     return fig
 
 
 def fig_activity(res):
-    """Trial 1's activity, electrodes grouped by area (PM at the top), under the network that leads at each sample."""
+    """Trial 1's activity, electrodes grouped by area (PM at the top), with target, go and touch marked above it."""
     import steinmetzlab_style as sls
-    from matplotlib.patches import Rectangle
 
-    col = network_colors()
-    t, X, W, label = res["t"], res["X"], res["W"], res["label"]
+    t, X, label, go, touch = res["t"], res["X"], res["label"], res["go"], res["touch"]
     n = EXAMPLES[0]
     order = np.argsort(label, kind="stable")
     x = X[n][:, order].T.astype(float)
     vmin, vmax = sls.diverging_limits(x, percentile=CLIP_PCT)
     fig = sls.figure(*SIZE_MM)
-    ax = mm_axes(fig, 20, 40, 121, 52)
+    ax = mm_axes(fig, 22, 40, 119, 52)
     im = ax.imshow(x, cmap=sls.cmap_diverging(), vmin=vmin, vmax=vmax, aspect="auto", interpolation="nearest",
                    extent=(t[0] - cx.DT / 2, t[-1] + cx.DT / 2, cx.N, 0))
     edges = np.cumsum(np.bincount(label))
@@ -277,30 +307,20 @@ def fig_activity(res):
     centres = (np.r_[0, edges[:-1]] + edges) / 2
     ax.set_yticks(centres, labels=list(cx.AREAS))
     ax.tick_params(axis="y", length=0)
-    ax.set_xlim(t[0] - cx.DT / 2, t[-1] + cx.DT / 2)
+    ax.set_ylabel("Electrodes by area")
+    xlim = (t[0] - cx.DT / 2, t[-1] + cx.DT / 2)
+    ax.set_xlim(*xlim)
     ax.set_xticks([-500, 0, 500, 1000, 1500])
     ax.tick_params(axis="x", direction="out")
     ax.set_xlabel("Time from target (ms)")
     for s in ("left", "bottom"):
         ax.spines[s].set_visible(False)
-
-    bar = mm_axes(fig, 20, 94, 121, 4)
-    lead = W[n].argmax(0)
-    starts = np.r_[0, np.flatnonzero(np.diff(lead)) + 1]
-    ends = np.r_[starts[1:], len(t)]
-    for a, b in zip(starts, ends):
-        v = cx.NETWORKS[lead[a]]
-        bar.add_patch(Rectangle((t[a] - cx.DT / 2, 0), t[b - 1] - t[a] + cx.DT, 1, color=col[v], lw=0))
-        if t[b - 1] - t[a] > 250:
-            bar.text((t[a] + t[b - 1]) / 2, 1.4, v, ha="center", va="bottom", fontsize=14, color=col[v])
-    bar.set_xlim(ax.get_xlim())
-    bar.set_ylim(0, 1)
-    bar.axis("off")
+    event_strip(fig, 22, 92.5, 119, xlim, (0.0, go[n], touch[n]), names=True)
 
     cax = mm_axes(fig, 144, 40, 3, 52)
     sls.colorbar(im, ax, cax=cax, label="Activity (a.u.)", ticks=[vmin, 0, vmax],
                  ticklabels=[f"{vmin:.0f}", "0", f"{vmax:.0f}"])
-    return fig, (vmin, vmax), list(zip(starts, ends, lead[starts]))
+    return fig, (vmin, vmax)
 
 
 def plot(log, npz=NPZ):
@@ -313,14 +333,16 @@ def plot(log, npz=NPZ):
     res = np.load(npz)
     os.makedirs(FIG, exist_ok=True)
     fig, wmax, keys = fig_networks(res)
-    log(f"cortex_networks: line width 3 pt = weight {wmax:.4f} (the largest link weight of the four networks); "
-        f"key {keys}")
+    log(f"cortex_networks: line width {LW_MAX:g} pt = weight {wmax:.4f} (the largest link weight of the four "
+        f"networks); key {keys}; areas named on each network: "
+        + "; ".join(f"{v} {', '.join(joined_areas(v)) if v != 'Rest' else 'none'}" for v in cx.NETWORKS))
     figs = [("cortex_networks", fig)]
     figs.append(("cortex_weights", fig_weights(res)))
-    fig, lims, segs = fig_activity(res)
-    log(f"cortex_activity: trial {EXAMPLES[0] + 1}, colour limits {lims[0]:.2f} to {lims[1]:.2f} "
-        f"(+- the {CLIP_PCT:g}th percentile of |x|); leading network: "
-        + ", ".join(f"{cx.NETWORKS[v]} {res['t'][a]:.0f} to {res['t'][b - 1]:.0f} ms" for a, b, v in segs))
+    n = EXAMPLES[0]
+    fig, lims = fig_activity(res)
+    log(f"cortex_weights and cortex_activity: trial {n + 1}'s go at {res['go'][n]:.0f} ms and touch at "
+        f"{res['touch'][n]:.0f} ms; activity colour limits {lims[0]:.2f} to {lims[1]:.2f} "
+        f"(+- the {CLIP_PCT:g}th percentile of |x|)")
     figs.append(("cortex_activity", fig))
     for name, fig in figs:
         issues = sls.check_figure(fig, min_font_pt=MIN_FONT)
