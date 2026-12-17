@@ -2,6 +2,14 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-17-d · Explainer page for the cortex-like simulation and its fit (MATH §17)
+commit: 564a007+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** New `docs/explainers/cortex-simulation.md`, built from the repo at 564a007 as hub-research.md asks: Finding (what Aditya asked, in his words; the simulation; the fit's table per network; what is not verified), Method (seven steps with their equations and links to the code at 564a007), Data flow, Decisions (copied from L-2026-12-16-m to L-2026-12-17-c), Open threads (L-2026-12-17-c's State and Resume), Figures (captions from the scripts' Outputs lists) and Self-checks. `scripts/check_explainer_numbers.py docs/explainers/cortex-simulation.md`: "86 decimal numbers checked, 0 not found; 1 grouped integers checked, 0 not found". `scripts/check_explainer_links.py docs/explainers/cortex-simulation.md`: "36 links checked, 0 not landing on their name". The page was assembled by a scratch helper that copies the decisions from this log and writes the code links; both checks ran on the result. No math changed.
+**Decisions:**
+- one page for the whole piece (§17's simulation and its fit), as the §16 page was · Claude · record · done
+**State:** §17 is simulated, fitted, drawn and explained. Open for Aditya: the two recovery figures in place of one, the caption drafts in L-2026-12-17-c, and the display choices listed in L-2026-12-16-p and L-2026-12-17-b. None of the five figures is in the deck yet.
+**Resume:** on Aditya's changes, redraw with `scripts/28_cortex_sim.py --plot` or `scripts/29_cortex_fit.py --plot` and rebuild this page at the new commit.
+
 ### L-2026-12-17-c · Script 29's two recovery figures revised after their critique
 commit: 437c91b+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** A subagent saw only the two PNGs and their claims and answered "Yes" for both. Its main change for each, quoted: networks, "Remove the gray area patchwork. ... If the areas matter for the talk, keep thin pale outlines only."; weights, "Deal with the visible offset. ... If the offset is real, say so in the caption. That is a scientific choice, not a styling fix." Done in `scripts/29_cortex_fit.py` (display only, redrawn with `--plot` from the saved fit):
