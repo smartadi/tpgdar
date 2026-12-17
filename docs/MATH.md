@@ -18,7 +18,7 @@ The null (check 5), rewritten with the evoked wave in place of the kicks (§15.1
 §16, a brain-like simulation for the Arbor talk (proposed in L-2026-12-16-c), was approved on 2026-12-16 with its four
 defaults (L-2026-12-16-e). Scripts 26 and 27 ran on 2026-12-16 (L-2026-12-16-f, L-2026-12-16-g) and were rerun the same day with plain least squares in §16.5 (L-2026-12-16-j); results at the end of §16.9.
 §17, a cortex-like sheet whose four networks follow a reach trial (Aditya's redesign of §16 for the same talk), is a proposal
-(L-2026-12-16-m), not yet approved.
+(L-2026-12-16-m, revised in L-2026-12-16-n), not yet approved.
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1117,7 +1117,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 15 (rest) | model A; the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
 | 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2 (approved for this use only), tests (picture card `docs/method-cards/L-2026-12-16-e.png`) | approved | 2026-12-16 | "Approve" | "rebuild the Arbor talk's simulation as a 24-site network of 4 modules with five network states, single pulses at 4 sites during the recording, and a controller at 2 hubs designed on the recovered states (MATH §16)" | L-2026-12-16-c (write-up), L-2026-12-16-d (question 4), L-2026-12-16-e (approval) |
 | 16.5 (ridge) | §16.5's per-p fit without the ridge: plain least squares (`scripts/26_brain_network.py`, `RIDGE = 0.0`; evidence in `scripts/26b_ridge_check.py`) | approved | 2026-12-16 | "Approve" | "in MATH §16.5, fit each p by plain least squares (ridge 0) in place of the ridge 1e-4 times each regressor's summed square; everything after the per-p fit stays as approved" | L-2026-12-16-f (evidence), L-2026-12-16-i (approval and code) |
-| 17 | cortex-like simulation for the Arbor talk: a 10 × 10 sheet, four networks with their own links, a reach-like mix at $\beta$ = 2 and 4 (picture card `scripts/card_28_cortex_phases.py`, first draft) | not yet approved | | | "simulate a 10 × 10 cortex-like electrode sheet whose four networks mix through a reach-like trial (MATH §17), at β = 2 and β = 4; the fit is proposed after you have seen the data" | L-2026-12-16-m |
+| 17 | cortex-like simulation for the Arbor talk: a 10 × 10 sheet with four irregular areas, four networks with their own links, a reach-like mix at $\beta$ = 4 (picture card `scripts/card_28_cortex_phases.py`) | not yet approved | | | "simulate a 10 × 10 cortex-like electrode sheet with four irregular areas, whose four networks mix through a reach-like trial (MATH §17); the fit is proposed after you have seen the data" | L-2026-12-16-m, L-2026-12-16-n |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -2277,30 +2277,36 @@ $|F|$ 7.229, and its closed loop on the true network has radius 0.5259 to 1.1041
 
 ## 17. A cortex-like sheet whose four networks follow a reach trial (proposed 2026-12-16, not approved)
 
-Asked by Aditya on 2026-12-16, after §16's figures (L-2026-12-16-l): "explain the example you picked, seems a bit off from what
-i want lets retry, give me a 10 by 10 electrode map such that 4 networks exist and drive dynamics, with smooth mixing and we fit
-tpgdar to it, point it is to identify a convext vertiex betwork structure that explains what is happening brianstorm with me",
-then "i want it look like the ios reach where we can detect phases while all networks do thier own things, they can even have
-differnet edges but mix together the overall network should look like a cortex lets simulate first then procedd". For the Arbor
-talk (Fri 2026-12-18), simulation only. This section is the simulation. The fit is proposed after Aditya has seen the simulated
-data (§17.7). Picture card: `scripts/card_28_cortex_phases.py` (`out/card_28_cortex_phases.png`). The card committed with this
-proposal is a first draft that differs from this section in the four points of §17.6. The method gate stopped its redraw,
-which adds the scale $\lambda_v$ of §17.2. Proposed in L-2026-12-16-m.
+Asked by Aditya on 2026-12-16. After §16's figures (L-2026-12-16-l): "give me a 10 by 10 electrode map such that 4 networks
+exist and drive dynamics, with smooth mixing and we fit tpgdar to it, point it is to identify a convext vertiex betwork
+structure that explains what is happening", then "i want it look like the ios reach where we can detect phases while all
+networks do thier own things, they can even have differnet edges but mix together the overall network should look like a cortex
+lets simulate first then procedd". On the first version of this section (L-2026-12-16-m): "more random looking than columns"
+and "also this is only for the job talk purposes so not too complicated". For the Arbor talk (Fri 2026-12-18), simulation only.
+This section is the simulation. The fit is proposed after Aditya has seen the simulated data (§17.6). Picture card:
+`scripts/card_28_cortex_phases.py` (`out/card_28_cortex_phases.png`). It draws the networks with their relative weights (the
+table of §17.2), since their scale $\lambda_v$ is what the method gate holds until approval. Proposed in L-2026-12-16-m and
+revised in L-2026-12-16-n.
 
 ### 17.1 The sheet $G$
 
-There are $N = 100$ electrodes on a 10 × 10 grid with unit spacing. Electrode $i = 10r + c$ sits at column $c$ (0 at the front)
-and row $r$, both 0 to 9. The columns form four areas from front to back: PM (columns 0 to 2), M1 (3 and 4), S1 (5 and 6) and
-PPC (7 to 9). A line between columns 4 and 5 marks the central sulcus on the figures. It changes no weight.
+There are $N = 100$ electrodes on a 10 × 10 grid with unit spacing. Electrode $i = 10r + c$ sits at column $c$ and row $r$,
+both 0 to 9. Four areas, PM, M1, S1 and PPC, each grow from one seed electrode, at $(c, r)$ = (1, 8), (4, 6), (5, 3) and (8, 1).
+In each round, in a random order, every area takes one free electrode chosen at random among those next to it (left, right, up
+or down), until every electrode belongs to an area (`default_rng(1)`). The borders come out irregular. The seed electrodes and
+the growth seed were picked by eye for a map that keeps the areas in front-to-back order: PM touches only M1, and PPC touches S1
+and, at one corner, M1. The areas have 25, 26, 25 and 24 electrodes. The border between M1 and S1 is drawn thick as the central
+sulcus. It changes no weight.
 - **Local links.** Each pair of electrodes at distance 1 or $\sqrt{2}$ (the 8 neighbours) is linked, with factor
-  $`f_{ij} = 1/d_{ij}`$, where $`d_{ij}`$ is their distance. A link's class is its area when both electrodes are in one area (PM 83
-  links, M1 46, S1 46, PPC 83), or else the border it crosses (PM–M1, M1–S1 and S1–PPC, 28 each). That makes 342 local links.
-- **The bundle.** 8 long links join $(c, r)$ and $(c + 6, r)$ for $c \in \lbrace 1, 2 \rbrace$ and $r \in \lbrace 3, 4, 5, 6 \rbrace$,
-  a patch in PM to a patch in PPC, with $f_{ij} = 1$.
+  $`f_{ij} = 1/d_{ij}`$, where $`d_{ij}`$ is their distance. A link's class is its area when both electrodes are in one area (PM
+  61 links, M1 61, S1 62, PPC 52), or else the border it crosses (PM–M1 37, M1–S1 25, S1–PPC 37, M1–PPC 7). That makes 342
+  local links.
+- **The bundle.** 8 long links join the 8 PM electrodes nearest PM's centre to the 8 PPC electrodes nearest PPC's centre, paired
+  in order of row and then column, with $f_{ij} = 1$.
 
-$`L_c`$ is the symmetric 100 × 100 matrix with $`f_{ij}`$ at $(i, j)$ and $(j, i)$ for every link of class $c$, and 0 elsewhere. $G$
-is the 350 links in both directions plus the 100 self-weights. The fit will be told $G$, as it is told the array graph now. The
-link counts are printed by the card script.
+$`L_c`$ is the symmetric 100 × 100 matrix with $`f_{ij}`$ at $(i, j)$ and $(j, i)$ for every link of class $c$, and 0 elsewhere.
+$G$ is the 350 links in both directions plus the 100 self-weights. The fit will be told $G$, as it is told the array graph now.
+The card script prints these counts.
 
 ### 17.2 The four networks
 
@@ -2310,12 +2316,12 @@ A_v = 0.5\thinspace I + \lambda_v M_v, \qquad M_v = \sum_c r_{v,c}\thinspace L_c
 
 The relative weights $r_{v,c}$:
 
-| Network | PM | M1 | S1 | PPC | PM–M1 | M1–S1 | S1–PPC | bundle |
-|---|---|---|---|---|---|---|---|---|
-| Rest | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
-| Plan | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| Move | 0.5 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
-| Feedback | 0 | 0.5 | 1 | 0.5 | 0 | 1 | 0.5 | 0 |
+| Network | PM | M1 | S1 | PPC | PM–M1 | M1–S1 | S1–PPC | M1–PPC | bundle |
+|---|---|---|---|---|---|---|---|---|---|
+| Rest | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| Plan | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
+| Move | 0.5 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| Feedback | 0 | 0.5 | 1 | 0.5 | 0 | 1 | 0.5 | 0 | 0 |
 
 $`M_v`$ is symmetric with nonnegative entries, so its eigenvalues lie in $`[-\lambda_{\max}(M_v), \lambda_{\max}(M_v)]`$
 (Perron–Frobenius). The eigenvalues of $`A_v`$ are $`0.5 + \lambda_v \mu`$ for the eigenvalues $\mu$ of $`M_v`$, so they lie in
@@ -2328,8 +2334,8 @@ across the sulcus. All four are undirected, as in the symmetric class of the IOS
 Time $t$ is in ms from target onset, from −500 to +1498 in steps of 3 ms: 667 samples, at the sample interval of IOS Reach after
 decimation (§1.1). On trial $n$, go comes at $`t^{\mathrm{go}}_n \sim U(400, 700)`$ ms and touch at
 $`t^{\mathrm{touch}}_n = t^{\mathrm{go}}_n + U(250, 450)`$ ms. These ranges are chosen, not taken from the recordings. With the
-logistic step $`s(t; t_0) = 1/(1 + e^{-(t - t_0)/\tau})`$ and $\tau = 30$ ms, each network has a drive that is 1 in its phase and 0
-outside:
+logistic step $`s(t; t_0) = 1/(1 + e^{-(t - t_0)/\tau})`$ and $\tau = 30$ ms, each network has a drive that is 1 in its phase
+and 0 outside:
 
 ```math
 \begin{aligned}
@@ -2344,14 +2350,13 @@ The phases are §2.1's: hold before target, plan from target to go, move from go
 also returns after post. The weights are
 
 ```math
-w_v(t) = \frac{\exp\left(\beta\thinspace d_v(t) + \eta_v(t)\right)}{\sum_u \exp\left(\beta\thinspace d_u(t) + \eta_u(t)\right)}
+w_v(t) = \frac{\exp\left(\beta\thinspace d_v(t)\right)}{\sum_u \exp\left(\beta\thinspace d_u(t)\right)}, \qquad \beta = 4
 ```
 
-where $\eta_v$ is network $v$'s own drift on the trial, independent across networks and trials: white Gaussian noise convolved
-with a Gaussian kernel of s.d. 100 ms, scaled to s.d. 0.5. The weights are positive and sum to 1 at every sample. $\beta$ sets
-how much the phase's network dominates. With no drift it gets $e^\beta / (e^\beta + 3)$ of the weight: 0.711 at $\beta = 2$ (each
-other network 0.096) and 0.948 at $\beta = 4$ (each other 0.017), as printed by the card script. Both values are simulated, with
-the same draws (§17.4).
+They are positive and sum to 1 at every sample. In its phase a network gets $e^4 / (e^4 + 3) = 0.948$ of the weight and each
+other network 0.017. The event times differ from trial to trial, so each trial's mix has its own timing. At the middle of each
+phase, over 320 trials drawn by the card script, the phase's network's share is at least 0.939 (in move, the shortest phase)
+and on average 0.945 to 0.948.
 
 ### 17.4 The activity
 
@@ -2361,51 +2366,36 @@ x_n(t+1) = \left(\sum_{v=1}^{4} w_{n,v}(t)\thinspace A_v\right) x_n(t) + e_n(t),
 
 The noise is independent across samples and trials, and $x$ is in arbitrary units. Each trial starts from $x = 0$, runs 2,000
 samples with the weights fixed at its first sample's, then runs its 667 samples. There are 320 trials (script 21's count). Trial
-$n$ draws its events, drift and noise from `default_rng([28, n])`. Both values of $\beta$ use the same draws, so the two datasets
-differ only in $\beta$. $A(t)$ is symmetric and a convex mix of four matrices of norm 0.95, so $`\lVert A(t) \rVert_2 \le 0.95`$ at every
-sample, whatever the weights do: the activity cannot grow.
+$n$ draws its events and noise from `default_rng([28, n])`. $A(t)$ is symmetric and a convex mix of four matrices of norm 0.95,
+so $`\lVert A(t) \rVert_2 \le 0.95`$ at every sample, whatever the weights do: the activity cannot grow.
 
 ### 17.5 What script 28 shows and saves
 
-`scripts/28_cortex_sim.py`, written after approval. For each $\beta$ it saves $x$, $w$, the event times, the $A_v$ and $G$ in
-`out/28_cortex_sim_beta<β>.npz`, and it draws, in the lab style:
-1. the four networks on the sheet;
+`scripts/28_cortex_sim.py`, written after approval. It saves $x$, $w$, the event times, the $A_v$ and $G$ in
+`out/28_cortex_sim.npz`, and it draws, in the lab style:
+1. the four networks on the sheet, with their weights after scaling;
 2. the true weights averaged in §2.3's 16 warped bins (4 equal fractions of each phase on each trial), mean over trials, with
    three single trials' weights;
-3. one trial's activity, by area;
-4. for each phase (§2.1's windows), the Pearson correlation over all its samples and trials between each of two seed electrodes
-   (column 1, row 4, in PM's bundle patch; column 3, row 4, in M1) and every electrode, drawn on the sheet.
+3. one trial's activity, by area.
 
-Item 4 uses no model, so it shows whether the phases can be seen in the data alone.
+### 17.6 Not decided here: the fit
 
-### 17.6 The card's first draft
+The fit, how recovered networks are paired with true ones and scored, and the talk figure. The simplest fit is script 26's on
+the 16 warped bins (per-bin edgewise least squares, HOSVD, SPA hull); IOS's symmetric TP-GDAR (§5 to §9) and model B (§15) are
+the others. These are proposed after Aditya has seen §17.5's figures.
 
-The card committed with the proposal differs from this section in four places. The redraw after approval removes them.
-- It scales each network as a whole, $`A_v = (0.95/\rho(\tilde A_v))\thinspace\tilde A_v`$ with $`\tilde A_v = 0.5 I + \sum_c a_{v,c} L_c`$
-  ($a_{v,c}$ is the entry of §17.2's table times 0.03 for Rest, 0.1 for Plan, and 0.12 for Move and Feedback). Its self-weights
-  then differ (0.410 to 0.685) and Rest's links are weak.
-- It draws $\beta = 2$ only.
-- Its line "each trial's channel means removed" belongs to the fit, not to this section.
-- Its "320 trials, as IOS Reach after decimation" is right only for the 3 ms sample interval. 320 is script 21's count.
-
-### 17.7 Not decided here: the fit
-
-The fit (IOS's warped-bin symmetric TP-GDAR of §5 to §9, script 26's per-bin edgewise least squares with HOSVD and an SPA hull, or
-model B of §15), how the vertices are chosen at $\beta = 2$, how recovered networks are paired with true ones and scored, and the
-talk figure. These are proposed after Aditya has seen §17.5's figures.
-
-### 17.8 Alternatives
+### 17.7 Alternatives
 
 - §16's modules, with five states mixed along a known p. Aditya: "seems a bit off from what i want".
 - Script 08's grid operators: flows and fields, not networks.
-- Whole-matrix scaling, as on the card's first draft. The networks then also differ in their self-weights, which the network
-  drawings do not show and a fit would pick up.
-- One value of $\beta$. At 2 alone every network is always present, but a convex fit then returns blends, with no reference where
-  the networks appear nearly alone. At 4 alone each network is nearly alone in its phase, further from "all networks do their
-  own things".
-- Directed networks, for example one-way PM to M1 in Move: outside the symmetric class of the IOS Reach fits.
-- Two lags, so that the activity oscillates.
-- Evoked kicks at target, go and touch, as in IOS Reach: left out so that the phases come from the networks alone.
-- Areas as irregular patches, and event times taken from the recordings (unpublished data).
+- Areas as column bands, as in the first version of this section. Aditya: "more random looking than columns".
+- Whole-matrix scaling, as on the card's first draft. The self-weights then differ (0.410 to 0.685 there), which the network
+  drawings do not show.
+- $\beta = 2$, where each network keeps 0.096 of the weight outside its phase, with a slow drift of its own on each trial, as in
+  the first version of this section. It is closer to "all networks do their own things", but a convex fit then finds blends of
+  the networks, and it adds a second random process. Dropped for the talk ("not too complicated").
+- Directed networks (outside the symmetric class of the IOS fits); two lags, so that the activity oscillates; evoked kicks at
+  target, go and touch, as in IOS Reach (left out so that the phases come from the networks alone); event times from the
+  recordings (unpublished data).
 
-**Status:** proposed 2026-12-16 (L-2026-12-16-m), not approved.
+**Status:** proposed 2026-12-16 (L-2026-12-16-m, revised in L-2026-12-16-n), not approved.

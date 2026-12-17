@@ -2,17 +2,20 @@ r"""Picture card for the cortex-like simulation proposal (MATH §17): one page, 
 
 Made for the approval record (hub-math.md, picture card), in the Steinmetz lab style (the lab palette of
 steinmetzlab_style 0.2.0, Arial, no box), with the layout of scripts/card_26_brain_network.py.  Everything on the card is
-the proposal itself, drawn from MATH §17's definitions: the sheet and its links, the four networks' weight table, the
-trial's events and the mixing rule.  Nothing is simulated or fitted: activity, fits and their numbers come after
-approval.  The trial in section 3 is one draw of the proposed event times and drift (seed 0).
+the proposal itself, drawn from MATH §17's definitions: the sheet, its four areas grown at random from four seed
+electrodes, its links, the four networks' relative weights, the trial's events and the mixing rule.  Nothing is
+simulated or fitted.  The networks are drawn with their relative weights (MATH §17.2's table times each link's distance
+factor), on one scale for all four; each network's scale lambda_v is applied only in the simulation.  The trial in
+section 3 is one draw of the proposed event times (seed 0).
 
 Run:  .venv\Scripts\python scripts/card_28_cortex_phases.py
 Outputs:
-  out/card_28_cortex_phases.png   the card: 1 G, the sheet and its links; 2 A_v, the four networks; 3 w(t), the mix
-                                  over one trial; 4 x, the activity; 5 what is shown before any fit
+  out/card_28_cortex_phases.png   the card: 1 G, the sheet, its areas and links; 2 the four networks' relative weights;
+                                  3 w(t), the mix over one trial; 4 x, the activity; 5 what is shown before any fit
   out/card_28_cortex_phases.pdf   the same, vector
-  (printed: the link counts per class, each network's spectral radius before and after scaling, its self-weight and
-  largest link after scaling, and the phase network's weight with no drift at beta = 2 and 4)
+  (printed: the electrodes per area; the link counts per class; the bundle's pairs; each network's number of links;
+  the phase's network's share at the middle of each phase over 320 drawn trials, smallest and mean; the card trial's
+  events; sls.check_figure's issues)
 """
 
 from __future__ import annotations
@@ -24,15 +27,17 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.colors import ListedColormap  # noqa: E402
 from matplotlib.patches import FancyArrowPatch  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "out", "card_28_cortex_phases")
 
-# lab palette (steinmetzlab_style.colors.PALETTE, 0.2.0): one colour per network, grays for context
+# lab palette (steinmetzlab_style.colors.PALETTE, 0.2.0): one colour per network, grays for the areas
 INDIGO, OCHRE, TEAL, ROSE = "#2E3A87", "#D08C2E", "#2C8C7C", "#B5495B"
+AREA_GRAYS = ("0.84", "0.95", "0.89", "0.80")
 FS_T, FS_EQ, FS_TX, FS_AX = 14, 13, 11.5, 11
-W_IN, H_IN = 8.0, 16.8
+W_IN, H_IN = 8.0, 17.0
 
 plt.rcParams.update({
     "font.family": "Arial", "mathtext.fontset": "custom", "mathtext.rm": "Arial", "mathtext.it": "Arial:italic",
@@ -43,38 +48,36 @@ plt.rcParams.update({
 })
 
 # ---------------------------------------------------------------------------------------------------------------
-# MATH §17.2: the sheet.  Electrode i = 10 r + c at column c (0 at the front) and row r.  Areas are column bands.
+# MATH §17.1: the sheet.  Electrode i = 10 r + c at column c and row r.  Four areas, each grown from a seed electrode:
+# each round, in a random order, every area takes one random free electrode next to it (4 neighbours).
 # ---------------------------------------------------------------------------------------------------------------
 NX = NY = 10
 N = NX * NY
-AREAS = (("PM", (0, 1, 2)), ("M1", (3, 4)), ("S1", (5, 6)), ("PPC", (7, 8, 9)))
-AREA_ORDER = [a for a, _ in AREAS]
-AREA_OF_COL = {c: a for a, cols in AREAS for c in cols}
-BORDER_NAME = {("PM", "M1"): "PM-M1", ("M1", "S1"): "M1-S1", ("S1", "PPC"): "S1-PPC"}
-SULCUS_X = 4.5                                     # between M1 (columns 3, 4) and S1 (columns 5, 6)
-BUNDLE_COLS, BUNDLE_ROWS, BUNDLE_SHIFT = (1, 2), (3, 4, 5, 6), 6    # (c, r) <-> (c + 6, r): PM patch to PPC patch
+AREAS = ("PM", "M1", "S1", "PPC")
+AREA_SEEDS = ((1, 8), (4, 6), (5, 3), (8, 1))      # (column, row) of the electrode each area grows from
+AREA_RNG = 1                                        # picked by eye: keeps the areas in front-to-back order
+USED_BORDERS = ("PM-M1", "M1-S1", "S1-PPC")
+N_BUNDLE = 8
 
 # ---------------------------------------------------------------------------------------------------------------
-# MATH §17.3: the four networks, one weight per class of link before scaling; self-weight 0.5; radius 0.95 each
+# MATH §17.2: relative weight per class of link (Rest: 1 on every local class, including borders not listed here)
 # ---------------------------------------------------------------------------------------------------------------
 NETWORKS = ("Rest", "Plan", "Move", "Feedback")
 COLORS = dict(zip(NETWORKS, (INDIGO, OCHRE, TEAL, ROSE)))
-CLASSES = ("PM", "M1", "S1", "PPC", "PM-M1", "M1-S1", "S1-PPC", "bundle")
-WEIGHTS = {
-    "Rest": {"PM": 0.03, "M1": 0.03, "S1": 0.03, "PPC": 0.03, "PM-M1": 0.03, "M1-S1": 0.03, "S1-PPC": 0.03},
-    "Plan": {"PM": 0.10, "PPC": 0.10, "bundle": 0.20},
-    "Move": {"PM": 0.06, "M1": 0.12, "PM-M1": 0.12},
-    "Feedback": {"M1": 0.06, "S1": 0.12, "PPC": 0.06, "M1-S1": 0.12, "S1-PPC": 0.06},
+REL = {
+    "Plan": {"PM": 1.0, "PPC": 1.0, "bundle": 2.0},
+    "Move": {"PM": 0.5, "M1": 1.0, "PM-M1": 1.0},
+    "Feedback": {"M1": 0.5, "S1": 1.0, "PPC": 0.5, "M1-S1": 1.0, "S1-PPC": 0.5},
 }
-SELF_W, RHO = 0.5, 0.95
 
 # ---------------------------------------------------------------------------------------------------------------
-# MATH §17.4: the trial (times in ms re target onset, one sample every 3 ms, as IOS Reach after decimation) and the mix
+# MATH §17.3: the trial (times in ms re target onset, one sample every 3 ms, as IOS Reach after decimation) and the mix
 # ---------------------------------------------------------------------------------------------------------------
 DT, T0, T1 = 3.0, -500.0, 1500.0
 N_T = int(np.floor((T1 - T0) / DT)) + 1           # 667 samples, -500 to +1498 ms
 GO_MS, MOVE_MS, POST_MS = (400.0, 700.0), (250.0, 450.0), 500.0
-TAU, BETA, ETA_SD, ETA_SMOOTH = 30.0, 2.0, 0.5, 100.0
+TAU, BETA = 30.0, 4.0
+N_TRIALS = 320
 
 
 def positions():
@@ -82,38 +85,66 @@ def positions():
     return np.stack([i % NX, i // NX], axis=1).astype(float)
 
 
-def links(pos):
+def neighbours4(i):
+    c, r = i % NX, i // NX
+    return [NX * rr + cc for cc, rr in ((c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1)) if 0 <= cc < NX and 0 <= rr < NY]
+
+
+def grow_areas(seed=AREA_RNG):
+    """Area index of each electrode: every area grows from its seed electrode, one random free neighbour per round."""
+    rng = np.random.default_rng(seed)
+    label = np.full(N, -1)
+    for a, (c, r) in enumerate(AREA_SEEDS):
+        label[NX * r + c] = a
+    while (label < 0).any():
+        for a in rng.permutation(len(AREAS)):
+            free = sorted({j for i in np.flatnonzero(label == a) for j in neighbours4(i) if label[j] < 0})
+            if free:
+                label[free[rng.integers(len(free))]] = a
+    return label
+
+
+def bundle_pairs(label, pos):
+    """The PM-PPC bundle: the 8 PM and the 8 PPC electrodes nearest their area's centre, paired in (row, column) order."""
+    ends = []
+    for a in (AREAS.index("PM"), AREAS.index("PPC")):
+        idx = np.flatnonzero(label == a)
+        dist = np.linalg.norm(pos[idx] - pos[idx].mean(0), axis=1)
+        near = idx[np.argsort(dist, kind="stable")[:N_BUNDLE]]
+        ends.append(sorted(near, key=lambda i: (pos[i, 1], pos[i, 0])))
+    return list(zip(ends[0], ends[1]))
+
+
+def links(pos, label):
     """Undirected links (i, j, class, f): 8-neighbour links with f = 1/distance, and the bundle with f = 1."""
     out = []
     for i in range(N):
         for j in range(i + 1, N):
             d = pos[j] - pos[i]
             if max(abs(d[0]), abs(d[1])) == 1:
-                ai, aj = AREA_OF_COL[int(pos[i, 0])], AREA_OF_COL[int(pos[j, 0])]
-                cls = ai if ai == aj else BORDER_NAME[tuple(sorted((ai, aj), key=AREA_ORDER.index))]
+                a, b = sorted((label[i], label[j]))
+                cls = AREAS[a] if a == b else f"{AREAS[a]}-{AREAS[b]}"
                 out.append((i, j, cls, 1.0 / float(np.hypot(*d))))
-    for c in BUNDLE_COLS:
-        for r in BUNDLE_ROWS:
-            out.append((NX * r + c, NX * r + c + BUNDLE_SHIFT, "bundle", 1.0))
+    for i, j in bundle_pairs(label, pos):
+        out.append((int(i), int(j), "bundle", 1.0))
     return out
 
 
-def spectral_radius(A):
-    return float(np.max(np.abs(np.linalg.eigvals(A))))
+def relative_weight(v, c):
+    if v == "Rest":
+        return 0.0 if c == "bundle" else 1.0
+    return REL[v].get(c, 0.0)
 
 
-def build_networks(lk):
-    """A_v = (RHO / rho(At_v)) At_v with At_v = SELF_W I + sum_c a_{v,c} L_c (MATH §17.3)."""
-    nets, raw = {}, {}
+def relative_networks(lk):
+    """R_v = sum_c r_{v,c} L_c: each network's relative weights, before its scale (MATH §17.2)."""
+    out = {}
     for v in NETWORKS:
-        A = SELF_W * np.eye(N)
+        R = np.zeros((N, N))
         for i, j, c, f in lk:
-            a = WEIGHTS[v].get(c, 0.0) * f
-            A[i, j] += a
-            A[j, i] += a
-        raw[v] = spectral_radius(A)
-        nets[v] = A * (RHO / raw[v])
-    return nets, raw
+            R[i, j] = R[j, i] = relative_weight(v, c) * f
+        out[v] = R
+    return out
 
 
 def sigmoid(x):
@@ -121,7 +152,7 @@ def sigmoid(x):
 
 
 def drives(t, go, touch):
-    """d_v(t) (MATH §17.4): 1 inside network v's phase and 0 outside, logistic edges of TAU ms; the four sum to 1."""
+    """d_v(t) (MATH §17.3): 1 inside network v's phase and 0 outside, logistic edges of TAU ms; the four sum to 1."""
     def s(t0):
         return sigmoid((t - t0) / TAU)
     plan = s(0.0) - s(go)
@@ -130,23 +161,23 @@ def drives(t, go, touch):
     return np.stack([1.0 - plan - move - post, plan, move, post])
 
 
-def drift(rng, n):
-    """eta_v(t): white Gaussian noise smoothed by a Gaussian of s.d. ETA_SMOOTH ms, scaled to s.d. ETA_SD."""
-    sd = ETA_SMOOTH / DT
-    k = np.arange(-int(4 * sd), int(4 * sd) + 1)
-    g = np.exp(-0.5 * (k / sd) ** 2)
-    g /= np.sqrt((g ** 2).sum())
-    out = np.empty((len(NETWORKS), n))
-    for v in range(len(NETWORKS)):
-        out[v] = np.convolve(rng.standard_normal(n + len(k) - 1), g, mode="valid")
-    return ETA_SD * out
-
-
-def mix(d, eta, beta=BETA):
-    """w_v(t) = exp(beta d_v + eta_v) / sum_u exp(beta d_u + eta_u)."""
-    z = beta * d + eta
-    e = np.exp(z - z.max(0, keepdims=True))
+def mix(d, beta=BETA):
+    """w_v(t) = exp(beta d_v) / sum_u exp(beta d_u)."""
+    e = np.exp(beta * d - (beta * d).max(0, keepdims=True))
     return e / e.sum(0, keepdims=True)
+
+
+def mid_phase_shares(t, seed=1):
+    """The phase's network's share at the middle of hold, plan, move and post, for each of N_TRIALS drawn trials."""
+    rng = np.random.default_rng(seed)
+    out = np.empty((N_TRIALS, 4))
+    for n in range(N_TRIALS):
+        go = rng.uniform(*GO_MS)
+        touch = go + rng.uniform(*MOVE_MS)
+        w = mix(drives(t, go, touch))
+        mids = [np.argmin(np.abs(t - tm)) for tm in (-200.0, go / 2, (go + touch) / 2, touch + POST_MS / 2)]
+        out[n] = [w[v, k] for v, k in enumerate(mids)]
+    return out
 
 
 class Cursor:
@@ -183,27 +214,46 @@ def section(cur, n, title, plot_in, eqs, words, below=0.25):
     return rect
 
 
-def draw_sheet(ax, pos, lk, A=None, color="0.5", wmax=1.0, lw_max=2.6, node_size=8, labels=False):
-    """The sheet: area bands, the sulcus, the electrodes, and the links: all of G (A is None) or A's, width by weight."""
-    for k, (a, cols) in enumerate(AREAS):
-        ax.axvspan(min(cols) - 0.5, max(cols) + 0.5, color="0.92" if k % 2 == 0 else "0.97", lw=0, zorder=0)
-        if labels:
-            ax.text(np.mean(cols), NY - 0.25, a, ha="center", va="bottom", fontsize=FS_AX)
-    ax.plot([SULCUS_X, SULCUS_X], [-0.5, NY - 0.5], color="0.3", lw=1.4, zorder=0.5)
+def draw_areas(ax, label, pos, names=False, border_lw=0.8, sulcus_lw=2.2):
+    """Area cells in grays, a line along every border between areas, the M1-S1 border (the sulcus) thicker."""
+    ax.imshow(label.reshape(NY, NX), cmap=ListedColormap(AREA_GRAYS), vmin=-0.5, vmax=len(AREAS) - 0.5,
+              origin="lower", extent=(-0.5, NX - 0.5, -0.5, NY - 0.5), interpolation="nearest", zorder=0)
+    sulcus = {AREAS.index("M1"), AREAS.index("S1")}
+    for i in range(N):
+        for j in neighbours4(i):
+            if j > i and label[i] != label[j]:
+                (x0, y0), (x1, y1) = pos[i], pos[j]
+                if y0 == y1:            # left-right neighbours: the border is the vertical cell edge between them
+                    seg = ([(x0 + x1) / 2] * 2, [y0 - 0.5, y0 + 0.5])
+                else:
+                    seg = ([x0 - 0.5, x0 + 0.5], [(y0 + y1) / 2] * 2)
+                lw = sulcus_lw if {label[i], label[j]} == sulcus else border_lw
+                ax.plot(*seg, color="0.25", lw=lw, solid_capstyle="butt", zorder=0.6)
+    if names:
+        for a, name in enumerate(AREAS):
+            cen = pos[label == a].mean(0)
+            ax.text(*cen, name, ha="center", va="center", fontsize=FS_AX + 1, weight="bold", zorder=5,
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.2))
+
+
+def draw_links(ax, pos, lk, R=None, color="0.45", wmax=1.0, lw_max=2.6):
+    """All of G's links (R is None), or the links of one network, width by relative weight on one scale."""
     for i, j, c, f in lk:
-        w = f if A is None else A[i, j]
+        w = f if R is None else R[i, j]
         if w <= 0:
             continue
-        lw = (0.7 * f if c != "bundle" else 1.3) if A is None else lw_max * w / wmax
-        col = "0.45" if A is None else color
+        lw = (0.7 * f if c != "bundle" else 1.3) if R is None else lw_max * w / wmax
         if c == "bundle":
-            ax.add_patch(FancyArrowPatch(pos[i], pos[j], arrowstyle="-", connectionstyle="arc3,rad=-0.3", lw=lw,
-                                         color=col, zorder=1.5, shrinkA=0, shrinkB=0))
+            ax.add_patch(FancyArrowPatch(pos[i], pos[j], arrowstyle="-", connectionstyle="arc3,rad=-0.25", lw=lw,
+                                         color=color, zorder=1.5, shrinkA=0, shrinkB=0))
         else:
-            ax.plot(*pos[[i, j]].T, color=col, lw=lw, solid_capstyle="round", zorder=1)
-    ax.scatter(*pos.T, s=node_size, c="0.3", zorder=3, linewidths=0)
+            ax.plot(*pos[[i, j]].T, color=color, lw=lw, solid_capstyle="round", zorder=1)
+
+
+def finish_sheet(ax, pos, node_size=7):
+    ax.scatter(*pos.T, s=node_size, c="0.2", zorder=3, linewidths=0)
     ax.set_xlim(-0.6, NX - 0.4)
-    ax.set_ylim(-0.6, NY + (0.75 if labels else 0.0))
+    ax.set_ylim(-0.6, NY - 0.4)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -211,33 +261,33 @@ def draw_sheet(ax, pos, lk, A=None, color="0.5", wmax=1.0, lw_max=2.6, node_size
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     pos = positions()
-    lk = links(pos)
-    nets, raw = build_networks(lk)
-    off = ~np.eye(N, dtype=bool)
-    wmax = max(A[off].max() for A in nets.values())
+    label = grow_areas()
+    lk = links(pos, label)
+    R = relative_networks(lk)
+    wmax = max(r.max() for r in R.values())
 
-    counts = {c: sum(1 for _, _, k, _ in lk if k == c) for c in CLASSES}
-    print(f"sheet: {N} electrodes; {len(lk)} undirected links: {len(lk) - counts['bundle']} local and "
-          f"{counts['bundle']} in the PM-PPC bundle")
-    print("  links per class: " + ", ".join(f"{c} {counts[c]}" for c in CLASSES))
+    print("electrodes per area: " + ", ".join(f"{a} {int((label == k).sum())}" for k, a in enumerate(AREAS)))
+    classes = sorted({c for _, _, c, _ in lk}, key=lambda c: (c == "bundle", "-" in c, c))
+    print(f"{len(lk)} undirected links; per class: " + ", ".join(f"{c} {sum(1 for x in lk if x[2] == c)}"
+                                                               for c in classes))
+    missing = [b for b in USED_BORDERS if b not in classes]
+    print("borders the networks use, missing from this map: " + (", ".join(missing) if missing else "none"))
+    print("bundle pairs (PM electrode, PPC electrode): " + ", ".join(f"({i}, {j})" for i, j, c, _ in lk
+                                                                        if c == "bundle"))
     for v in NETWORKS:
-        A = nets[v]
-        print(f"  {v:>8}: radius before scaling {raw[v]:.4f}, after {spectral_radius(A):.4f}; self-weight "
-              f"{A[0, 0]:.4f}; largest link {A[off].max():.4f}; {int((np.triu(A, 1) > 0).sum())} links; "
-              f"symmetric: {bool(np.allclose(A, A.T))}")
-    w_dom = {b: np.exp(b) / (np.exp(b) + 3.0) for b in (2.0, 4.0)}
-    for b in (2.0, 4.0):
-        print(f"no drift, beta = {b:g}: the phase's network {w_dom[b]:.3f}, each other {1.0 / (np.exp(b) + 3.0):.3f}")
-
+        print(f"  {v:>8}: {int((np.triu(R[v], 1) > 0).sum())} links; largest relative weight {R[v].max():.3f}")
+    print(f"no event-time spread, beta = {BETA:g}: the phase's network {np.exp(BETA) / (np.exp(BETA) + 3):.3f}, "
+          f"each other {1 / (np.exp(BETA) + 3):.3f}")
+    t = T0 + DT * np.arange(N_T)
+    shares = mid_phase_shares(t)
+    print(f"the phase's network's share at mid-phase over {N_TRIALS} drawn trials (seed 1), smallest and mean: "
+          + "; ".join(f"{ph} {shares[:, k].min():.3f}, {shares[:, k].mean():.3f}"
+                      for k, ph in enumerate(("hold", "plan", "move", "post"))))
     rng = np.random.default_rng(0)
     go = rng.uniform(*GO_MS)
     touch = go + rng.uniform(*MOVE_MS)
-    t = T0 + DT * np.arange(N_T)
-    d = drives(t, go, touch)
-    w = mix(d, drift(rng, N_T))
-    w0 = mix(d, np.zeros_like(d))
-    print(f"card trial (seed 0): {N_T} samples from {t[0]:g} to {t[-1]:g} ms; go {go:.0f} ms, touch {touch:.0f} ms; "
-          f"weights sum to 1 within {np.abs(w.sum(0) - 1).max():.1e}; weight range {w.min():.3f} to {w.max():.3f}")
+    w = mix(drives(t, go, touch))
+    print(f"card trial (seed 0): go {go:.0f} ms, touch {touch:.0f} ms; weights {w.min():.3f} to {w.max():.3f}")
 
     fig = plt.figure(figsize=(W_IN, H_IN))
     cur = Cursor(fig)
@@ -245,78 +295,86 @@ def main():
     cur.text("MATH §17 · proposed 2026-12-16 · simulation only: the fit is proposed after you have seen the data",
              0.2, fontsize=10.5, color="0.35")
 
-    # 1. G: the sheet and its links
-    b, h = section(cur, 1, "G: 100 electrodes on a cortex-like sheet", 2.6,
-                   [r"$a_{ij}\neq 0$ only for neighbours (weight $\propto$ 1/distance) or the PM–PPC bundle"],
-                   ["Four areas front to back, as on a sensorimotor strip: premotor, motor, sensory, parietal. The",
-                    "dark line is the central sulcus. Each electrode links to its 8 neighbours; 8 long links (arcs)",
-                    "join a premotor patch to a parietal patch. The fit will be told G, as it is told the array graph."])
-    ax = fig.add_axes((0.27, b, 0.46, h))
-    draw_sheet(ax, pos, lk, labels=True)
+    # 1. G: the sheet, its areas and links
+    b, h = section(cur, 1, "G: 100 electrodes over four areas", 2.9,
+                   [r"$a_{ij}\neq 0$ only between neighbours (weight $\propto$ 1/distance) or along the PM–PPC bundle"],
+                   ["Each area grows from one seed electrode, taking a random free neighbour each round, so the",
+                    "borders are irregular. Thick border: the central sulcus (M1 to S1). Each electrode links to its 8",
+                    "neighbours; 8 long links (arcs) join the middle of PM to the middle of PPC. The fit is told G."])
+    ax = fig.add_axes((0.25, b, 0.5, h))
+    draw_areas(ax, label, pos, names=True)
+    draw_links(ax, pos, lk)
+    finish_sheet(ax, pos, node_size=9)
 
-    # 2. A_v: the four networks
-    b, h = section(cur, 2, "A_v: four networks, each with its own links", 1.75,
-                   [r"$\tilde A_v=0.5\,I+\sum_c a_{v,c}\,L_c,\qquad A_v=\frac{0.95}{\rho(\tilde A_v)}\,\tilde A_v$"],
-                   ["Line width: weight, one scale for all four. Rest links the whole sheet weakly; Plan joins",
-                    "premotor and parietal through the bundle; Move links premotor to motor; Feedback links motor,",
-                    "sensory and parietal across the sulcus. All undirected (IOS's symmetric class), ρ = 0.95 each."])
+    # 2. the four networks
+    b, h = section(cur, 2, "A_v: four networks, each with its own links", 1.8,
+                   [r"$A_v=0.5\thinspace I+\lambda_v\sum_c r_{v,c}\thinspace L_c,\qquad \lambda_v$ such that "
+                    r"$\rho(A_v)=0.95$"],
+                   ["Line width: relative weight r (before λ_v), one scale for all four. Rest links the whole sheet;",
+                    "Plan joins PM and PPC through the bundle; Move links PM to M1; Feedback links M1, S1 and PPC",
+                    "across the sulcus. One self-weight (0.5), all undirected, as IOS's symmetric class."])
     w_ax = 0.9 / 4
     for k, v in enumerate(NETWORKS):
         ax = fig.add_axes((0.05 + k * w_ax, b + 0.13 * h, w_ax * 0.94, 0.87 * h))
-        draw_sheet(ax, pos, lk, A=nets[v], color=COLORS[v], wmax=wmax)
+        draw_areas(ax, label, pos, border_lw=0.5, sulcus_lw=1.3)
+        draw_links(ax, pos, lk, R=R[v], color=COLORS[v], wmax=wmax)
+        finish_sheet(ax, pos, node_size=4)
         fig.text(0.05 + (k + 0.47) * w_ax, b + 0.1 * h, v, ha="center", va="top", fontsize=FS_AX + 1,
                  color=COLORS[v], weight="bold")
 
     # 3. w(t): one trial's mix
-    b, h = section(cur, 3, "w(t): the trial sets the mix, and each network drifts", 1.6,
-                   [r"$w_v(t)=\frac{\exp(\beta\,d_v(t)+\eta_v(t))}{\sum_u\,\exp(\beta\,d_u(t)+\eta_u(t))},\qquad"
-                    r"\beta=2$"],
-                   ["d_v is 1 in network v's phase and 0 outside, with 30 ms edges: IOS's hold, plan, move and post.",
-                    f"With no drift the phase's network gets {w_dom[2.0]:.3f} of the weight (dashed). η_v: each "
-                    "network's own",
-                    "slow drift on each trial (s.d. 0.5, smoothed over 100 ms). One trial shown; on every trial go",
-                    "comes 400 to 700 ms after target, and touch 250 to 450 ms after go."],
-                   below=0.55)
-    ax = fig.add_axes((0.1, b, 0.84, h))
-    edges = [t[0], 0.0, go, touch, min(touch + POST_MS, t[-1])]
-    for k in range(4):
-        ax.axvspan(edges[k], edges[k + 1], color="0.92" if k % 2 == 0 else "0.97", lw=0, zorder=0)
-        ax.text((edges[k] + edges[k + 1]) / 2, 1.08, NETWORKS[k], ha="center", va="center", fontsize=FS_AX,
-                color=COLORS[NETWORKS[k]], weight="bold")
-    if edges[-1] < t[-1]:
-        ax.axvspan(edges[-1], t[-1], color="0.92", lw=0, zorder=0)
-    for k, v in enumerate(NETWORKS):
-        ax.plot(t, w0[k], color=COLORS[v], lw=1.0, ls=(0, (3, 2)), zorder=2)
-        ax.plot(t, w[k], color=COLORS[v], lw=2.0, zorder=3)
+    b, h = section(cur, 3, "w(t): the trial sets the mix", 1.7,
+                   [r"$w_v(t)=\frac{\exp(\beta\,d_v(t))}{\sum_u\,\exp(\beta\,d_u(t))},\qquad \beta=4$"],
+                   ["d_v is 1 in network v's phase and 0 outside, with 30 ms edges; the phases are IOS's hold, plan,",
+                    f"move and post (MATH §2.1). In its phase a network gets {np.exp(BETA) / (np.exp(BETA) + 3):.3f} "
+                    "of the weight and the others",
+                    f"{1 / (np.exp(BETA) + 3):.3f} each. Go comes 400 to 700 ms after target and touch 250 to 450 ms "
+                    "after go",
+                    "(chosen values), so each trial's mix has its own timing. One trial shown."],
+                   below=0.5)
+    ax = fig.add_axes((0.12, b, 0.82, h * 0.78))
+    edges = [t[0], 0.0, go, touch, min(touch + POST_MS, t[-1]), t[-1]]
+    for k, ph in enumerate(["hold", "plan", "move", "post", ""]):
+        if edges[k + 1] > edges[k]:
+            ax.axvspan(edges[k], edges[k + 1], ymax=1 / 1.4, color="0.92" if k % 2 == 0 else "0.97", lw=0, zorder=0)
+            if ph:
+                ax.text((edges[k] + edges[k + 1]) / 2, 1.24, ph, ha="center", va="bottom", fontsize=FS_AX)
+    for v_idx, v in enumerate(NETWORKS):
+        ax.plot(t, w[v_idx], color=COLORS[v], lw=1.8, zorder=3)
+    for tm, v_idx in [(-250.0, 0), (go / 2, 1), ((go + touch) / 2, 2), (touch + POST_MS / 2, 3)]:
+        ax.text(tm, 1.02, NETWORKS[v_idx], ha="center", va="bottom", fontsize=FS_AX,
+                color=COLORS[NETWORKS[v_idx]], weight="bold")
     ax.set_xlim(t[0], t[-1])
-    ax.set_ylim(0, 1.15)
+    ax.set_ylim(0, 1.4)
     ax.set_yticks([0, 1])
     ax.spines["left"].set_bounds(0, 1)
     ax.set_xticks([0.0, go, touch])
     ax.set_xticklabels(["target", "go", "touch"])
     ax.spines["bottom"].set_bounds(t[0], t[-1])
     ax.set_ylabel("Weight")
-    ax.set_xlabel("One trial, −500 to +1500 ms around target")
+    ax.set_xlabel("Time in one trial, −500 to +1500 ms around target")
 
     # 4. x: the activity
     section(cur, 4, "x: activity on the sheet", 0,
             [r"$x(t+1)=\left(\sum_{v=1}^{4} w_v(t)\,A_v\right)x(t)+e(t),\qquad e\sim\mathcal{N}(0,\,I)$"],
-            ["One sample every 3 ms, 667 samples per trial, 320 trials, as IOS Reach after decimation. Every A_v",
-             "is symmetric with ρ = 0.95, so ||A(t)|| ≤ 0.95 at every sample whatever the weights do: the",
-             "activity cannot grow. 2,000 samples of burn-in before each trial; each trial's channel means removed."])
+            ["One sample every 3 ms (IOS Reach after decimation), 667 per trial, 320 trials (as script 21).",
+             "Every A_v is symmetric with ρ = 0.95, so ||A(t)|| ≤ 0.95 at every sample whatever the weights",
+             "do: the activity cannot grow. Each trial starts after 2,000 samples at its first sample's weights."])
 
     # 5. shown before any fit
     section(cur, 5, "Shown before any fit", 0, [],
-            ["1  the four networks;  2  the true weights on IOS's 16 warped bins, and three single trials;",
-             "3  one trial's activity by area;  4  the correlation between electrodes in each phase, which shows",
-             "the phases in the data alone. The fit (IOS's warped-bin TP-GDAR, or script 26's) comes after."])
+            ["1  the four networks;  2  the true weights, mean over trials on IOS's 16 warped bins (MATH §2.3),",
+             "and three single trials;  3  one trial's activity, by area. Then the fit is proposed."])
 
     fig.savefig(OUT + ".png", dpi=200, facecolor="white")
     fig.savefig(OUT + ".pdf", facecolor="white")
     print(f"wrote {OUT}.png and .pdf; cursor ended at {cur.y * H_IN:.2f} in from the bottom")
     try:
         import steinmetzlab_style as sls
-        sls.check_figure(fig, min_font_pt=10)
+        issues = sls.check_figure(fig, min_font_pt=10)
+        print("sls.check_figure:", "no issues" if not issues else "")
+        for issue in issues:
+            print("  ", issue)
     except ImportError:
         print("steinmetzlab_style not installed: check_figure not run")
 
