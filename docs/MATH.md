@@ -16,7 +16,7 @@ B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-
 The null (check 5), rewritten with the evoked wave in place of the kicks (§15.12, proposed in L-2026-12-13-a), was approved on
 2026-12-14 and is coded in `scripts/25_null_scaled.py` and the `--null` option of `scripts/24_binless_ios.py` (L-2026-12-14-a).
 §16, a brain-like simulation for the Arbor talk (proposed in L-2026-12-16-c), was approved on 2026-12-16 with its four
-defaults (L-2026-12-16-e). Scripts 26 and 27 are being written.
+defaults (L-2026-12-16-e). Scripts 26 and 27 ran on 2026-12-16 (L-2026-12-16-f, L-2026-12-16-g); results at the end of §16.9.
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -2238,3 +2238,13 @@ $x(t)^\top P x(t) \le \alpha^{2t}\thinspace x(0)^\top P x(0)$. The controller ne
 **Status:** approved 2026-12-16 ("Approve", L-2026-12-16-e), with the four defaults: 24 sites in 4 modules; the five states,
 Focal and Global running away; single pulses at 4 sites during the recording, plus the controller's stimulation at 2 hubs;
 control on its own slide after slide 23. Proposed in L-2026-12-16-c.
+
+**Results, 2026-12-16** (`scripts/26_brain_network.py`, `scripts/26b_ridge_check.py`, `scripts/27_brain_control.py`;
+L-2026-12-16-f, L-2026-12-16-g). With §16.5 as written, $\hat r = 5$ and each recovered vertex pairs with the state at its own
+knot (|corr| 0.926 to 0.998). The relative errors are 0.037, 0.018, 0.265, 0.056 and 0.511. In Focal and Global the recording
+grows, the summed squares of the regressors reach about $10^7$, and the ridge outweighs the data. With no ridge the five errors
+are 0.015 to 0.038 (script 26b). The two-hub design holds at $\alpha = 0.9$, and on the true network the closed loop's radius is
+0.563 to 0.938, below 1 at every p. At the two ring sites no $\alpha$ holds. The rival blind to p (test 4) also keeps every p
+below 1 (0.506 to 0.939), with a gain about twice the size. Feedforward's radius is 0.89998, not 0.9: its eigenvalues repeat, and
+numpy's radius of the whole matrix, which the scaling divides by, is off by $2 \times 10^{-5}$. Plain least squares in §16.5 goes
+to Aditya as a gate block; until he answers, §16.5 stands as written.
