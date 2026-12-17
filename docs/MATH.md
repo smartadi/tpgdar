@@ -15,7 +15,8 @@ B on H 2021-11-12 (§15.11, proposed in L-2026-12-11-a) was approved on 2026-12-
 (L-2026-12-11-b). It ran the same day; results at the end of §15.11 (L-2026-12-11-d).
 The null (check 5), rewritten with the evoked wave in place of the kicks (§15.12, proposed in L-2026-12-13-a), was approved on
 2026-12-14 and is coded in `scripts/25_null_scaled.py` and the `--null` option of `scripts/24_binless_ios.py` (L-2026-12-14-a).
-§16 proposes a brain-like simulation for the Arbor talk (L-2026-12-16-c); not approved, nothing coded.
+§16, a brain-like simulation for the Arbor talk (proposed in L-2026-12-16-c), was approved on 2026-12-16 with its four
+defaults (L-2026-12-16-e). Scripts 26 and 27 are being written.
 Nothing in this document changes a method.
 
 **Reading it.** The equations are LaTeX, which GitHub renders. `scripts/render_math.py` writes the same document as one HTML page
@@ -1112,7 +1113,7 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 | 15.11 | B on H 2021-11-12: the choice of §15.10 nested in each of 5 test folds, $w$ up to 80, $L = 3$ chosen and $L = 1$, 10 refitted, evoked left in (`scripts/23_b_recordings_size.py`, `scripts/24_binless_ios.py`) | approved | 2026-12-11 | "Approve" | "fit model B to H 2021-11-12, choosing (w, mu) inside the training folds of each of 5 test folds (MATH §15.11)" | L-2026-12-11-a (write-up), L-2026-12-11-b (code), L-2026-12-11-d (results) |
 | 15.12 | the null (check 5) rewritten: script 20's fixed network plus each trial's §3 wave, one size per event fitted to the trial by least squares, run through script 24 unchanged (`scripts/25_null_scaled.py`, `scripts/24_binless_ios.py --null`; picture card `docs/method-cards/L-2026-12-14-a.png`) | approved | 2026-12-14 | "Approve" | "fit model B to a null that has a network that never changes plus each trial's evoked wave, with the wave's size set separately for each event on each trial, using script 24 unchanged (check 5 rewritten, MATH §15.12)" | L-2026-12-13-a (write-up), L-2026-12-14-a (code) |
 | 15 (rest) | model A; the choices of §15.8 | proposed, not approved | 2026-12-03 | | | L-2026-12-03-b |
-| 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2, tests (picture card `scripts/card_26_brain_network.py`) | proposed, not approved | 2026-12-16 | | | L-2026-12-16-c |
+| 16 | brain-like simulation for the Arbor talk: wiring, five states, single pulses, the fit with $B$, a two-site controller by §12.2 (approved for this use only), tests (picture card `docs/method-cards/L-2026-12-16-e.png`) | approved | 2026-12-16 | "Approve" | "rebuild the Arbor talk's simulation as a 24-site network of 4 modules with five network states, single pulses at 4 sites during the recording, and a controller at 2 hubs designed on the recovered states (MATH §16)" | L-2026-12-16-c (write-up), L-2026-12-16-d (question 4), L-2026-12-16-e (approval) |
 
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
@@ -2078,13 +2079,14 @@ between channels, noise whose covariance changes within a trial, and slow drift 
 
 **Status:** approved 2026-12-14 ("Approve"); coded; ran 2026-12-14 (resumed once). Model A stays unapproved.
 
-## 16. Proposed: a brain-like simulation for the Arbor talk (proposed 2026-12-16, not approved)
+## 16. A brain-like simulation for the Arbor talk (approved 2026-12-16)
 
 Asked through Hub control for the Arbor job talk (Fri 2026-12-18). Aditya's words to the Arbor session on 2026-12-16, relayed by
 Hub control: "make the simulation more brain looking"; "by that i mean make the candidate vertices network like"; "add flavor to
 the stim as well and make the control simulation also more intribuing instead of all site stimulation". Simulation only: no
 recorded data (Azadeh asked that no unpublished data be shown). Picture card: `scripts/card_26_brain_network.py`, which draws this
-section's definitions and nothing else (`out/card_26_brain_network.png`). Nothing here is coded yet. The planned scripts are
+section's definitions and nothing else (`out/card_26_brain_network.png`, committed as `docs/method-cards/L-2026-12-16-e.png`).
+Approved 2026-12-16 (L-2026-12-16-e). The scripts are
 `scripts/26_brain_network.py` (simulation, fit, pairing) and `scripts/27_brain_control.py` (controller and tests).
 
 ### 16.1 What runs now
@@ -2192,7 +2194,7 @@ $x(t)^\top P x(t) \le \alpha^{2t}\thinspace x(0)^\top P x(0)$. The controller ne
 - $\alpha$ is the smallest of 0.9, 0.95, 0.98 and 0.995 at which the LMI holds on the fit. It holds when the solver returns a
   solution and `lmi_residual` is at most $10^{-6}$ (script 16's rule).
 - If none holds, stop and report; no other controller is put in its place.
-- This asks approval of §12.2 for this use.
+- §12.2 is approved for this use only, with §16 (L-2026-12-16-e).
 
 ### 16.7 Tests, on the true network only
 
@@ -2233,4 +2235,6 @@ $x(t)^\top P x(t) \le \alpha^{2t}\thinspace x(0)^\top P x(0)$. The controller ne
 - **Pulses at every site in turn**, so that $\hat B$ covers all 24 sites and the model picks the two. It is more to explain on one
   slide.
 
-**Status:** proposed 2026-12-16, not approved. The four defaults wait on Aditya's answers (L-2026-12-16-c).
+**Status:** approved 2026-12-16 ("Approve", L-2026-12-16-e), with the four defaults: 24 sites in 4 modules; the five states,
+Focal and Global running away; single pulses at 4 sites during the recording, plus the controller's stimulation at 2 hubs;
+control on its own slide after slide 23. Proposed in L-2026-12-16-c.

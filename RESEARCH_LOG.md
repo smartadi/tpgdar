@@ -2,6 +2,18 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-e · MATH §16 approved: the brain-like simulation for the Arbor talk
+commit: 569eb02+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** Math approved by Aditya 2026-12-16: "Approve" (gate block "rebuild the Arbor talk's simulation as a 24-site network of 4 modules with five network states, single pulses at 4 sites during the recording, and a controller at 2 hubs designed on the recovered states (MATH §16)"). He wrote it in this session's chat, after a closing message that listed questions 1 to 3 with their defaults and asked "Do you approve §16 with defaults 1 to 3 (reply "Approve"), or which of them should change?". So questions 1 to 3 take their defaults; question 4 was answered in L-2026-12-16-d. Equations: MATH §16, unchanged from L-2026-12-16-c apart from §16.8's control slide (L-2026-12-16-d). The approval covers §12.2's LMI for this use only, as §16.6 asked. The picture card is committed as `docs/method-cards/L-2026-12-16-e.png`: the PNG that `scripts/card_26_brain_network.py` drew at 1f3a3b9 and that was sent to Aditya. MATH.md: the header, §16's heading, intro, §16.6 and status, and the §13 row.
+**Decisions:**
+- 24 sites in 4 modules with hubs, in place of the 8 × 8 array · Aditya · "Approve" (question 1's default) · settled
+- the five states, with Focal and Global running away · Aditya · "Approve" (question 2's default) · settled
+- single pulses at 4 sites during the recording, plus the controller's stimulation at the 2 hubs · Aditya · "Approve" (question 3's default) · settled
+- pairing on the links' |corr| without the self-weights, plus each pair's relative error · Aditya · "Approve" · settled
+- §12.2's LMI, minimum trace of Q, α by the rule of §16.6 · Aditya · "Approve", for this use only · settled
+**State:** approved; nothing coded yet.
+**Resume:** write `scripts/26_brain_network.py` and `scripts/27_brain_control.py` as in L-2026-12-16-c's Resume. The method gate stays open only until Aditya's next message; a session that codes this after he has written again must post the block again (§16 unchanged, citing this entry) and wait for his approval.
+
 ### L-2026-12-16-d · §16, question 4 answered: a control slide right after slide 23
 commit: 1f3a3b9+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Hub control relayed Aditya's answer to question 4 of L-2026-12-16-c, given in the Arbor session: "Yes, add a slide" (2026-12-16 23:14 UTC; Hub control checked it in that transcript). It answers question 4 only. It does not approve §16 or answer questions 1 to 3. What the Arbor session needs for the slide, from Hub control:
