@@ -2,6 +2,23 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-16-p · Script 28: MATH §17's cortex-like sheet simulated, 320 trials; three figures drawn
+commit: b24c380+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** `gdar_tp/cortex.py` holds MATH §17's definitions. `tests/test_cortex.py` (8 tests, synthetic, a few seconds) checks them against the approved card (`scripts/card_28_cortex_phases.py`: same areas, links, relative weights, drives and mix). It also checks each network's spectrum, the bound ‖A(t)‖₂ ≤ 0.95 for random mixes, the simulation's timing (x(t+1) − A(t) x(t) equals trial n's noise draw at t, with A(t) the mix at sample t), and MATH §2.3's warped bins. `scripts/28_cortex_sim.py` ran in about 10 s (`out/28_cortex_sim.log`):
+- Scales λ_v: Rest 0.0699, Plan 0.0736, Move 0.0830, Feedback 0.0831. Link weights after scaling: Rest 0.0494 to 0.0699 (342 links), Plan 0.0520 to 0.1471 (121 links, the largest on the bundle), Move 0.0294 to 0.0830 (159), Feedback 0.0294 to 0.0831 (237). The eigenvalues of the four A_v lie between 0.2364 (Plan) and 0.9500.
+- Events over the 320 trials: go 401 to 699 ms after target (median 538), movement 251 to 450 ms (median 349), touch 655 to 1137 ms. Trial 1's largest ‖A(t)‖₂ is 0.9374.
+- Activity: s.d. 1.221 a.u. over all trials, samples and electrodes; largest |x| 7.19. By area and phase the s.d. is between 1.15 and 1.30. So the networks change which electrodes move together, not how much each one moves. In trial 1's map, slow patches show in PM and PPC during plan and in M1 during move, but the leading network is not obvious by eye.
+- True weights in the 16 warped bins: the phase's network has 0.941 to 0.948 of the weight in the two middle bins of each phase, and 0.798 to 0.850 in the bins next to a hand-off. Post's last bin has 0.871, since rest returns on some trials. That bin has 280 of the 320 trials: on the other 40 it starts after 1400 ms, §2.3's limit.
+
+Figures (163 × 112 mm, talk style, the bottom 25 mm left free for a caption): `figures/talk/cortex_networks` (areas, and the four networks with line width = weight after scaling, one scale, 3 pt = 0.1471), `cortex_weights` (true weights on trials 1 to 3, and their mean in the 16 warped bins), `cortex_activity` (trial 1, electrodes grouped by area, under the network that leads). `sls.check_figure`: no required issues. The preferences left are empty margins, mostly the caption strip.
+**Decisions:**
+- the example trials are the first three simulated, not chosen · Claude · display · open
+- activity colour limits ± the 99th percentile of |x| on trial 1 (3.17 a.u.) · Claude · display · open
+- a bin that is empty on a trial (past 1400 ms) leaves that trial out of the bin's mean · Claude · display · open
+- the three figures drawn at the talk's figure size, with the slide's caption strip left free · Claude · display · done
+**State:** simulated and drawn; the critique of the three figures and the fit (MATH §17.6) are next. Nothing fitted.
+**Resume:** run a critique on the three PNGs; send them to Aditya; propose the fit (§17.6) with its own method block.
+
 ### L-2026-12-16-o · MATH §17 approved: the cortex-like simulation for the Arbor talk; card committed
 commit: 91ed706+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Math approved by Aditya 2026-12-16: "Approve" (his reply to the block in L-2026-12-16-n's State, posted in chat word for word). MATH §17's heading, introduction and status line, the document's header line and §13's row now say so. The card is committed as `docs/method-cards/L-2026-12-16-o.png`, the PNG that `scripts/card_28_cortex_phases.py` drew at 91ed706 and that was sent to him. No simulation code yet.
