@@ -2,6 +2,41 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-19-c · The paper's nine unapproved methods written up for Aditya on one page; the evoked-response removal (§3) should change first
+commit: b103c37+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** The paper draft marks nine methods as not approved (MATH §13). `docs/APPROVALS_PAPER_2026-12-19.md` puts them on one page: for each, what the code does with its equation, plain words, alternatives, evidence, weak point and a recommendation. Eight can stay as they are. §3, the removal of the evoked response, has a problem.
+- The problem: the kernels have one value per 9 ms and the data one sample per 3 ms, so the subtracted wave is constant for three samples and then jumps. GDAR predicts one sample ahead and cannot predict a jump.
+- Evidence, all from earlier logs on 11-12. GDAR's held-out log-likelihood is −41.639 nats/sample with the response left in and −45.642 removed (`cache/12b_run.log`, K = 16). On simulated data with a fixed network and no wave, rank 3 gains −0.0058 (0.0003), and +0.0207 (0.0004) after the removal (`cache/13_run_nullnowave.log`). The clock's gain in hold goes from +0.165 to +0.436 after the removal, against +0.067 to +0.081 in plan, +0.213 to +0.208 in move and +0.207 to +0.200 in post (`cache/18_run_overlap1_mask.log`). That the jumps cause these is not tested.
+- Affected: the evoked-removed rows of Table III and Figs. 3 and 4, the single-trial numbers with the response removed, both nulls (their network, noise and waves come from the removal), and the abstract's two null numbers. Not affected: every evoked-left-in row, model B on the recordings, the synthetic checks, the control example, the Arbor talk.
+- New `scripts/31_approval_numbers.py` (fits nothing) gives the counts and filter facts no log held; output `out/31_approval_numbers.log`.
+- A diagnostic script was refused by the method gate because one function is named `load_fit`. It only reads saved fits. I left it unwritten; it is in the block below.
+- Two things the paper left out about the control example are now in it: of the LMI's solutions the one with the smallest trace of Q is taken, and where α = 0.9 had no solution the next looser rate was used (α = 0.9 on 18 and 13 of 20 plants with one input, 20 and 14 with two, `cache/16_run.log`).
+- Paper edits (tpgdar_paper, the commit after this one), all inside `\ai{}`: the filter's look-ahead, the likelihoods at K = 5 to 32, the kernel windows and ridge, 25 sweeps in the fold fits, which covariance scores model B's rows, and "to do" marks that call the evoked-removed numbers and both nulls provisional. 10 pages, no errors. MATH §3, §8.7, §13 and §14 and RESULTS.md carry the same note.
+**Decisions:**
+- approve as they are: §1.1 preprocessing, §2.3 warped bins, §4.1 to 4.3 GDAR and GLS, §6 joint fit, §8.1 to 8.3 scoring (own Σ in Table III, one shared Σ for model B), §8.4 K = 16, §11.4 rest vertex, §12.1 to 12.3 LMI for the 9-node example only · Aditya · asked 2026-12-19 · open
+- §3: kernels with one value per 3 ms sample, then the reruns · Aditya · asked 2026-12-19 (block below) · open
+- the limits of the two checks (+0.005 and 1 nat) · Claude · part of the block · open
+- ranks 2 and 3 were set by hand and the paper does not mark that; offered as a tenth item · Aditya · asked 2026-12-19 · open
+**State:** the page, the notes and the paper edits are done. Nothing about the method changed in code. Waiting for Aditya's answer to this block (posted in chat 2026-12-19):
+
+```
+Method decision: fit the evoked-response kernels with one value per 3 ms sample in place of one per 9 ms (MATH §3), check it first, then rerun every result that uses them
+Asked: "Done with the slides move on", read as going back to the paper draft, where this method is marked not approved
+Current method: every trial loses Zβ̂, with β̂ = (ZᵀZ + λdI)⁻¹ZᵀX fitted on the training trials. X holds the voltages, samples by channels. In Z, the sample at time t has a 1 in the column of its event e, reach direction and bin b = ⌊(t − t_e − lo_e)/Δ⌋, with Δ = 9 ms. The events are target onset, go and touch at times t_e, in windows of −500 to 1,500, −300 to 800 and −400 to 600 ms that start at lo_e. λ = 0.01, and d is the median positive diagonal entry of ZᵀZ. It gives the numbers under Why.
+Proposed: the same equations with Δ = 3 ms, the sampling step. Windows, ridge and fitting on training trials stay. The values per reach direction go from 455 to 1,365. First the checks: (1) on the simulated fixed network without a wave, the rank 3 gain after the removal must be below +0.005; (2) GDAR's held-out log-likelihood after the removal must come back to within 1 of −41.639 nats per sample; (3) a figure of the old and the new wave with GDAR's one-step error on each. The script for (3) reads saved waves and fits; the gate stopped its first version because a function is named load_fit. If (1) or (2) fails, I stop and tell you. Then the reruns: the removed rows on the three sessions, the single-trial numbers, the first null and model B's null.
+In plain words: each event has an average response that we subtract. It is stored in 9 ms pieces, three samples long, so what we subtract is a staircase. GDAR predicts one sample ahead and cannot predict a stair. One value per sample has no stairs.
+Alternatives: keep 9 ms (the current method); join the 9 ms values with lines or a smooth curve; subtract the plain average around target onset; give the events to the model as inputs, as model B does; drop the removed rows and the null tests
+Why: in runs already logged on 11-12, GDAR's held-out log-likelihood goes from −41.639 to −45.642 when the response is removed. On simulated data with a fixed network and no wave, the removal alone gives rank 3 a gain of +0.0207 (0.0004), against −0.0058 (0.0003) without it. On the recordings the gain in hold, before the target appears, goes from +0.165 to +0.436. That the staircase causes this is my explanation and is not tested; check (1) tests it.
+```
+
+**Resume:** after approval, in this order.
+1. Copy the old files to names with `_9ms`: `cache/12b_run.log`, `cache/13_*`, `cache/14_*`, `cache/18_*`, `cache/20_*`, `out/24_ios_null.*`, `out/25_null.*`. Old and new numbers both get reported.
+2. The bin width: `evoked_design` in `scripts/12_tp_vs_gdar_ios.py` (two places), `BIN_MS` in `scripts/25_null_scaled.py`, MATH §3, D10 and the §15.6 table.
+3. Check (1): `.venv\Scripts\python scripts/13_tp_vertices_ios.py --null-nowave --overlap 0 --no-mask` on the saved `cache/20_null_H_2021-11-12.npz` (209 and 229 s last time, left in and removed). Check (2): the K = 16 evoked-removed line of `scripts/12b_tp_vs_gdar_robust.py`.
+4. Check (3): new `scripts/32_evoked_steps.py`. RMS change of the wave from sample to sample, GDAR's one-step error on the recordings, on each wave and on the trial average, and the spectra by phase with MATH §11.3's estimator; black for the recordings, ochre for the 9 ms wave.
+5. Reruns: scripts 13, 14 and 18, then 20 and 13 `--null`, then 25 and 24 `--null` in the background (the recordings' run of 24 took 26,819 s). Then `scripts/paper_figures.py --copy-to` the paper, the numbers in the paper, and the marks.
+6. For each approved method: the `Math approved by Aditya` line in the log, its row in MATH §13 and table S, and its `\unapproved{n}` mark in the paper removed (`02_model.tex`, `04_data.tex`, `05_results.tex`, `06_control.tex`). Approving §6 also settles the pooled-start question in `03_synthetic.tex`.
+
 ### L-2026-12-19-b · The paper's Fig. 2a explained: its levels and its flat stretch are the positions of the fit's vertices
 commit: 83b67f2+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:** The caption of Fig. 2a (tpgdar_paper) had an open item: why the medians level off near 0.05 and 0.87 and not at 0 and 1, and what the shelf near 0.45 is. New `scripts/30_check2_levels.py` reads script 21's saved check 2 fits (MATH §15.9) and compares them over w and μ. It fits and scores nothing, so no method block was posted. Output: `out/30_check2_levels.log`, `.csv`, `.png`.

@@ -998,6 +998,8 @@ channel: recordings 955, null 773, wave alone 53 µV².
 - With no wave the gains are slightly negative, as expected when nothing changes and the model has extra freedom.
 - Evoked removed gives the same numbers with and without the wave, as it should: the removal is linear, so it takes the wave out
   exactly. The +0.02 that remains has no state change to find, which points to the removal step itself; not checked further.
+  *2026-12-19: suspected cause, not tested: the kernels' 9 ms bins, which make the subtracted wave move in steps (MATH §3, L-2026-12-19-c).
+  Every evoked-removed number and the nulls in this file are provisional until that is settled.*
 - The null fit still has a hold vertex (0.91 at hold 1/4) and a move vertex (0.67 mean over move, 0.73 at post 3/4), and a third
   that peaks at plan 1/4 (1.00), right after target. Its simplex is smaller: size 0.150 against 0.478. So the hold/move weight
   pattern alone does not show a changing network; the size of the gain is the better test.

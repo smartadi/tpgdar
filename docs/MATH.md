@@ -526,6 +526,13 @@ each trial's own go and touch, so the removed data carry those event times (why 
 
 **Status:** not yet approved. The design follows `iosreach lti_stim`.
 
+**On hold since 2026-12-19 (L-2026-12-19-c).** A 9 ms bin covers three samples, so the subtracted wave $Z \beta$ is constant for three
+samples and then jumps. GDAR predicts one sample ahead and cannot predict a jump. On 11-12 GDAR's held-out log-likelihood is −41.639
+nats per sample with the evoked response left in and −45.642 with it removed (`cache/12b_run.log`, $K = 16$), and the removal leaves a
+gain on data whose network is fixed (§8.7). Proposed to Aditya, not approved and not coded: 3 ms bins, one kernel value per sample,
+everything else unchanged (number 3 of `docs/APPROVALS_PAPER_2026-12-19.md`). Until that is settled, treat every evoked-removed number
+and both nulls (§8.7, §15.12) as provisional. Both nulls take their network, noise and waves from this removal.
+
 ## 4. GDAR baseline: Felix's model and estimator
 
 Reference: Schwock, Bloch, Khateeb, Zhou, Atlas, Yazdan-Shahmorad, "Inferring neural communication dynamics from field
@@ -768,6 +775,7 @@ trial $n$'s fitted wave with its own go, touch and direction. Each simulated tri
 $y$ alone (`--null-nowave`), checks that no wave gives no gain. Since the null data have no state change, a TP-GDAR gain over GDAR on
 them comes from the wave. Result (RESULTS.md, 2026-11-23): this holds with evoked left in ($y$ alone: rank 3 −0.0058). With evoked
 removed the null gains +0.0207 at rank 3 with or without the wave, so there the removal step itself leaves a gain; not explained.
+Suspected cause, not tested: the 9 ms steps of the subtracted wave (§3, On hold).
 
 **Status:** approved by Aditya 2026-11-23, "Approve" (gate block "add scripts/20_null_evoked.py, which builds the null data you
 approved as (b)").
@@ -1124,6 +1132,10 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
 
+Asked on 2026-12-19, waiting for an answer: the nine methods the paper marks not approved, on one page,
+`docs/APPROVALS_PAPER_2026-12-19.md`. They are §1.1 (preprocessing), §2.3, §3, §4.1 to 4.3, §6, §8.1 to 8.3, §8.4 ($K$), §11.4 and §12.1 to
+12.3. Eight are put forward as they are; §3 with a change (its block is in L-2026-12-19-c).
+
 ## 14. Open method questions
 
 Each needs Aditya's decision through the gate. The current method is listed first.
@@ -1164,6 +1176,8 @@ Each needs Aditya's decision through the gate. The current method is listed firs
     coding, not approved.
 12. **The gain the evoked removal leaves on the null** (§8.7): +0.0207 at rank 3 with evoked removed, with or without the wave.
     Not explained.
+    *2026-12-19: suspected cause, the kernels' 9 ms bins, which make the subtracted wave move in steps (§3). The test is 3 ms bins on
+    the null without a wave; it waits for Aditya's approval (L-2026-12-19-c).*
 13. **Bins or no bins, and how events enter** (§15, proposed 2026-12-03): the clock without bins (A), or weights read from the
     data with brief event kicks as inputs (B).
 
