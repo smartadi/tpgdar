@@ -1484,6 +1484,15 @@ trials.
   fitted simplex; they are 1.0756 apart. At $\mu = 0.1$ the move 2/4 operator lies 0.031 to 0.053 outside it, and at
   $\mu = 1$ 0.262 to 0.266 (hold 2/4: 0.073 to 0.078). The window operators' mean distance from the segment between the two
   true operators is 0.070 to 0.180 at $\mu = 0$, 0.012 to 0.038 at $\mu = 0.1$ and 0.018 at $\mu = 1$.
+- **Check 2, the levels of the weights** (added 2026-12-19, `scripts/30_check2_levels.py`, `out/30_check2_levels.log`; read from
+  the saved fits, nothing refitted). Position is 0 at the true hold 2/4 operator and 1 at the true move 2/4 operator. At $w = 40$
+  the median position of the training windows before and after the switch is 0.012 and 1.002 at $\mu = 0$, 0.029 and 0.995 at
+  $\mu = 0.01$, 0.045 and 0.870 at $\mu = 0.1$, and 0.245 and 0.524 at $\mu = 1$. So the spread penalty sets the levels: it moves
+  the vertices toward each other, and a convex mix cannot pass the outer two. At $\mu = 0.1$ the four vertices lie at 0.045,
+  0.444, 0.446 and 0.870, and every training window lies between 0.045 and 0.870. Of the 247 windows that hold the switch, 53
+  have all their weight on the middle two vertices, and the median over trials stays at 0.444 to 0.446 from −6 to +21 ms.
+  Fig. 2a of the paper draws this fit. Not explained: the move side stops further from its operator (0.130) than the hold side
+  (0.045).
 - **Check 4, numerics.** In all 45 fits $J_B$ fell at every block step (largest relative change −5.2e-13), and the
   $\Psi$-step's quadratic form matched $J_B$ from the data to a relative 2.2e-11. 16 fits stopped at the 200-sweep cap (9 of
   30 in check 1, 7 of 15 in check 2), with a last relative change per sweep of 1.0e-7 to 4.6e-7 against the 1e-7 tolerance.

@@ -2,6 +2,22 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-19-b · The paper's Fig. 2a explained: its levels and its flat stretch are the positions of the fit's vertices
+commit: 83b67f2+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** The caption of Fig. 2a (tpgdar_paper) had an open item: why the medians level off near 0.05 and 0.87 and not at 0 and 1, and what the shelf near 0.45 is. New `scripts/30_check2_levels.py` reads script 21's saved check 2 fits (MATH §15.9) and compares them over w and μ. It fits and scores nothing, so no method block was posted. Output: `out/30_check2_levels.log`, `.csv`, `.png`.
+- The levels are the outer vertices. In the fit drawn (w = 40, μ = 0.1) the four vertices lie at 0.045, 0.444, 0.446 and 0.870 on the axis from the true hold operator (0) to the true move operator (1). Each is read from the windows with at least 0.999 of their weight on it (918, 30, 24 and 1,213 windows). Every training window lies between 0.045 and 0.870, since a convex mix cannot pass the outer vertices.
+- The spread penalty sets where they lie. At w = 40 the levels before and after the switch are 0.012 and 1.002 at μ = 0, 0.015 and 0.996 at 0.001, 0.029 and 0.995 at 0.01, 0.045 and 0.870 at 0.1, 0.245 and 0.524 at 1. The same order holds at w = 10 and 20.
+- The flat stretch is the middle two vertices. Of the 247 training windows that hold the switch, 53 (21.5%) have all their weight on those two, and the median stays at 0.444 to 0.446 from −6 to +21 ms. At μ ≤ 0.01 the curve has no flat stretch there.
+- For the recordings: their fits chose μ = 0.01 in all five test folds (MATH §15.11). On this synthetic set the levels at that μ are 0.029 to 0.053 and 0.995 to 1.008.
+- Not explained: the move side stops further from its operator (0.130) than the hold side (0.045).
+The caption now says the first three points (tpgdar_paper, the commit after this one), inside `\ai{}`. The paper builds: 10 pages, no errors. MATH §15.9 has the same result under "Check 2, the levels of the weights". The figure in the paper is unchanged. `sls.check_figure` on script 30's figure: no required issue; the left axis lines run past the last tick because three curves pass 1. No critique was run (it is not a paper figure).
+**Decisions:**
+- a vertex's position read from the windows with at least 0.999 of their weight on it · Claude · readout · open
+- the new caption sentences · Claude (draft, in `\ai{}`) · text · open (Aditya's)
+- Fig. 2a itself left as it is, with the vertices named in the caption and not marked on the axis · Claude · display · open
+**State:** done; one of the paper's open items (L-2026-12-15-f) is closed. The nine methods marked `\unapproved` in the paper are next.
+**Resume:** `.venv\Scripts\python scripts/30_check2_levels.py` redoes the log, table and figure in about 4 s.
+
 ### L-2026-12-19-a · The talk figures are closed; back to the paper draft
 commit: 243efae+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** Aditya, 2026-12-19: "Done with the slides move on". The open items of L-2026-12-17-b to -d were settled in the Arbor deck session on 2026-12-17 (its note `2026-12-16-arbor-deck-status.md` in Hub control's notes folder). He chose "combined": slide 23 holds `cortex_recovery_networks` and `cortex_recovery_weights` side by side, each with a one-line caption. He answered "Drop slide 24", so the §16 controller figure is not in the deck. No code or figure changed here.
