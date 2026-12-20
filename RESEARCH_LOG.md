@@ -2,6 +2,16 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-19-a · The talk figures are closed; back to the paper draft
+commit: 243efae+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
+**Did/Found:** Aditya, 2026-12-19: "Done with the slides move on". The open items of L-2026-12-17-b to -d were settled in the Arbor deck session on 2026-12-17 (its note `2026-12-16-arbor-deck-status.md` in Hub control's notes folder). He chose "combined": slide 23 holds `cortex_recovery_networks` and `cortex_recovery_weights` side by side, each with a one-line caption. He answered "Drop slide 24", so the §16 controller figure is not in the deck. No code or figure changed here.
+**Decisions:**
+- both recovery figures on one slide · Aditya · display · done ("combined", 2026-12-17)
+- the §16 control slide left out of the talk · Aditya · scope · done ("Drop slide 24", 2026-12-17)
+- the caption drafts of L-2026-12-17-c · replaced by the deck's one-line captions · text · done
+**State:** the talk work is finished. The figures of §16 and §17 stay in `figures/talk/`, and their scripts redraw them with `--plot`. The deck question of L-2026-12-15-e (the trimmed Yazdan lab-meeting deck, OneDrive copy) was not asked again.
+**Resume:** the paper draft (L-2026-12-15-f): its open items, starting with the two explanations missing from the caption of Fig. 2a.
+
 ### L-2026-12-17-d · Explainer page for the cortex-like simulation and its fit (MATH §17)
 commit: 564a007+this · branch: master · issues: none (asked through Hub control for the Arbor talk) · pc: Pinnacle
 **Did/Found:** New `docs/explainers/cortex-simulation.md`, built from the repo at 564a007 as hub-research.md asks: Finding (what Aditya asked, in his words; the simulation; the fit's table per network; what is not verified), Method (seven steps with their equations and links to the code at 564a007), Data flow, Decisions (copied from L-2026-12-16-m to L-2026-12-17-c), Open threads (L-2026-12-17-c's State and Resume), Figures (captions from the scripts' Outputs lists) and Self-checks. `scripts/check_explainer_numbers.py docs/explainers/cortex-simulation.md`: "86 decimal numbers checked, 0 not found; 1 grouped integers checked, 0 not found". `scripts/check_explainer_links.py docs/explainers/cortex-simulation.md`: "36 links checked, 0 not landing on their name". The page was assembled by a scratch helper that copies the decisions from this log and writes the code links; both checks ran on the result. No math changed.
