@@ -2,6 +2,23 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-19-d · Code and methods review: the paper's conclusion stands; channel 24 looks faulty in 13 early trials, model B's SE is too small, and the control example uses 2 vertices where the paper describes 3
+commit: 95973b2+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** Aditya, 2026-12-19: "Do a code and methods review". Read `gdar_tp/` and `scripts/` against MATH and the paper; the page is `docs/REVIEW_2026-12-19.md`. New `scripts/33_review_checks.py` reads saved fits and the recordings (no refit) and writes `out/33_review_checks.log`, `.png` and `_traces.png`. No method changed and nothing in `gdar_tp/` was edited.
+- Channel 24, H 2021-11-12: in 13 trials (numbers 13 to 41) its coupling to its neighbours is below 0.90. Model B gains +1.2726 nats/sample over GDAR in those and +0.2486 in the other 307 (+0.2893 pooled, in the paper). The traces show deflections of about 100 µV with sharp edges that the neighbours do not share. A contact fault is my reading, not tested. The only exclusion in the code is `BAD = [29]`.
+- Model B's SE on the recordings: 0.0168 over trials, 0.0342 over blocks of 20 consecutive trials. Recordings less null is +0.2037, 11.26 SE over trials and 5.86 SE over blocks. Without the 13 trials it is +0.1634, 18.96 and 17.38 SE. The paper's conclusion does not change.
+- Control example: scripts 15 and 16 design on 2 vertices (the extreme bins). Section II of the paper describes r + 1 = 3. The counts in Section VI are right for the 2-vertex form.
+- Scores without the 13 trials still use fits that saw them.
+- `tests/test_review_2026_12_19.py`: the joint fit returns finite weights when its rank exceeds the data. Full suite: no failure, 8 expected failures (R1 to R8, open since 2026-11-06).
+- Gate: the first version of script 33 was refused for rebuilding the fitted matrices. Two checks were left out because of it (per-channel one-step error, a new LMI check); the page says so. No critique was run on script 33's figures.
+**Decisions:**
+- one rule for a bad channel in a trial, set before the reruns · Aditya · recommended, needs a method block · open
+- block SE next to the trial SE for model B · Aditya · recommended, needs a method block · open
+- keep the 2-vertex control runs and say so in Section VI and MATH §12, or rerun on 3 vertices · Aditya · first recommended · open
+- the 0.90 cut, the coupling measure and blocks of 10, 20 and 40 trials · Claude · diagnostics of this review, the cut chosen after seeing the gains · open
+**State:** the review is done. Nothing it recommends is applied, in code or in the paper. Aditya's answer to the block in L-2026-12-19-c is still needed. The bad-channel rule should be settled before those reruns, or they run twice.
+**Resume:** (1) his answer on the block in L-2026-12-19-c; (2) write the method blocks for the bad-channel rule and the block SE; (3) on his yes, the two-vertex sentence in `tpgdar_paper/sections/06_control.tex` and MATH §12. `.venv\Scripts\python scripts/33_review_checks.py` redoes the checks in about 10 s.
+
 ### L-2026-12-19-c · The paper's nine unapproved methods written up for Aditya on one page; the evoked-response removal (§3) should change first
 commit: b103c37+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:** The paper draft marks nine methods as not approved (MATH §13). `docs/APPROVALS_PAPER_2026-12-19.md` puts them on one page: for each, what the code does with its equation, plain words, alternatives, evidence, weak point and a recommendation. Eight can stay as they are. §3, the removal of the evoked response, has a problem.
