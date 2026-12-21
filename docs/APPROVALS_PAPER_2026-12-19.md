@@ -2,6 +2,10 @@
 
 2026-12-19, log L-2026-12-19-c. These are the nine methods the draft marks "method not yet approved". The code already uses all nine.
 
+**Answered 2026-12-21: "Approve"** (L-2026-12-21-a). All nine are approved: eight as they are, number 3 with $\Delta = 3$ ms, and
+number 9 on the two vertices the example uses (the review of 2026-12-19, finding 3, put that form in the question). The paper's
+marks are removed, and the 3 ms checks come before any rerun.
+
 **Eight can stay as they are. Number 3, removing the evoked response, has a problem and should change first.** Approving the eight changes no number in the paper. Changing number 3 means rerunning the "evoked removed" rows and both null tests. The main gains keep the evoked response in, so they don't use number 3. The two null tests that back them do.
 
 | # | Method | Recommendation |

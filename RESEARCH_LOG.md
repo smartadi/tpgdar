@@ -2,6 +2,39 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-21-a · Aditya approved the paper's nine methods; the evoked-response kernels now have one value per 3 ms sample, and checks 1 and 2 pass
+commit: a399677+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** Aditya, 2026-12-21: "Approve". The question was whether he approves keeping the paper's other eight methods as they are and changing the evoked-response kernels from 9 ms to 3 ms, which for control meant approving the two-vertex form; two short checks first, the long reruns held until a bad-channel rule is settled.
+Math approved by Aditya 2026-12-21: "Approve" (gate block "fit the evoked-response kernels with one value per 3 ms sample in place of one per 9 ms (MATH §3), check it first, then rerun every result that uses them", in L-2026-12-19-c; and numbers 1, 2 and 4 to 9 of `docs/APPROVALS_PAPER_2026-12-19.md` as they are, number 9 on two vertices). Equations: MATH §1.1, §2.3, §3, §4.1 to 4.3, §6, §8.1 to 8.4, §11.4, §12.1 to 12.3; register §13.
+- Code: `EVOKED_BIN_MS = 3` in script 12; `evoked_design(D, bin_ms=None)` uses it, and `bin_ms=9` rebuilds the old design. Script 25's `BIN_MS` reads it. Every script that removes the response goes through script 12's design, so the reruns need no other code change.
+- The 9 ms outputs are kept as 55 `_9ms` copies in `cache/` and `out/` (scripts 12, 12b, 13, 14, 18, 20, 24 null, 25).
+- Check 1, script 13 `--null-nowave --overlap 0 --no-mask` (the network that never changes, no wave): rank 3 gain with the response removed −0.0058 (fold SE 0.0002), rank 2 −0.0024 (0.0002). With 9 ms bins +0.0207 (0.0004) and +0.0205 (0.0003); left in −0.0058 (0.0003) and −0.0029 (0.0001). Passed (below +0.005). Only the bin width changed, so the 9 ms steps made the null's gain.
+- Check 2, script 12b (four phases): GDAR's held-out log-likelihood with the response removed at K = 16 is −42.165 nats per sample, against −41.639 left in and −45.642 with 9 ms bins. Passed (within 1 of −41.639). TP rank 2's gain +0.1390 [hold +0.261, plan −0.004, move +0.193, post +0.111], against +0.1379 [+0.244 +0.011 +0.184 +0.115] left in and +0.2177 [+0.597 +0.023 +0.144 +0.130] with 9 ms bins.
+- Not a check, unexplained: at K = 24 and 32 the removed variant is still off. GDAR's log-likelihood −41.007 and −40.830 against −39.459 and −38.652 left in; TP rank 2's hold gain +0.572 and +0.856 against +0.215 and +0.224 (9 ms: +0.646, +0.701). The paper uses K = 16 only.
+- Check 3 (the figure): the method gate refused `scripts/32_evoked_steps.py`. A background job's completion notice reached the session after Aditya's "Approve", and the hook reads it as his latest message. I did not look for a way around it; the block is under State.
+- MATH: statuses of §1.1, 2.3, 3, 4, 6, 8, 11.4 and 12; register §13; table S; D10; §3's design with Δ and "The 3 ms checks"; §8.7; §12.2 "Vertices in the 9-node example"; §14 items 2, 5, 6, 7, 11 and 12; the §15.6 table. RESULTS.md: the new last section and a note in 2026-11-23's. `docs/APPROVALS_PAPER_2026-12-19.md`: the answer at the top.
+- Paper (tpgdar_paper, the commit after this one): the eight `\unapproved` marks removed; §IV-F's note says 3 ms is approved and its numbers are still 9 ms; Section VI says the example uses two vertices (review finding 3); Section III says the recordings' fits use the pooled start only. All inside `\ai{}` or `\missing{}`. 10 pages, no errors.
+**Decisions:**
+- the nine methods of the approvals page; §3 with Δ = 3 ms; §12 on the example's two vertices · Aditya · "Approve" 2026-12-21 · done
+- keep the 9 ms outputs as `_9ms` copies · Claude · bookkeeping · done
+- `bin_ms` argument of `evoked_design`, default 3, only to rebuild the 9 ms wave in check 3 · Claude · code · done
+- §IV-F's text keeps "9 ms bins" until the reruns, so that text and numbers agree · Claude · text · open (Aditya's)
+- the graph threshold (D4) was not on the approvals page and stays unapproved · Claude · bookkeeping · open
+- check 3 as script 32 · Aditya · block below · open
+**State:** approvals recorded and checks 1 and 2 passed. No result has been rerun with 3 ms kernels: every evoked-removed number and both nulls are still from 9 ms bins. Waiting for Aditya's answer to this block (posted in chat 2026-12-21):
+
+```
+Method decision: write scripts/32_evoked_steps.py, check 3 of the 3 ms kernels you approved; it also prints the verdicts of checks 1 and 2 from their logs
+Asked: "Approve" (2026-12-21), to the block that starts "fit the evoked-response kernels with one value per 3 ms sample in place of one per 9 ms (MATH §3), check it first, then rerun every result that uses them". Its check 3 is "a figure of the old and the new wave with GDAR's one-step error on each".
+Current method: no script makes check 3. The gate refused this one after a background job's completion notice reached the session; the hook reads that notice as your latest message. Checks 1 and 2 ran and passed: rank 3 gain on the simulated network without a wave −0.0058 (fold SE 0.0002), limit below +0.005; GDAR's held-out log-likelihood with the response removed −42.165, limit within 1 of −41.639.
+Proposed: no new method. The script fits the §3 kernels to all 320 trials twice, with Δ = 9 ms and Δ = 3 ms, and takes each trial's wave m_n = (Zβ̂)_n as script 20 does. With the saved GDAR fit of script 13's default run (evoked left in, K = 16) it computes the one-step error e(k+1) = s(k+1) − Σ_{m=1}^{16} A_m s(k−m+1), for s = the recordings, each wave, and the trial average per reach direction. It also gives each wave's RMS change from one sample to the next, and the spectra by phase with MATH §11.3's estimator. Part 1 reads the logs of checks 1 and 2 and prints each verdict against your limits.
+In plain words: a picture of the old staircase wave next to the new one, how badly GDAR predicts each one step ahead, and their spectra. The two pass or fail lines then come from a script and not from me.
+Alternatives: skip check 3, since checks 1 and 2 passed; a smaller script with only the verdicts and the one-step error, without the spectra
+Why: check 3 is in the plan you approved, and it shows where in the trial the old wave hurt GDAR. It refits nothing but the §3 kernels.
+```
+
+**Resume:** (1) on his yes, write `scripts/32_evoked_steps.py` as in the block (the refused version is described above; outputs `out/32_evoked_steps.log`, `.png`, `.pdf`), run it, look at the PNG, `sls.check_figure`. (2) The bad-channel rule (review finding 1), questions first: act on a trial or on a channel in a trial (default: drop the trial, since GDAR needs every channel at every sample); the measure (default: a channel's coupling to its graph neighbours, blind to the models' gains); the cut (default: fixed from the coupling distribution of all sessions before any rerun, not the 0.90 chosen after seeing the gains). Then its method block and picture card. (3) The block SE (review finding 2), its own method block. (4) Then the reruns of L-2026-12-19-c's Resume, step 5, with the rule in place; the paper's §IV-F then says 3 ms.
+
 ### L-2026-12-19-d · Code and methods review: the paper's conclusion stands; channel 24 looks faulty in 13 early trials, model B's SE is too small, and the control example uses 2 vertices where the paper describes 3
 commit: 95973b2+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:** Aditya, 2026-12-19: "Do a code and methods review". Read `gdar_tp/` and `scripts/` against MATH and the paper; the page is `docs/REVIEW_2026-12-19.md`. New `scripts/33_review_checks.py` reads saved fits and the recordings (no refit) and writes `out/33_review_checks.log`, `.png` and `_traces.png`. No method changed and nothing in `gdar_tp/` was edited.

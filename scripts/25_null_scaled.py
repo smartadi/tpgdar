@@ -51,7 +51,7 @@ from gdar_tp.sym_tp import fit_gls_pooled, symmetric_basis, theta_of  # noqa: E4
 
 EVENTS = ("target onset", "go", "touch")
 SPANS = ((-500, 1500), (-300, 800), (-400, 600))   # ms around each event; must match s12.evoked_design (checked)
-BIN_MS = 9
+BIN_MS = s12.EVOKED_BIN_MS                         # script 12's kernel bin (MATH §3): 3 ms since 2026-12-21, 9 ms before
 N_LSTSQ = 10                                       # trials for the closed form against lstsq
 OUTDIR = os.path.join(ROOT, "out")
 OUT = os.path.join(OUTDIR, "25_null.npz")

@@ -144,8 +144,8 @@ phases and is not masked. The trials are split into $F = 5$ folds: within each r
 assigned to the folds in turn. Fold $f$ tests on its own trials and trains on the rest, $\mathcal{T}_{-f}$.
 
 **D10. Two versions of the data** (§3). "Evoked left in" uses $x$ as above. "Evoked removed" subtracts a ridge fit of event-locked
-kernels (target, go and touch, per reach direction, 9 ms bins), fitted on the training trials of each fold (on all trials for the
-full-data fits): $x \leftarrow x - Z\beta$.
+kernels (target, go and touch, per reach direction, one value per 3 ms sample since 2026-12-21; 9 ms bins before), fitted on the
+training trials of each fold (on all trials for the full-data fits): $x \leftarrow x - Z\beta$.
 
 **D11. Sufficient statistics** (§0, §2.4). For bin $g$, over the training targets,
 
@@ -321,16 +321,16 @@ and approved for synthetic checks only (2026-12-04, §15.9); A and B on the reco
 
 | choice | default | § | status (§13) |
 |---|---|---|---|
-| preprocessing and graph | D2 to D4 | 1.1 | not yet approved |
+| preprocessing and graph | D2 to D4 | 1.1 | preprocessing approved 2026-12-21; the graph threshold (D4) was not asked |
 | step mask | D8 | 1.1 | approved 2026-11-23; default 2026-12-01 |
-| 16 warped bins | D6 | 2.3 | not yet approved |
+| 16 warped bins | D6 | 2.3 | approved 2026-12-21 |
 | overlap | $\Delta = 1$ | 2.4 | approved 2026-11-23; default 2026-12-01 |
-| evoked kernels | D10 | 3 | not yet approved |
-| model class and GLS estimator | M1, O1 | 4 | not yet approved |
-| TP model and joint fit (free coordinates) | M2, O2 | 5, 6 | Φ-step numerics approved 2026-11-05; the rest not yet approved |
-| lags | $K = 16$ | 8.4 | not yet approved (the top of the grid tried) |
+| evoked kernels | D10 | 3 | approved 2026-12-21 with 3 ms bins; the evoked-removed results are still from 9 ms bins |
+| model class and GLS estimator | M1, O1 | 4 | approved 2026-12-21 (4.1 to 4.3) |
+| TP model and joint fit (free coordinates) | M2, O2 | 5, 6 | joint fit approved 2026-12-21; Φ-step numerics 2026-11-05 |
+| lags | $K = 16$ | 8.4 | approved 2026-12-21 (the top of the grid tried) |
 | rank | $r = 2, 3$ | 5 | set by hand; not in the register |
-| scoring: likelihood, 1% shrink, 5 folds | O4 | 8 | not yet approved |
+| scoring: likelihood, 1% shrink, 5 folds | O4 | 8 | approved 2026-12-21 (8.1 to 8.3) |
 | convex form on $r + 1$ vertices | M2, O3 | 9.6 | approved 2026-11-22 |
 | rotation rule | O3 item 4 | 9.6 | approved 2026-11-22 |
 | single-trial weights | O5 | 10 | approved 2026-11-05 |
@@ -402,7 +402,9 @@ Code: `scripts/12_tp_vs_gdar_ios.py: load`, `scripts/14_tp_vertices_days.py: loa
 5,740 to 12,452 (unlit) and 6,227 to 12,132 (lit) in the other bins; with $\Delta = 1$ (§2.4) its weighted count, its own samples plus
 the shares it borrows from its neighbours, is 1,233 and 1,266. On 08-23 the step mask leaves plan 1/4 with 3,512 targets (`cache/14_run_overlap1_mask.log`).
 
-**Status:** not yet approved.
+**Status:** exclusions, decimation and centring approved by Aditya 2026-12-21, "Approve" (number 1 of
+`docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a). The graph threshold was not on that page. The step mask has its own approval
+(above).
 
 ### 1.2 OS-Pulse rules (scripts 10 and 11)
 
@@ -448,7 +450,8 @@ Each phase interval $[a, b)$ of §2.1 is cut into 4 equal fractions of its own d
 $q = \min\big(\lfloor 4 (t - a)/(b - a) \rfloor, 3\big)$, $\text{label} = 4 \cdot \text{phase} + q$, for $t \le 1400$. For post, $b = \text{touch} + 500$ even when samples past 1400 ms
 are cut, so late-touch trials have a short or empty post 4/4. $p_{\text{grid}} = (0, \ldots, 15)$, named "hold 1/4" to "post 4/4".
 
-**Status:** not yet approved.
+**Status:** approved by Aditya 2026-12-21, "Approve" (number 2 of `docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a). §2.1 and
+§2.2 are not yet approved.
 
 ### 2.4 Overlapping bins (scripts 13, 14 and 18, `--overlap Δ`, default $\Delta = 1$ since 2026-12-01; `gdar_tp/bins.py`)
 
@@ -507,8 +510,11 @@ The task-evoked response is an input the model doesn't have, and a state-depende
 variant subtracts a linear fit of event-locked kernels first.
 
 **Design** (`evoked_design`). For event $e \in \lbrace \text{target onset } (t = 0), \text{go}, \text{touch} \rbrace$, window $[\text{lo}_e, \text{hi}_e)$ = [−500, 1500), [−300, 800),
-[−400, 600) ms, and 9 ms bins: a sample at time $t$ of a trial with direction $d$ and event time $t_e$ gets a 1 in column
-$(e, d, \lfloor (t - t_e - \text{lo}_e)/9 \rfloor)$ when that bin index lies in $0..\lfloor (\text{hi}_e - \text{lo}_e)/9 \rfloor - 1$. $Z$ is sparse, $(\text{trials} \times \text{samples}) \times \text{columns}$.
+[−400, 600) ms, and bins of $\Delta$ ms: a sample at time $t$ of a trial with direction $d$ and event time $t_e$ gets a 1 in column
+$(e, d, \lfloor (t - t_e - \text{lo}_e)/\Delta \rfloor)$ when that bin index lies in $0..\lfloor (\text{hi}_e - \text{lo}_e)/\Delta \rfloor - 1$. $Z$ is sparse, $(\text{trials} \times \text{samples}) \times \text{columns}$.
+$\Delta = 3$ ms, the sampling step, since 2026-12-21 (`EVOKED_BIN_MS` in script 12): one kernel value per sample, 666, 366 and 333
+values per event and 1,365 per reach direction; 5,460 per channel on 11-12, which has 4 reach directions. Before, $\Delta = 9$ ms:
+455 values per reach direction, 1,820 per channel (`out/31_approval_numbers.log`, part 4).
 
 **Fit** (`remove_evoked`), on training trials only, every channel at once:
 
@@ -524,14 +530,35 @@ Held-out scores refit $\beta$ on the training trials of each fold (scripts 12, 1
 trials: script 12's interpretation operators and split-half check, and the vertex fits of scripts 13 and 14. The kernels sit at
 each trial's own go and touch, so the removed data carry those event times (why script 18 skips its timing test for this variant).
 
-**Status:** not yet approved. The design follows `iosreach lti_stim`.
+**Status:** approved by Aditya 2026-12-21, "Approve", with $\Delta = 3$ ms (number 3 of `docs/APPROVALS_PAPER_2026-12-19.md`; gate
+block "fit the evoked-response kernels with one value per 3 ms sample in place of one per 9 ms (MATH §3), check it first, then rerun
+every result that uses them", in L-2026-12-19-c; L-2026-12-21-a). The design followed `iosreach lti_stim` until then.
 
-**On hold since 2026-12-19 (L-2026-12-19-c).** A 9 ms bin covers three samples, so the subtracted wave $Z \beta$ is constant for three
-samples and then jumps. GDAR predicts one sample ahead and cannot predict a jump. On 11-12 GDAR's held-out log-likelihood is −41.639
-nats per sample with the evoked response left in and −45.642 with it removed (`cache/12b_run.log`, $K = 16$), and the removal leaves a
-gain on data whose network is fixed (§8.7). Proposed to Aditya, not approved and not coded: 3 ms bins, one kernel value per sample,
-everything else unchanged (number 3 of `docs/APPROVALS_PAPER_2026-12-19.md`). Until that is settled, treat every evoked-removed number
-and both nulls (§8.7, §15.12) as provisional. Both nulls take their network, noise and waves from this removal.
+**Why the bin changed (L-2026-12-19-c).** A 9 ms bin covers three samples, so the subtracted wave $Z \beta$ was constant for three
+samples and then jumped. GDAR predicts one sample ahead and cannot predict a jump. On 11-12 GDAR's held-out log-likelihood was
+−41.639 nats per sample with the evoked response left in and −45.642 with it removed (`cache/12b_run_9ms.log`, $K = 16$), and the
+removal left a gain on data whose network is fixed (§8.7). With $\Delta = 3$ ms the wave has no steps inside a window; small jumps
+remain where a window begins or ends. The checks set before any rerun, and their results, are in "The 3 ms checks" below. Until
+the reruns are done, every evoked-removed number in RESULTS.md and the paper, and both nulls (§8.7, §15.12), come from 9 ms bins.
+Both nulls take their network, noise and waves from this removal. The 9 ms outputs are kept as `cache/*_9ms.*` and
+`out/*_9ms.*`.
+
+**The 3 ms checks (2026-12-21, L-2026-12-21-a).** Set in the approved block before any rerun; the limits, +0.005 and 1 nat per
+sample, were Claude's choice.
+
+1. The simulated network that never changes, without a wave (§8.7; script 13 `--null-nowave --overlap 0 --no-mask`), evoked
+   removed: rank 3 gain −0.0058 (fold SE 0.0002) and rank 2 −0.0024 (0.0002). With 9 ms bins they were +0.0207 (0.0004) and
+   +0.0205 (0.0003); with the response left in −0.0058 (0.0003) and −0.0029 (0.0001). Below +0.005: passed. Only the bin width
+   differs between the runs, so the 9 ms steps made the gain of §8.7 (`cache/13_run_nullnowave.log`, `_9ms.log`).
+2. GDAR's held-out log-likelihood on 11-12, response removed, $K = 16$, four phases (script 12b): −42.165 nats per sample,
+   against −41.639 left in and −45.642 with 9 ms bins. Within 1 of −41.639: passed. TP rank 2's gain is +0.1390 (hold +0.261),
+   against +0.1379 (+0.244) left in and +0.2177 (+0.597) with 9 ms bins (`cache/12b_run.log`, `_9ms.log`).
+3. The figure of the old and the new wave (script 32): the method gate stopped the script on 2026-12-21, after a background
+   job's notice reached the session following Aditya's approval. It waits for a new approval.
+
+Not one of the checks: at $K = 24$ and 32 the removal still differs from leaving the response in. GDAR's log-likelihood is
+−41.007 and −40.830 against −39.459 and −38.652, and TP rank 2's gain in hold is +0.572 and +0.856 against +0.215 and +0.224
+(9 ms bins: +0.646 and +0.701). Not explained. Every result in the paper uses $K = 16$.
 
 ## 4. GDAR baseline: Felix's model and estimator
 
@@ -577,7 +604,8 @@ metric. A strict-diffusion form $A_k = a_k I - b_k L$ ($L$ the graph Laplacian) 
 **Differs:** `pick_ridge` validates on fold 1, which is later a test fold (review M1, `docs/REVIEW_2026-11-06.md` §3). It affects
 the edge-wise rows only.
 
-**Status:** not yet approved (4.1 to 4.3 reimplemented 2026-11-02 and 4.4 written 2026-10-26, both before the gate).
+**Status:** 4.1 to 4.3 approved by Aditya 2026-12-21, "Approve" (number 4 of `docs/APPROVALS_PAPER_2026-12-19.md`,
+L-2026-12-21-a; reimplemented 2026-11-02, before the gate). 4.4 (written 2026-10-26) is not yet approved.
 
 ## 5. The TP-GDAR model
 
@@ -679,7 +707,9 @@ orthonormal columns by QR (`_normalize_gauge`). $n_{\text{iter}}$ 200, tol 1e-8 
 symmetric learner rescales (§6.4). The choice matters for the convex form (§9.1). `MODEL.md` §1's validated ridge also applies to
 the edge-wise class only (§4.2).
 
-**Status:** 6.3's numerics (block assembly, Cholesky, the CPU route) approved 2026-11-05 (§13). The rest is not yet approved.
+**Status:** 6.1 to 6.7 approved by Aditya 2026-12-21, "Approve" (number 5 of `docs/APPROVALS_PAPER_2026-12-19.md`,
+L-2026-12-21-a), with the `pooled` start alone on the recordings. 6.3's numerics (block assembly, Cholesky, the CPU route) were
+approved 2026-11-05 (§13). 6.8, the edge-wise learner, is not yet approved.
 
 ## 7. Low-rank alternatives kept as baselines
 
@@ -757,7 +787,10 @@ $h$'s training data (seen, for reference). Each is scored on bin $h$ of the test
 same sum-to-one rank 3 model scores +0.214 / +0.313 with its own $\Sigma$ (review checks, 2026-11-05) and +0.156 / +0.207 with GDAR's
 (script 18's clock row before 2026-11-22, `cache/18_run.2026-11-05.log`).
 
-**Status:** §8.6's shared $\Sigma$ approved 2026-11-05 (§13). The rest is not yet approved.
+**Status:** §8.1 to 8.3 approved by Aditya 2026-12-21, "Approve" (number 6 of `docs/APPROVALS_PAPER_2026-12-19.md`: each model's
+own $\Sigma$ in the paper's Table III, one shared $\Sigma$ in its model B section), and §8.4's $K = 16$ (number 7), L-2026-12-21-a.
+§8.6's shared $\Sigma$ approved 2026-11-05 (§13). Of §8.5, the fold SE was in number 6's text; script 12's trial SE and Wilcoxon
+test and script 13's jackknife SE are not yet approved.
 
 ### 8.7 Null test for the evoked response (`scripts/20_null_evoked.py`; script 13 `--null`, `--null-nowave`)
 
@@ -775,7 +808,8 @@ trial $n$'s fitted wave with its own go, touch and direction. Each simulated tri
 $y$ alone (`--null-nowave`), checks that no wave gives no gain. Since the null data have no state change, a TP-GDAR gain over GDAR on
 them comes from the wave. Result (RESULTS.md, 2026-11-23): this holds with evoked left in ($y$ alone: rank 3 −0.0058). With evoked
 removed the null gains +0.0207 at rank 3 with or without the wave, so there the removal step itself leaves a gain; not explained.
-Suspected cause, not tested: the 9 ms steps of the subtracted wave (§3, On hold).
+The cause was the 9 ms steps of the subtracted wave: with 3 ms kernels the gain is −0.0058 (0.0002) at rank 3 (2026-12-21, §3,
+"The 3 ms checks"). The other results here, and both nulls' data, are from 9 ms bins until the reruns.
 
 **Status:** approved by Aditya 2026-11-23, "Approve" (gate block "add scripts/20_null_evoked.py, which builds the null data you
 approved as (b)").
@@ -1031,7 +1065,8 @@ phase_db`).
 A vertex's edge map is its operator summed over lags, $\sum_k A_k$. Script 14's "move-minus-rest" map is the rank 2 movement vertex's
 map less the other vertex's (`14: rank2`). The movement vertex has the largest mean weight over the 4 move bins. From 2026-11-22
 rank 2 has 3 vertices (§9.6), and the rest vertex is, of the other two, the one with the largest mean weight over the 4 hold bins.
-That rule is a generalisation made while coding and is not yet approved.
+That rule was a generalisation made while coding; Aditya approved it 2026-12-21, "Approve" (number 8 of
+`docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a).
 
 ### 11.5 h-step VAF
 
@@ -1046,7 +1081,7 @@ steps (review M5).
 The correlation between $\Theta(p) - \Theta_{\text{GDAR}}$ (all entries) from two disjoint random halves of the trials, 5 repeats (script 12). With
 evoked removed the kernels are fitted on all trials first, which inflates it.
 
-**Status:** §11.3 approved 2026-11-05 (§13). The rest is not yet approved.
+**Status:** §11.3 approved 2026-11-05 and §11.4's rest vertex 2026-12-21 (§13). The rest is not yet approved.
 
 ## 12. Control (9-node synthetic example, scripts 15 to 17)
 
@@ -1069,6 +1104,11 @@ A_v Q + B_c Y & \alpha Q
 Then $F = Y Q^{-1}$, and with $P = Q^{-1}$: $(A_v + B_c F)^\top P (A_v + B_c F) \prec \alpha^2 P$ at every vertex, so one gain gives decay rate $\alpha$ for any
 $p$ schedule inside the polytope. Objective: minimise $\mathrm{tr}\thinspace Q$, or (`min_gain`) minimise $t$ with $[[t I, Y], [Y^\top, I]] \succeq 0$ and $Q \preceq q_{\max} I$.
 
+**Vertices in the 9-node example (scripts 15 and 16).** The LMI is solved on two vertices, not on §9.6's regular simplex of
+$r + 1 = 3$: the rank 2 fit's vertices from `polytope_vertices` (§9.1 to 9.3). After the sum-to-one projection the bins lie on a
+line, and its two end bins are the vertices. The polytope is the segment between them, and the guarantee covers the projected
+family $W_a \Phi$. Found in the review of 2026-12-19 (`docs/REVIEW_2026-12-19.md`, finding 3); approved in this form 2026-12-21.
+
 ### 12.3 Checks
 
 Worst closed-loop spectral radius over the vertices. `lmi_residual` $= \max_v \lambda_{\max}((A_v + B_c F)^\top P (A_v + B_c F) - \alpha^2 P)$ with
@@ -1083,41 +1123,49 @@ $z(t+1) = z(t) + r(t) - x(t)$, $u(t) = F_x \xi(t) + F_z z(t)$; the augmented sys
 
 $S(p) = S_0 + p S_1 + p^2 S_2$, $1 \le p \le 2$.
 
-**Status:** §12.5 approved 2026-11-05 (§13). §12.1 to §12.4 not yet approved.
+**Status:** §12.1 to 12.3 approved by Aditya 2026-12-21, "Approve", for the 9-node example only and on its two vertices (number 9
+of `docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a); the use in §16 had its own approval (2026-12-16). §12.5 approved 2026-11-05
+(§13). §12.4 is not yet approved.
 
 ## 13. Approval register
 
 Approvals came through the method gate: a decision block in chat, then Aditya's next message. Dates are local (Pacific); the
 transcripts stamp UTC. Each row below gives the words. The research-log entries of the approvals from 2026-11-21 on carry the
 `Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a,
-L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
+L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b, L-2026-12-21-a); the earlier ones don't.
 
 | § | What | Status | Date | Aditya's words | Gate block (its first line) | Log |
 |---|---|---|---|---|---|---|
-| 1.1 | IOS Reach preprocessing | not yet approved | | | | L-2026-11-02-a |
+| 1.1 | IOS Reach preprocessing: exclusions, decimation, centring (not the graph threshold) | approved | 2026-12-21 | "Approve" | the nine methods of `docs/APPROVALS_PAPER_2026-12-19.md`, number 1 ("Approve" accepts every row) | L-2026-11-02-a, L-2026-12-21-a |
 | 1.1 | step mask (`--mask`, scripts 13 and 18) | approved | 2026-11-23 | "Approve" | "add scripts/20_null_evoked.py, which builds the null data you approved as (b); keep the step mask (a) and the --null options already added to scripts 13 and 18" | L-2026-11-23-c |
 | 1.1, 2.4 | default fit: $\Delta = 1$ overlapping bins with the step mask, scripts 13, 14 and 18 (`--overlap 0 --no-mask` for the old fit) | approved | 2026-12-01 | "ok lets finalize the method, dont do the ppt anymore" | "make 1-bin overlapping bins plus the step mask the default fit in scripts 13, 18 and 14" | L-2026-12-01-a |
 | 8.7 | null test: fixed GDAR plus each trial's real evoked wave | approved | 2026-11-23 | "Approve" | same block | L-2026-11-23-c |
 | 1.2 | OS-Pulse rules | not yet approved | | | | L-2026-10-26-b |
-| 2 | phases, go-locked bins, warped bins | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-a |
+| 2.1, 2.2 | phases, go-locked bins | not yet approved | | | | L-2026-11-02-a |
+| 2.3 | 16 warped bins | approved | 2026-12-21 | "Approve" | the same page, number 2 | L-2026-11-04-a, L-2026-12-21-a |
 | 2.4 | overlapping bins: weights split over a window of $\Delta$ bins, across events; scoring by the own bin | approved | 2026-11-23 | "Approve" | "fit each bin's operator on its own samples plus part of its left and right neighbours' (crossing target, go and touch), with borrowed samples' weight split; predict each sample with its own bin's operator" | L-2026-11-23-b |
-| 3 | evoked kernels | not yet approved | | | | L-2026-11-02-a |
-| 4 | GDAR model and GLS estimator; edge-wise class | not yet approved | | | | L-2026-11-02-a, L-2026-10-26-b |
+| 3 | evoked kernels with $\Delta = 3$ ms, one value per sample (9 ms before); the checks first, then the reruns | approved | 2026-12-21 | "Approve" | "fit the evoked-response kernels with one value per 3 ms sample in place of one per 9 ms (MATH §3), check it first, then rerun every result that uses them" (the same page, number 3) | L-2026-12-19-c, L-2026-12-21-a |
+| 4.1 to 4.3 | GDAR model and GLS estimator | approved | 2026-12-21 | "Approve" | the same page, number 4 | L-2026-11-02-a, L-2026-12-21-a |
+| 4.4 | edge-wise class | not yet approved | | | | L-2026-10-26-b |
 | 5 | TP-GDAR model | not yet approved | 2026-11-05 | "so for now lets stick with joint fit setup" (context, not a gate approval) | | L-2026-11-05-f |
 | 6.3 | $\Phi$-step numerics: block assembly, Cholesky, CPU | approved | 2026-11-05 | "Approve" | "skip the GPU port for now, speed up the CPU fit, and apply the Σ fix you approved" | L-2026-11-05-d |
-| 6 (rest) | objective, W-step, gauge, starts, stopping | not yet approved | | | | L-2026-11-02-a, L-2026-11-04-d |
+| 6 (rest) | objective, W-step, gauge, the pooled start on the recordings, stopping | approved | 2026-12-21 | "Approve" | the same page, number 5 | L-2026-11-02-a, L-2026-11-04-d, L-2026-12-21-a |
 | 7 | baselines | not yet approved | | | | L-2026-11-04-l |
 | 8.6 | GDAR's $\Sigma$ for every leave-one-bin-out row | approved | 2026-11-05 | "Approve" | "which Σ scores the leave-one-bin-out rows in `scripts/12_tp_vs_gdar_ios.py`" | L-2026-11-05-d |
-| 8 (rest) | likelihood, 1% shrink, folds, $K$, SEs | not yet approved | | | | L-2026-11-02-a |
-| 9.1 to 9.4 | convex form of the free fit and its vertices | not yet approved | | | | L-2026-11-04-a |
+| 8.1 to 8.3 | likelihood, 1% shrink, folds; each model's own $\Sigma$ in Table III and one shared $\Sigma$ in the model B section; the fold SE | approved | 2026-12-21 | "Approve" | the same page, number 6 | L-2026-11-02-a, L-2026-12-21-a |
+| 8.4 | $K = 16$ | approved | 2026-12-21 | "Approve" | the same page, number 7 | L-2026-11-02-a, L-2026-12-21-a |
+| 8.5 (rest) | script 12's trial SE and Wilcoxon test, script 13's jackknife SE | not yet approved | | | | L-2026-11-02-a |
+| 9.1 to 9.3, rank 2 | two vertices, the end bins after the sum-to-one projection, for the 9-node control example only | approved | 2026-12-21 | "Approve" | the same page, number 9, in the form the review of 2026-12-19 found (finding 3) | L-2026-12-19-d, L-2026-12-21-a |
+| 9.1 to 9.4 (rest) | convex form of the free fit and its vertices, other uses | not yet approved | | | | L-2026-11-04-a |
 | 9.5 | vertex form fitted directly, spread penalty, $\mu$ chosen inside training folds | approved | 2026-11-21 | "Approve" | "fit TP-GDAR in vertex form, with the weights on the simplex inside the fit and a penalty on how far apart the vertices are" | L-2026-11-21-c |
 | 9.6 | regular-simplex hull on $r + 1$ vertices of the free fit, rotation and tightness as parameters; used in scripts 13, 14, 18 | approved | 2026-11-22 | "Approve" | "in scripts 13, 14 and 18, write the free rank-r joint fit exactly with r + 1 states that form a regular simplex, with rotation and tightness as its parameters" | L-2026-11-22-a |
 | 9.6 | rotation rule: smallest tight simplex with every vertex stable, $\tau = 1$; least unstable if none | approved | 2026-11-22 | "Approve" | "in MATH §9.6, pick the hull's rotation as the smallest tight simplex whose vertices are all stable; tightness stays at 1" | L-2026-11-22-b |
-| 11.4 | rest vertex of script 14 with 3 vertices (largest mean hold weight) | not yet approved | | | | L-2026-11-22-a |
+| 11.4 | move-minus-rest edge map; rest vertex of script 14 with 3 vertices (largest mean hold weight) | approved | 2026-12-21 | "Approve" | the same page, number 8 | L-2026-11-22-a, L-2026-12-21-a |
 | 10 | single-trial weights and tests | approved | 2026-11-05 | "Approve" (twice) | "how to tell whether the rank 3 states can be found on a single trial"; "how to test whether the rank 3 states can be found on a single held-out trial, without the task clock" | L-2026-11-05-f |
 | 11.3 | data spectrum by phase | approved | 2026-11-05 | "Approve" | "not a model-fit change, in my view: this is how to compute the per-phase spectrum for the slides, and nothing gets fitted" | L-2026-11-05-a |
-| 11 (rest) | model spectrum, radius, edge maps, VAF, reliability | not yet approved | | | | L-2026-11-02-a |
-| 12.1 to 12.4 | companion lift, LMI, checks, integral action | not yet approved | | | | L-2026-11-04-d, k |
+| 11 (rest) | model spectrum, radius, VAF, reliability | not yet approved | | | | L-2026-11-02-a |
+| 12.1 to 12.3 | companion lift, LMI, checks, for the 9-node example on its two vertices | approved | 2026-12-21 | "Approve" | the same page, number 9 | L-2026-11-04-d, k, L-2026-12-21-a |
+| 12.4 | integral action | not yet approved | | | | L-2026-11-04-k |
 | 12.5 | slide 10's example model | approved | 2026-11-05 | "Approve" | "what model to use for the rank 3 worked example on slide 10" | L-2026-11-05-c |
 | 15.3, 15.7 | model B coded (`gdar_tp/binless.py`); synthetic checks 1, 2 and 4 (`scripts/21_binless_synthetic.py`, `tests/test_binless.py`); as coded in §15.9 | approved | 2026-12-04 | "Approve" | "code model B of MATH §15.3 and run §15.7's synthetic checks 1, 2 and 4, on simulated data only" | L-2026-12-04-b (code), L-2026-12-04-c (results) |
 | 15.10 | check 3: $w$ and $\mu$ chosen on folds 2 to 4 against fold 1, only among pairs whose vertices are all stable, on synthetic sets 1, 2, 3a, 3b (`scripts/22_binless_check3.py`; picture card `docs/method-cards/L-2026-12-10-a.png`) | approved | 2026-12-10 | "Approve" | "choose model B's window w and spread penalty μ inside the training trials, only among settings whose 4 vertices are all stable, and test that choice on four synthetic sets (check 3, MATH §15.10)" | L-2026-12-07-c (write-up), L-2026-12-10-a (code), L-2026-12-10-b (results) |
@@ -1132,9 +1180,11 @@ L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b); the earlier ones don't.
 Gate blocks waiting for an answer: the restructure, phases 1 and 2 (2026-11-07), and the R1 to R8 bug fixes (2026-11-10), both in
 `docs/REVIEW_2026-11-06.md`.
 
-Asked on 2026-12-19, waiting for an answer: the nine methods the paper marks not approved, on one page,
-`docs/APPROVALS_PAPER_2026-12-19.md`. They are §1.1 (preprocessing), §2.3, §3, §4.1 to 4.3, §6, §8.1 to 8.3, §8.4 ($K$), §11.4 and §12.1 to
-12.3. Eight are put forward as they are; §3 with a change (its block is in L-2026-12-19-c).
+Answered on 2026-12-21, "Approve": the nine methods the paper marked not approved, on one page,
+`docs/APPROVALS_PAPER_2026-12-19.md` (asked 2026-12-19). They are §1.1 (preprocessing), §2.3, §3, §4.1 to 4.3, §6, §8.1 to 8.3,
+§8.4 ($K$), §11.4 and §12.1 to 12.3. Eight were approved as they are; §3 with $\Delta = 3$ ms (its block is in L-2026-12-19-c);
+§12.1 to 12.3 on the two vertices the example uses (§12.2). The question Aditya answered also named that two-vertex form
+(L-2026-12-21-a).
 
 ## 14. Open method questions
 
@@ -1149,6 +1199,8 @@ Each needs Aditya's decision through the gate. The current method is listed firs
    form". The first part now states the model in convex form only (M2). The default fit still computes in the free coordinates
    (O2) and writes its operators exactly in the convex form (O3).*
 2. **One $\Sigma$ rule for every table** (§8.2): own $\Sigma$ per model, or GDAR's $\Sigma$ for all.
+   *2026-12-21: settled for the paper. Aditya approved each model's own $\Sigma$ in Table III and one shared $\Sigma$ in the model B
+   section (§8.2, number 6 of `docs/APPROVALS_PAPER_2026-12-19.md`).*
 3. **The rank 3 vertex rule** (§9.3): the hull-edge triangle; the true minimum-area enclosing triangle; or vertices chosen under
    graph constraints so that no vertex dominates, keeping the convex hull (Aditya's next ask, 2026-11-05).
    *2026-11-21: §9.5's spread penalty is the first such rule ("dominate" read as a vertex far outside the data). Bounds on each
@@ -1164,8 +1216,11 @@ Each needs Aditya's decision through the gate. The current method is listed firs
    0.91 evoked left in and 0.98 removed, and every fold's vertices are stable (`cache/18_run_overlap1_mask.log`).*
 4. **Gauge** (§6.4): unit-RMS columns or orthonormal columns. It matters only through §9.1.
 5. **$K = 16$ at the top of the CV grid** (§8.4); GDAR's held-out $\ell$ still rises at $K = 32$.
+   *2026-12-21: approved as a choice, not an optimum (number 7 of the approvals page); the paper says so.*
 6. **The 1% shrink of the scoring $\Sigma$** (§8.2).
+   *2026-12-21: approved as part of §8.1 to 8.3 (number 6); its effect was not measured.*
 7. **Starts** (§6.5): pooled only, or pooled and svd, on real data.
+   *2026-12-21: pooled only on the recordings, approved with §6 (number 5).*
 8. **Masking** (§1.1): the `noart` steps at target onset; the near-empty plan 1/4 bin on 11-11.
    *The step mask was approved on 2026-11-23 and became the default on 2026-12-01. Still open: plan 1/4 on 11-11 keeps 246 unlit and
    228 lit targets (1,233 and 1,266 weighted with $`\Delta = 1`$).*
@@ -1173,11 +1228,13 @@ Each needs Aditya's decision through the gate. The current method is listed firs
    concatenates; the soft sum-to-one in `_barycentric`; the hold operator inside h-step VAF).
 10. **Strict diffusion or edge-wise** (§4.4), open since stage 1. The IOS work uses Felix's symmetric class instead of either.
 11. **The rest vertex of script 14** (§11.4): with 3 or more vertices, the vertex with the largest mean hold weight. Made while
-    coding, not approved.
+    coding. *Approved 2026-12-21 (number 8 of the approvals page).*
 12. **The gain the evoked removal leaves on the null** (§8.7): +0.0207 at rank 3 with evoked removed, with or without the wave.
     Not explained.
     *2026-12-19: suspected cause, the kernels' 9 ms bins, which make the subtracted wave move in steps (§3). The test is 3 ms bins on
     the null without a wave; it waits for Aditya's approval (L-2026-12-19-c).*
+    *2026-12-21: approved and tested. With 3 ms kernels the rank 3 gain on this null is −0.0058 (0.0002), so the 9 ms steps
+    made it (§3, "The 3 ms checks").*
 13. **Bins or no bins, and how events enter** (§15, proposed 2026-12-03): the clock without bins (A), or weights read from the
     data with brief event kicks as inputs (B).
 
@@ -1381,7 +1438,7 @@ known. Listed for the general API (`docs/API_PLAN.md`).
 | | what is modelled | what the network sees |
 |---|---|---|
 | evoked left in (now) | nothing; the changing operator can take it up | the whole wave |
-| evoked removed (§3, now) | free kernels per event and reach direction, 9 ms bins over windows up to 2 s, fitted and subtracted before the fit | none of the fitted wave |
+| evoked removed (§3, now) | free kernels per event and reach direction, one value per 3 ms sample (9 ms bins before 2026-12-21) over windows up to 2 s, fitted and subtracted before the fit | none of the fitted wave |
 | kicks (proposed) | $b_{q,\ell}$ for $L$ samples after each event, inside the model | the kick, which it spreads and damps |
 
 On the §8.7 null (fixed network plus each trial's wave, $\Delta = 1$, masked) the clock fit gains +0.0214 at rank 3, against

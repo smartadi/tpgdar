@@ -1000,6 +1000,8 @@ channel: recordings 955, null 773, wave alone 53 µV².
   exactly. The +0.02 that remains has no state change to find, which points to the removal step itself; not checked further.
   *2026-12-19: suspected cause, not tested: the kernels' 9 ms bins, which make the subtracted wave move in steps (MATH §3, L-2026-12-19-c).
   Every evoked-removed number and the nulls in this file are provisional until that is settled.*
+  *2026-12-21: confirmed. With one kernel value per 3 ms sample the fixed network alone gains −0.0058 (0.0002) at rank 3 with the
+  response removed (the last section of this file).*
 - The null fit still has a hold vertex (0.91 at hold 1/4) and a move vertex (0.67 mean over move, 0.73 at post 3/4), and a third
   that peaks at plan 1/4 (1.00), right after target. Its simplex is smaller: size 0.150 against 0.478. So the hold/move weight
   pattern alone does not show a changing network; the size of the gain is the better test.
@@ -1155,3 +1157,30 @@ SE over trials, differences paired):
 - The run stopped once, out of memory, after 108 of 120 fits, and was resumed from its saved fits (L-2026-12-14-e).
 
 Full numbers and caveats: MATH §15.12, Results. Explainer: `docs/explainers/null-1112.md`.
+
+## Evoked kernels with one value per 3 ms sample: checks 1 and 2 (`13 --null-nowave`, `12b`), 2026-12-21
+
+Aditya approved one kernel value per 3 ms sample in place of 9 ms bins (MATH §3, L-2026-12-21-a). The block set two checks
+before any rerun. The 9 ms runs are kept as `cache/*_9ms.*` and `out/*_9ms.*`.
+
+| | evoked left in | removed, 9 ms bins | removed, 3 ms |
+|---|---|---|---|
+| fixed network, no wave: rank 2 / rank 3 gain (fold SE) | −0.0029 (0.0001) / −0.0058 (0.0003) | +0.0205 (0.0003) / +0.0207 (0.0004) | −0.0024 (0.0002) / −0.0058 (0.0002) |
+| 11-12, GDAR's held-out log-likelihood, $K = 16$ (nats per sample) | −41.639 | −45.642 | −42.165 |
+| 11-12, TP rank 2 gain, $K = 16$, four phases | +0.1379 | +0.2177 | +0.1390 |
+| the same in hold / plan / move / post | +0.244 / +0.011 / +0.184 / +0.115 | +0.597 / +0.023 / +0.144 / +0.130 | +0.261 / −0.004 / +0.193 / +0.111 |
+
+- Check 1 passed (limit: below +0.005). On a network that never changes, the removal no longer gives TP-GDAR a gain. Only the
+  bin width differs between the two removed runs, so the +0.02 of 2026-11-23 came from the 9 ms steps.
+- Check 2 passed (limit: within 1 of −41.639).
+- At $K = 16$ the removed variant's TP gain is close to the left-in one, overall and in each phase. The extra hold gain of the
+  9 ms removal is gone.
+- At $K = 24$ and 32 the removal still differs from leaving the response in. GDAR's log-likelihood is −41.007 and −40.830
+  against −39.459 and −38.652, and TP rank 2's hold gain is +0.572 and +0.856 against +0.215 and +0.224 (9 ms bins: +0.646 and
+  +0.701). Not explained. The paper uses $K = 16$ only.
+- Check 3, the figure of the two waves, is not made: the method gate stopped its script (L-2026-12-21-a).
+- Every other evoked-removed number in this file, and both nulls, still come from 9 ms bins. The reruns wait for a rule on bad
+  channels (`docs/REVIEW_2026-12-19.md`, finding 1).
+
+Sources: `cache/13_run_nullnowave.log` and `cache/13_run_nullnowave_9ms.log` (rows 1); `cache/12b_run.log` and
+`cache/12b_run_9ms.log`, the order runs (rows 2 to 4).

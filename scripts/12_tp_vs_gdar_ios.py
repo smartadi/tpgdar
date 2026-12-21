@@ -66,6 +66,7 @@ FIG = os.path.join(ROOT, "figures")
 DEC = 3
 FS = 1000.0 / DEC
 BAD = [29]                  # B14 on Hydrogen, as in iosreach/scripts/lti_phase.py
+EVOKED_BIN_MS = 3           # one evoked kernel value per 3 ms sample (MATH §3); 9 ms before 2026-12-21, approved by Aditya 2026-12-21
 GRAPH_TH = 1.5
 NFOLD = 5
 KS = (1, 2, 3, 5, 8, 12, 16)
@@ -141,17 +142,22 @@ def folds(ang, seed=0):
     return f
 
 
-def evoked_design(D):
-    """Sparse per-direction target/go/touch kernels, 9 ms bins, as in iosreach lti_stim."""
+def evoked_design(D, bin_ms=None):
+    """Sparse per-direction target/go/touch kernels, one value per ``bin_ms`` (default EVOKED_BIN_MS; MATH §3).
+
+    Bins of 9 ms as in iosreach lti_stim until 2026-12-21; one per 3 ms sample since (approved by Aditya 2026-12-21).
+    ``bin_ms = 9`` rebuilds the old design, for comparison only (script 32).
+    """
     import scipy.sparse as sp
+    bin_ms = EVOKED_BIN_MS if bin_ms is None else bin_ms
     t, go, touch, ang = D["t"], D["go"], D["touch"], D["ang"]
     n, T = len(go), len(t)
     dirs = np.unique(ang)
     rows, cols, off = [], [], 0
     for ev, lo, hi in ((np.zeros(n), -500, 1500), (go, -300, 800), (touch, -400, 600)):
-        nb = int((hi - lo) // 9)
+        nb = int((hi - lo) // bin_ms)
         for k in range(n):
-            b = np.floor((t - ev[k] - lo) / 9).astype(int)
+            b = np.floor((t - ev[k] - lo) / bin_ms).astype(int)
             s = np.where((b >= 0) & (b < nb))[0]
             rows.append(k * T + s)
             cols.append(off + np.searchsorted(dirs, ang[k]) * nb + b[s])
