@@ -553,8 +553,8 @@ sample, were Claude's choice.
 2. GDAR's held-out log-likelihood on 11-12, response removed, $K = 16$, four phases (script 12b): −42.165 nats per sample,
    against −41.639 left in and −45.642 with 9 ms bins. Within 1 of −41.639: passed. TP rank 2's gain is +0.1390 (hold +0.261),
    against +0.1379 (+0.244) left in and +0.2177 (+0.597) with 9 ms bins (`cache/12b_run.log`, `_9ms.log`).
-3. The figure of the old and the new wave (script 32): the method gate stopped the script on 2026-12-21, after a background
-   job's notice reached the session following Aditya's approval. It waits for a new approval.
+3. The figure of the old and the new wave (script 32): the method gate stopped the script on 2026-12-21, because the question
+   Aditya approved had been asked without the gate's labelled block (L-2026-12-21-b). It waits for his approval.
 
 Not one of the checks: at $K = 24$ and 32 the removal still differs from leaving the response in. GDAR's log-likelihood is
 −41.007 and −40.830 against −39.459 and −38.652, and TP rank 2's gain in hold is +0.572 and +0.856 against +0.215 and +0.224

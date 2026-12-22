@@ -2,6 +2,31 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-21-b · Fig. 5 kept as drawn; the gate refused check 3's script because no block preceded the approval, not because of a task notice
+commit: 0b769e0+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:**
+- Aditya, 2026-12-21, in the paper-draft session (local_dd077ffe, which relayed it here): "Keep as drawn". The question there, as that session reports it: keep Fig. 5 as drawn, with the null's weights as panels d and e and not only in the text, and the null in rose. His words are in that session's transcript. Nothing changes in the figure or the paper; if the reruns redraw Fig. 5, its layout and colours stay.
+- Correction to L-2026-12-21-a, which says a background job's completion notice made the gate refuse `scripts/32_evoked_steps.py`. That was wrong. Replaying the hook's own `conversation` and `gate_state` on this session's transcript gives "no block" at the refusal: none of the 13 messages I wrote between Aditya's "Do a code and methods review" and his "Approve" held the labelled block. The 2026-12-19 question was asked again in a closing summary without it; the block itself is in L-2026-12-19-c's turn, before his "Do a code and methods review". The gate counts neither task notices nor messages from other sessions as his. The edits to scripts 12 and 25 went through because they add or remove none of the gate's terms; his "Approve" covered them all the same. The hook needs no fix.
+- MATH §3, "The 3 ms checks", item 3 now gives this cause.
+**Decisions:**
+- from L-2026-12-14-h, "the null's weights drawn as a second row of panels (d, e) rather than given in the text only" · Aditya · display · done: approved 2026-12-21, "Keep as drawn"
+- from L-2026-12-14-h, "the null in rose in Fig. 5a" · Aditya · display · done: approved 2026-12-21, "Keep as drawn". The same line's naming of the colours of b to e by the rule was not part of the question as reported, so it stays open.
+- from L-2026-12-15-f, the display-choices line, its part "the null's weights as Fig. 5d and e, the null in rose" · Aditya · display · done: approved 2026-12-21, "Keep as drawn". The line's other display choices were not in the question.
+- check 3 as script 32 · Aditya · block below · open
+**State:** as in L-2026-12-21-a. Aditya has not answered the check 3 block. Posted again in chat 2026-12-21 with its "Current method" line corrected, word for word:
+
+```
+Method decision: write scripts/32_evoked_steps.py, check 3 of the 3 ms kernels you approved; it also prints the verdicts of checks 1 and 2 from their logs
+Asked: "Approve" (2026-12-21), to the block that starts "fit the evoked-response kernels with one value per 3 ms sample in place of one per 9 ms (MATH §3), check it first, then rerun every result that uses them". Its check 3 is "a figure of the old and the new wave with GDAR's one-step error on each".
+Current method: no script makes check 3. The gate refused this one because your "Approve" answered a question I asked on 2026-12-19 without this labelled block, so the gate saw no block before your answer. Checks 1 and 2 ran and passed: rank 3 gain on the simulated network without a wave −0.0058 (fold SE 0.0002), limit below +0.005; GDAR's held-out log-likelihood with the response removed −42.165, limit within 1 of −41.639.
+Proposed: no new method. The script fits the §3 kernels to all 320 trials twice, with Δ = 9 ms and Δ = 3 ms, and takes each trial's wave m_n = (Zβ̂)_n as script 20 does. With the saved GDAR fit of script 13's default run (evoked left in, K = 16) it computes the one-step error e(k+1) = s(k+1) − Σ_{m=1}^{16} A_m s(k−m+1), for s = the recordings, each wave, and the trial average per reach direction. It also gives each wave's RMS change from one sample to the next, and the spectra by phase with MATH §11.3's estimator. Part 1 reads the logs of checks 1 and 2 and prints each verdict against your limits.
+In plain words: a picture of the old staircase wave next to the new one, how badly GDAR predicts each one step ahead, and their spectra. The two pass or fail lines then come from a script and not from me.
+Alternatives: skip check 3, since checks 1 and 2 passed; a smaller script with only the verdicts and the one-step error, without the spectra
+Why: check 3 is in the plan you approved, and it shows where in the trial the old wave hurt GDAR. It refits nothing but the §3 kernels.
+```
+
+**Resume:** as in L-2026-12-21-a.
+
 ### L-2026-12-21-a · Aditya approved the paper's nine methods; the evoked-response kernels now have one value per 3 ms sample, and checks 1 and 2 pass
 commit: a399677+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:** Aditya, 2026-12-21: "Approve". The question was whether he approves keeping the paper's other eight methods as they are and changing the evoked-response kernels from 9 ms to 3 ms, which for control meant approving the two-vertex form; two short checks first, the long reruns held until a bad-channel rule is settled.
