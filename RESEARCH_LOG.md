@@ -2,6 +2,25 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-22-a · Check 3 of the 3 ms kernels: the waves are the same size, but GDAR predicts the 9 ms wave far worse than the 3 ms one
+commit: 5452c35+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** Math approved by Aditya 2026-12-22: "Approve" (gate block "write scripts/32_evoked_steps.py, check 3 of the 3 ms kernels you approved; it also prints the verdicts of checks 1 and 2 from their logs", posted 2026-12-21, word for word in L-2026-12-21-b). Equations: MATH §3 (kernels), §4.3 (GDAR), §11.3 (spectra); the one-step error is in the script's docstring.
+- New `scripts/32_evoked_steps.py` (13 s). Log `out/32_evoked_steps.log`, figure `out/32_evoked_steps.png` and `.pdf`.
+- Part 1, from the logs: check 1 PASS (rank 3 gain −0.0058 with 3 ms kernels, limit below +0.005); check 2 PASS (GDAR's ell −42.165 removed, −41.639 left in, difference −0.526, limit within 1). The gap to "left in" grows with K: −0.201, −0.526, −1.548 and −2.178 at K = 5, 16, 24 and 32 with 3 ms kernels; −0.947, −4.003, −6.045 and −6.778 with 9 ms bins.
+- Part 2: 1,820 kernel values per channel with 9 ms bins (455 per reach direction: 222, 122, 111) and 5,460 with 3 ms (1,365: 666, 366, 333). This confirms the counts in MATH §3.
+- Part 3: the waves have the same size, RMS 4.093, 12.086, 5.288 and 6.257 µV in hold, plan, move and post (9 ms) and 4.188, 12.216, 5.428 and 6.463 (3 ms). RMS change per sample 1.562, 3.415, 1.938, 2.873 (9 ms) and 1.132, 2.527, 1.722, 2.258 (3 ms). Both waves and the trial average change most at +13 and +913 ms after target onset, the `noart` jumps of MATH §1.1.
+- Part 4, GDAR's one-step error (the fit with the response left in, K = 16; fitted noise SD 4.670 µV), RMS by phase: recordings 4.844, 5.015, 4.546, 4.855; 9 ms wave 4.230, 12.522, 7.893, 9.524; 3 ms wave 0.855, 2.548, 1.232, 1.813; trial average 0.607, 1.388, 0.904, 1.062 µV. In plan, move and post GDAR predicts the 9 ms wave alone worse than the recordings. The 3 ms wave's error is above the trial average's in every phase; not explained (the go and touch kernels, or noise in kernels with one value per sample, are possible causes; not tested).
+- Part 5, at the bin nearest 111.1 Hz (111.33 Hz), dB re 1 µV²/Hz: 9 ms wave −29.1, −16.1, −26.7, −25.5; 3 ms wave −33.4, −23.0, −24.1, −21.8; recordings −13.1, −12.2, −12.3, −11.7. The figure shows the 9 ms wave's extra power on either side of 111 Hz, which this one bin does not capture.
+- Changes from the draft the block described, none to the method: the draft's "median nearby" print in part 5 is left out (a statistic the block did not include, and its ±3 Hz gap was inside the ±10 Hz main lobe of the 200 ms Hann window); a print of when the largest changes happen (part 3); the one-step error summed lag by lag instead of through one stacked array (same sum, less memory); display fixes for `check_figure` (y ranges that end on ticks, a log y-axis in panel c, labels next to their lines, the figure's own layout).
+- Figure: `sls.check_figure(min_font_pt=6)` reports nothing. No critique was run (a check figure, not for a paper or talk).
+- MATH §3 ("The 3 ms checks", items 2 and 3) and RESULTS.md (the last section) now carry these results.
+**Decisions:**
+- check 3 as script 32 · Aditya · "Approve" 2026-12-22 · done
+- leave out the "median nearby" comparison of the draft · Claude · scope (not in the approved block) · done
+- panel c on a log scale; the example is trial 1 and the channel of median RMS of the 3 ms wave; RMS over trials and channels as the summary · Claude · display · open (Aditya's)
+**State:** all three checks are done, and checks 1 and 2 pass their limits. No result has been rerun with 3 ms kernels; every evoked-removed number and both nulls are still from 9 ms bins. Next is the bad-channel rule (review finding 1), questions first; asked in chat 2026-12-22 with these defaults: drop a whole trial rather than one channel (GDAR needs every channel at every sample); measure each channel's coupling to its graph neighbours, which does not look at any model's gain; fix the cut from that coupling across all sessions before any rerun, not the 0.90 picked after seeing the gains.
+**Resume:** (1) Aditya's answer on the three bad-channel questions. (2) Its method block and picture card (hub-math); then the code. (3) The block SE (review finding 2), its own method block. (4) The reruns of L-2026-12-19-c's Resume step 5 with the rule in place; the paper's §IV-F then says 3 ms; the explainer for the 3 ms change (`docs/explainers/`).
+
 ### L-2026-12-21-b · Fig. 5 kept as drawn; the gate refused check 3's script because no block preceded the approval, not because of a task notice
 commit: 0b769e0+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:**

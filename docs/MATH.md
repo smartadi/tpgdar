@@ -551,10 +551,17 @@ sample, were Claude's choice.
    +0.0205 (0.0003); with the response left in −0.0058 (0.0003) and −0.0029 (0.0001). Below +0.005: passed. Only the bin width
    differs between the runs, so the 9 ms steps made the gain of §8.7 (`cache/13_run_nullnowave.log`, `_9ms.log`).
 2. GDAR's held-out log-likelihood on 11-12, response removed, $K = 16$, four phases (script 12b): −42.165 nats per sample,
-   against −41.639 left in and −45.642 with 9 ms bins. Within 1 of −41.639: passed. TP rank 2's gain is +0.1390 (hold +0.261),
+   against −41.639 left in and −45.642 with 9 ms bins; difference −0.526 (script 32). Within 1: passed. TP rank 2's gain is +0.1390 (hold +0.261),
    against +0.1379 (+0.244) left in and +0.2177 (+0.597) with 9 ms bins (`cache/12b_run.log`, `_9ms.log`).
-3. The figure of the old and the new wave (script 32): the method gate stopped the script on 2026-12-21, because the question
-   Aditya approved had been asked without the gate's labelled block (L-2026-12-21-b). It waits for his approval.
+3. The old and the new wave (script 32, approved by Aditya 2026-12-22, "Approve", L-2026-12-22-a; `out/32_evoked_steps.log`
+   and `.png`). The waves have the same size: RMS 4.09, 12.09, 5.29 and 6.26 µV in hold, plan, move and post with 9 ms bins,
+   4.19, 12.22, 5.43 and 6.46 µV with 3 ms. GDAR's one-step error on the wave alone (the fit with the response left in,
+   $K = 16$) is 4.23, 12.52, 7.89 and 9.52 µV with 9 ms bins and 0.86, 2.55, 1.23 and 1.81 µV with 3 ms. On the recordings it is
+   4.84, 5.02, 4.55 and 4.86 µV. So in plan, move and post GDAR predicts the 9 ms wave alone worse than it predicts the
+   recordings. The 9 ms wave's spectrum has extra power on either side of 111 Hz (1/9 ms) rather than at it: at the bin nearest
+   111 Hz it is above the 3 ms wave in hold and plan and below it in move and post. GDAR's one-step error on the 3 ms wave is
+   above its error on the trial average of the recordings (0.61, 1.39, 0.90 and 1.06 µV) in every phase; not explained. Both
+   waves change most at +13 and +913 ms, as the trial average does: the `noart` jumps of §1.1.
 
 Not one of the checks: at $K = 24$ and 32 the removal still differs from leaving the response in. GDAR's log-likelihood is
 −41.007 and −40.830 against −39.459 and −38.652, and TP rank 2's gain in hold is +0.572 and +0.856 against +0.215 and +0.224

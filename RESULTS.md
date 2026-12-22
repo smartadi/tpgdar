@@ -1158,10 +1158,10 @@ SE over trials, differences paired):
 
 Full numbers and caveats: MATH §15.12, Results. Explainer: `docs/explainers/null-1112.md`.
 
-## Evoked kernels with one value per 3 ms sample: checks 1 and 2 (`13 --null-nowave`, `12b`), 2026-12-21
+## Evoked kernels with one value per 3 ms sample: the three checks (`13 --null-nowave`, `12b`, `32`), 2026-12-21 and 22
 
-Aditya approved one kernel value per 3 ms sample in place of 9 ms bins (MATH §3, L-2026-12-21-a). The block set two checks
-before any rerun. The 9 ms runs are kept as `cache/*_9ms.*` and `out/*_9ms.*`.
+Aditya approved one kernel value per 3 ms sample in place of 9 ms bins (MATH §3, L-2026-12-21-a). The block set three checks
+before any rerun; checks 1 and 2 have limits. The 9 ms runs are kept as `cache/*_9ms.*` and `out/*_9ms.*`.
 
 | | evoked left in | removed, 9 ms bins | removed, 3 ms |
 |---|---|---|---|
@@ -1172,15 +1172,27 @@ before any rerun. The 9 ms runs are kept as `cache/*_9ms.*` and `out/*_9ms.*`.
 
 - Check 1 passed (limit: below +0.005). On a network that never changes, the removal no longer gives TP-GDAR a gain. Only the
   bin width differs between the two removed runs, so the +0.02 of 2026-11-23 came from the 9 ms steps.
-- Check 2 passed (limit: within 1 of −41.639).
+- Check 2 passed (limit: within 1 of −41.639; the difference is −0.526, from script 32).
 - At $K = 16$ the removed variant's TP gain is close to the left-in one, overall and in each phase. The extra hold gain of the
   9 ms removal is gone.
 - At $K = 24$ and 32 the removal still differs from leaving the response in. GDAR's log-likelihood is −41.007 and −40.830
   against −39.459 and −38.652, and TP rank 2's hold gain is +0.572 and +0.856 against +0.215 and +0.224 (9 ms bins: +0.646 and
   +0.701). Not explained. The paper uses $K = 16$ only.
-- Check 3, the figure of the two waves, is not made: the method gate stopped its script (L-2026-12-21-a).
+- Check 3 (`32_evoked_steps.py`, 2026-12-22, L-2026-12-22-a): the two waves have the same size, but GDAR (fitted with the
+  response left in, $K = 16$) predicts them differently. Its one-step error on the wave alone, RMS in hold / plan / move / post:
+
+  | | hold | plan | move | post |
+  |---|---|---|---|---|
+  | wave, 9 ms bins (µV) | 4.23 | 12.52 | 7.89 | 9.52 |
+  | wave, 3 ms (µV) | 0.86 | 2.55 | 1.23 | 1.81 |
+  | trial average of the recordings (µV) | 0.61 | 1.39 | 0.90 | 1.06 |
+  | recordings (µV) | 4.84 | 5.02 | 4.55 | 4.86 |
+
+  In plan, move and post GDAR predicts the 9 ms wave alone worse than the recordings. The 9 ms wave's extra power lies on either
+  side of 111 Hz (1/9 ms). The 3 ms wave's error is above the trial average's in every phase; not explained. Both waves change
+  most at +13 and +913 ms, the `noart` jumps (MATH §1.1). Figure: `out/32_evoked_steps.png`.
 - Every other evoked-removed number in this file, and both nulls, still come from 9 ms bins. The reruns wait for a rule on bad
   channels (`docs/REVIEW_2026-12-19.md`, finding 1).
 
 Sources: `cache/13_run_nullnowave.log` and `cache/13_run_nullnowave_9ms.log` (rows 1); `cache/12b_run.log` and
-`cache/12b_run_9ms.log`, the order runs (rows 2 to 4).
+`cache/12b_run_9ms.log`, the order runs (rows 2 to 4); `out/32_evoked_steps.log`, parts 1 to 5 (check 3 and the verdicts).
