@@ -45,13 +45,14 @@ target onset, sampled at 1 kHz, from the `noart` signal (µV) in `yazdanlab/iosr
 | session | trials $M$ | channels $N$ | edges $E$ | target times dropped | targets used | targets per bin |
 |---|---|---|---|---|---|---|
 | 2021-11-12 | 320 | 22 | 50 | 44 of 667 (step mask) | 166,332 | 4,167 to 11,586 |
-| 2021-08-23 | 404 | 16 | 24 | 44 of 667 (step mask) | 203,429 | 3,512 to 16,122 |
-| 2021-11-11, light off | 303 | 22 | 48 | 92 of 667 (light artefact windows) | 143,884 | 246 to 12,452 |
+| 2021-08-23 | 403 | 16 | 24 | 44 of 667 (step mask) | 202,940 | 3,512 to 16,081 |
+| 2021-11-11, light off | 302 | 22 | 48 | 92 of 667 (light artefact windows) | 143,376 | 243 to 12,407 |
 | 2021-11-11, light on | 307 | 22 | 48 | 92 of 667 (light artefact windows) | 145,470 | 228 to 12,132 |
 
-Sources: `cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`, `cache/13_vertices_H_2021-11-12_overlap1_mask.pkl`. Targets
-are counted in their own bin (D6), summed over trials. These counts are from before the bad-trial rule of 2026-12-22 (§1.1), which
-leaves 311, 403, 302 and 307 trials. The other columns change when the fits are rerun.
+Sources: `cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`, `cache/13_vertices_H_2021-11-12_overlap1_mask.pkl`,
+`out/36_rerun_compare.log`. Targets are counted in their own bin (D6), summed over trials. 08-23 and 11-11 are counted after the
+bad-trial rule of 2026-12-22 (§1.1). The 11-12 row is from before it: the rule leaves 311 of the 320 trials, and the other columns
+change when 11-12 is refitted.
 
 **D2. Preprocessing** (§1.1). Channel 29 (B14) and trials with a movement time of 3000 ms or more are dropped. Since 2026-12-22 the
 trials found by the bad-trial rule of §1.1 are dropped too. Each segment is
@@ -325,10 +326,10 @@ and approved for synthetic checks only (2026-12-04, §15.9); A and B on the reco
 |---|---|---|---|
 | preprocessing and graph | D2 to D4 | 1.1 | preprocessing approved 2026-12-21; the graph threshold (D4) was not asked |
 | step mask | D8 | 1.1 | approved 2026-11-23; default 2026-12-01 |
-| bad-trial rule | D2 | 1.1 | approved 2026-12-22; the results are still from all trials |
+| bad-trial rule | D2 | 1.1 | approved 2026-12-22; 08-23 and 11-11 refitted with it, 11-12 not yet |
 | 16 warped bins | D6 | 2.3 | approved 2026-12-21 |
 | overlap | $\Delta = 1$ | 2.4 | approved 2026-11-23; default 2026-12-01 |
-| evoked kernels | D10 | 3 | approved 2026-12-21 with 3 ms bins; the evoked-removed results are still from 9 ms bins |
+| evoked kernels | D10 | 3 | approved 2026-12-21 with 3 ms bins; 08-23 and 11-11 refitted, 11-12 and both nulls still from 9 ms bins |
 | model class and GLS estimator | M1, O1 | 4 | approved 2026-12-21 (4.1 to 4.3) |
 | TP model and joint fit (free coordinates) | M2, O2 | 5, 6 | joint fit approved 2026-12-21; Φ-step numerics 2026-11-05 |
 | lags | $K = 16$ | 8.4 | approved 2026-12-21 (the top of the grid tried) |
@@ -437,9 +438,10 @@ before 2026-12-22, here and in `RESULTS.md`, are from all trials.
 Code: `scripts/12_tp_vs_gdar_ios.py: load, drop_bad_trials`, `scripts/14_tp_vertices_days.py: load, artefact_targets`,
 `scripts/13_tp_vertices_ios.py: step_mask`, `gdar_tp/bad_trials.py: bad_trials` (tests in `tests/test_bad_trials.py`).
 
-**Differs:** none from the code. On 11-11 the artefact drop leaves plan 1/4 (§2.3) with 246 unlit and 228 lit targets, against
-5,740 to 12,452 (unlit) and 6,227 to 12,132 (lit) in the other bins; with $\Delta = 1$ (§2.4) its weighted count, its own samples plus
-the shares it borrows from its neighbours, is 1,233 and 1,266. On 08-23 the step mask leaves plan 1/4 with 3,512 targets (`cache/14_run_overlap1_mask.log`).
+**Differs:** none from the code. On 11-11 the artefact drop leaves plan 1/4 (§2.3) with 243 unlit and 228 lit targets, against
+5,698 to 12,407 (unlit) and 6,227 to 12,132 (lit) in the other bins; with $\Delta = 1$ (§2.4) its weighted count, its own samples plus
+the shares it borrows from its neighbours, is 1,226 and 1,266. On 08-23 the step mask leaves plan 1/4 with 3,512 targets
+(`cache/14_run_overlap1_mask.log`, rerun 2026-12-22).
 
 **Status:** exclusions, decimation and centring approved by Aditya 2026-12-21, "Approve" (number 1 of
 `docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a). The graph threshold was not on that page. The step mask and the bad-trial rule
@@ -577,8 +579,10 @@ every result that uses them", in L-2026-12-19-c; L-2026-12-21-a). The design fol
 samples and then jumped. GDAR predicts one sample ahead and cannot predict a jump. On 11-12 GDAR's held-out log-likelihood was
 −41.639 nats per sample with the evoked response left in and −45.642 with it removed (`cache/12b_run_9ms.log`, $K = 16$), and the
 removal left a gain on data whose network is fixed (§8.7). With $\Delta = 3$ ms the wave has no steps inside a window; small jumps
-remain where a window begins or ends. The checks set before any rerun, and their results, are in "The 3 ms checks" below. Until
-the reruns are done, every evoked-removed number in RESULTS.md and the paper, and both nulls (§8.7, §15.12), come from 9 ms bins.
+remain where a window begins or ends. The checks set before any rerun, and their results, are in "The 3 ms checks" below. 08-23 and
+11-11 were refitted on 2026-12-22 (RESULTS.md, last section): most of the extra gain with the evoked response removed is gone. Until
+11-12 is refitted, every other evoked-removed number in RESULTS.md, both nulls (§8.7, §15.12) and every evoked-removed number in the
+paper come from 9 ms bins.
 Both nulls take their network, noise and waves from this removal. The 9 ms outputs are kept as `cache/*_9ms.*` and
 `out/*_9ms.*`.
 
@@ -707,6 +711,9 @@ For each $g$ separately: $(\Phi H_g \Phi^\top)\thinspace w_g = \Phi h_g$, an $r 
 Assembled block by block and solved by Cholesky with the §4.2 jitter (L-2026-11-05-d). Both steps are exact block minimisers
 (`tests/test_tpgdar_units.py`, `tests/test_sym_tp_units.py`), so $J$ never increases.
 
+**Differs** at the first sweep: on the recordings $J$ can rise there (11 of the 12 fits of 08-23 and 11-11 on 2026-12-22, by 0.034% to
+0.16%; `out/36_rerun_compare.log`). From the second sweep on it only falls, and every fit ends below its starting value. §14, item 15.
+
 ### 6.4 Gauge
 
 $W \mapsto W M$, $\Phi \mapsto M^{-1} \Phi$ leaves $\Theta(p)$ unchanged. After every sweep each weight column is rescaled to unit RMS:
@@ -725,9 +732,10 @@ strict stop moved the held-out gains by at most 0.0001 (L-2026-11-04-d); other d
 ### 6.6 Stopping
 
 Stop when $\lvert J_{k-1} - J_k\rvert \le 10^{-7} \lvert J_k\rvert$ or after $n_{\text{iter}}$ sweeps: 60 by default (script 12, leave-one-bin-out), 25 in the fold fits
-of scripts 12d, 13 and 18, 40 in script 13's full-data fit (also script 14's). With the default fit (§2.4) the full-data fits of
-scripts 13 and 14 stopped after 5 to 13 sweeps (`cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`), so the tolerance,
-not the cap, ended them.
+of scripts 12d, 13 and 18, 40 in script 13's full-data fit (also script 14's). With the default fit (§2.4) the full-data fits stopped
+after 5 to 9 sweeps on 11-12 (`cache/13_run_default.log`) and 5 to 24 on 08-23 and 11-11 (rerun of 2026-12-22,
+`out/36_rerun_compare.log`), so the tolerance, not the cap, ended them. The fold fits do not save their number of sweeps, so it is
+not known whether the cap of 25 ended any of them.
 
 ### 6.7 Bracket
 
@@ -1259,8 +1267,10 @@ Each needs Aditya's decision through the gate. The current method is listed firs
    open. The rule can pick quite different rotations in different folds (script 18's fold-to-full vertex match fell to 0.70 in
    one fold).*
    *2026-12-01, with the default fit ($`\Delta = 1`$ and the step mask, §2.4): the same two fits have no stable rotation (least unstable
-   vertex 1.027 at rank 2, 1.001 at rank 3; `cache/14_run_overlap1_mask.log`). Script 18's lowest fold-to-full vertex match is
+   vertex 1.027 at rank 2, 1.001 at rank 3; `cache/14_run_overlap1_mask_9ms.log`). Script 18's lowest fold-to-full vertex match is
    0.91 evoked left in and 0.98 removed, and every fold's vertices are stable (`cache/18_run_overlap1_mask.log`).*
+   *2026-12-22, 08-23 and 11-11 refitted with 3 ms kernels and the bad-trial rule: all 12 fits have a stable rotation, those two
+   included (`out/36_rerun_compare.log`). 11-12 had one in every fit before; it is not refitted yet.*
 4. **Gauge** (§6.4): unit-RMS columns or orthonormal columns. It matters only through §9.1.
 5. **$K = 16$ at the top of the CV grid** (§8.4); GDAR's held-out $\ell$ still rises at $K = 32$.
    *2026-12-21: approved as a choice, not an optimum (number 7 of the approvals page); the paper says so.*
@@ -1269,8 +1279,8 @@ Each needs Aditya's decision through the gate. The current method is listed firs
 7. **Starts** (§6.5): pooled only, or pooled and svd, on real data.
    *2026-12-21: pooled only on the recordings, approved with §6 (number 5).*
 8. **Masking** (§1.1): the `noart` steps at target onset; the near-empty plan 1/4 bin on 11-11.
-   *The step mask was approved on 2026-11-23 and became the default on 2026-12-01. Still open: plan 1/4 on 11-11 keeps 246 unlit and
-   228 lit targets (1,233 and 1,266 weighted with $`\Delta = 1`$).*
+   *The step mask was approved on 2026-11-23 and became the default on 2026-12-01. Still open: plan 1/4 on 11-11 keeps 243 unlit and
+   228 lit targets (1,226 and 1,266 weighted with $`\Delta = 1`$).*
 9. **Review M1, M3 to M5** (ridge chosen with a test fold; `fit_windowed` averages coefficients where its docstring says it
    concatenates; the soft sum-to-one in `_barycentric`; the hold operator inside h-step VAF).
 10. **Strict diffusion or edge-wise** (§4.4), open since stage 1. The IOS work uses Felix's symmetric class instead of either.
@@ -1291,6 +1301,12 @@ Each needs Aditya's decision through the gate. The current method is listed firs
     *2026-12-22: proposed, not approved: the same match compared across the channels of a run, with the same cut of 4 spreads. It
     drops channel 0 on 11-12 and none of the other 81 channels of the four runs (`scripts/35_bad_channels_card.py`; block in
     L-2026-12-22-d).*
+15. **The first sweep of the joint fit** (§6.3): $J$ can rise at the first sweep, which an exact $\Phi$-step would not allow. Likely
+    cause, from reading `fit_sym_tp`: the jitter is $10^{-10}$ times the mean diagonal of the whole system (§4.2). At the first sweep
+    the starting $\varphi_2, \dots, \varphi_r$ have unit norm in the pooled metric, so their weights are far larger than those of
+    $\varphi_1$, and so are their blocks of the system. The jitter is then no longer small for $\varphi_1$. From the second sweep on
+    the weight columns have unit RMS (§6.4). The fix would be to rescale them before the $\Phi$-step as well. Its effect on the gains has not
+    been measured, and nothing has been changed (found 2026-12-22, L-2026-12-22-e).
 
 ## 15. Proposed: a fit without bins, with event kicks (B coded for synthetic checks)
 

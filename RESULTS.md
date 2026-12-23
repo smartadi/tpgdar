@@ -1032,8 +1032,8 @@ leaves on the null. (Overlap and mask decided 2026-12-01, next section.)
 ## Default fit: 1-bin overlap with the step mask (`13`, `14`, `18`), 2026-12-01
 
 Approved by Aditya 2026-12-01 (MATH §2.4 and §1.1): scripts 13, 14 and 18 now fit with Δ = 1 and the step mask unless run with
-`--overlap 0 --no-mask`. Source: `cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`, `cache/18_run_overlap1_mask.log`,
-compared with `cache/13_vertices_H_2021-11-12.pkl` and `cache/14_days.pkl` (the fit before).
+`--overlap 0 --no-mask`. Source: `cache/13_run_default.log`, `cache/14_run_overlap1_mask_9ms.log` (script 14 was rerun on 2026-12-22, see
+the last section), `cache/18_run_overlap1_mask.log`, compared with `cache/13_vertices_H_2021-11-12.pkl` and `cache/14_days.pkl` (the fit before).
 
 **H 2021-11-12.** The default results are the overlap 1, masked runs of the section above. Script 13 run with no flags gives the
 same log apart from run times, the same gains and identical vertex weights. Script 18 with the default, evoked left in / removed:
@@ -1191,8 +1191,8 @@ before any rerun; checks 1 and 2 have limits. The 9 ms runs are kept as `cache/*
   In plan, move and post GDAR predicts the 9 ms wave alone worse than the recordings. The 9 ms wave's extra power lies on either
   side of 111 Hz (1/9 ms). The 3 ms wave's error is above the trial average's in every phase; not explained. Both waves change
   most at +13 and +913 ms, the `noart` jumps (MATH §1.1). Figure: `out/32_evoked_steps.png`.
-- Every other evoked-removed number in this file, and both nulls, still come from 9 ms bins. The reruns come with the bad-trial rule
-  of the next section.
+- 08-23 and 11-11 were refitted with 3 ms kernels on 2026-12-22 (the last section). Every other evoked-removed number in this file,
+  and both nulls, still come from 9 ms bins.
 
 Sources: `cache/13_run_nullnowave.log` and `cache/13_run_nullnowave_9ms.log` (rows 1); `cache/12b_run.log` and
 `cache/12b_run_9ms.log`, the order runs (rows 2 to 4); `out/32_evoked_steps.log`, parts 1 to 5 (check 3 and the verdicts).
@@ -1200,8 +1200,8 @@ Sources: `cache/13_run_nullnowave.log` and `cache/13_run_nullnowave_9ms.log` (ro
 ## Bad-trial rule: the trials it drops (`34`, the loaders of `12` and `14`), 2026-12-22
 
 A trial is dropped from every fit and score when one channel's match to its graph neighbours is more than 4 spreads below that
-channel's own median over the run (MATH §1.1, approved by Aditya 2026-12-22, L-2026-12-22-c). No fit has been rerun with it yet.
-Every other number in this file on these runs is from all trials.
+channel's own median over the run (MATH §1.1, approved by Aditya 2026-12-22, L-2026-12-22-c). 08-23 and 11-11 were refitted with it
+the same day (the next section). Every other number in this file on these runs is from all trials.
 
 | run | trials | dropped (trial numbers) | lowest match on channel | left |
 |---|---|---|---|---|
@@ -1217,3 +1217,35 @@ Every other number in this file on these runs is from all trials.
 - The loaders of scripts 12 and 14 return exactly the other 1,323 trials, with unchanged data and event times.
 
 Source: `out/34_bad_trials.log`.
+
+## Rerun with 3 ms evoked kernels and the bad-trial rule: 08-23 and 11-11 (`14`, `36`), 2026-12-22
+
+Script 14 was rerun with the two changes Aditya approved: 3 ms evoked kernels (MATH §3) and the bad-trial rule (MATH §1.1). 11-12 has
+not been refitted, so nothing here is compared with it. Held-out gain over GDAR, nats per sample (fold SE), old → new:
+
+| run (trials) | evoked | rank 2 | rank 3 | 16 separate |
+|---|---|---|---|---|
+| 08-23 (404 → 403) | left in | +0.2348 (0.0033) → +0.2346 (0.0028) | +0.2665 (0.0023) → +0.2663 (0.0025) | +0.2893 (0.0034) → +0.2883 (0.0026) |
+| | removed | +0.2788 (0.0030) → +0.2356 (0.0037) | +0.3316 (0.0038) → +0.2839 (0.0044) | +0.3909 (0.0042) → +0.3234 (0.0040) |
+| 11-11 unlit (303 → 302) | left in | +0.1927 (0.0064) → +0.1916 (0.0068) | +0.2339 (0.0064) → +0.2322 (0.0075) | +0.2328 (0.0065) → +0.2323 (0.0083) |
+| | removed | +0.2773 (0.0074) → +0.1935 (0.0067) | +0.3349 (0.0090) → +0.2468 (0.0079) | +0.4012 (0.0075) → +0.2803 (0.0117) |
+| 11-11 lit (307) | left in | +0.2418 (0.0099), same | +0.2867 (0.0103), same | +0.3174 (0.0117), same |
+| | removed | +0.4003 (0.0098) → +0.2604 (0.0116) | +0.4963 (0.0124) → +0.3219 (0.0125) | +0.6258 (0.0158) → +0.3688 (0.0150) |
+
+- With the evoked response left in, no gain changes by more than 0.0017. On 11-11 lit no trial is dropped, and every fold and bin is
+  identical, so nothing else in these fits has changed since 2026-12-01.
+- With it removed, the gains are lower by 0.0431 to 0.1399 at rank 2, 0.0477 to 0.1744 at rank 3 and 0.0675 to 0.2571 for the
+  separate fits. On 11-11 lit the kernels are the only change; on the other two runs one trial was also dropped. TP-GDAR still gains
+  over GDAR in every fit.
+- Removing the response raised the rank 3 gain by 0.0650 to 0.2096 before and raises it by 0.0146 to 0.0352 now (rank 2: 0.0440 to
+  0.1585 before, 0.0010 to 0.0186 now). So most of that extra gain came with the 9 ms kernels. This agrees with checks 1 and 3 above:
+  the wave they subtract moves in 9 ms steps, which one fixed network cannot predict.
+- 11-11 unlit, left in: rank 3 no longer scores above the 16 separate fits (+0.0011 above before, 0.0001 below now).
+- All 12 fits now have a rotation whose vertices are all stable. Before, the two lit fits with the response removed had none (least
+  unstable vertex 1.027 at rank 2 and 1.001 at rank 3).
+- At rank 2 with the response removed, the three vertices are now nearest a hold, a move and a post bin on all three runs, as with it
+  left in. Before, one vertex on each 11-11 run was nearest a plan bin.
+- Not done: the edge maps against 11-12 and the comparison figures (`14 --plot`), which wait for 11-12's refit.
+
+Source: `out/36_rerun_compare.log`, from the fits in `cache/14_days_overlap1_mask_9ms.pkl` (old) and `cache/14_days_overlap1_mask.pkl`
+(new); the runs' own logs are `cache/14_run_overlap1_mask_9ms.log` and `cache/14_run_overlap1_mask.log`.
