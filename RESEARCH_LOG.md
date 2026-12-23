@@ -2,6 +2,43 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-22-d · Channel 0 on 11-12 records about a third of its neighbours' signal in every trial; a bad-channel rule proposed, not approved; script 14's rerun started
+commit: 27231e4+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** Resume step 1 of L-2026-12-22-c, before the long reruns. New `scripts/35_bad_channels_card.py` (about 10 s; no fit, no loader changed). Log `out/35_bad_channels.log`, card `out/35_bad_channels_card.png` and `.pdf`.
+- Channel 0 on 11-12: match c to its 7 graph neighbours 0.45 to 0.72 over the 320 trials, median 0.59; the other 21 channels' medians 0.92 to 0.99. Size (slope of its trace on its neighbours' mean) 0.33, the others 0.91 to 1.21. RMS 13.9 µV, the others 26.7 to 35.7. Its changes match channel 2 best (correlation 0.57), while every other channel has a best match of 0.93 to 0.97, so it is not a mislabelled site among these channels.
+- The site is not quieter in itself: on 07-28 (89 trials) and 08-04 (49) channel 0 had median c 0.99 and 0.98 and size 1.02 and 1.03. The lab's per-date list of good channels (`channels` in the segment files) has channel 0 on 07-28, 08-04 and 11-12, and not on 08-18, 08-23, 09-22, 09-24, 09-29, 11-11 or 11-16. This fits a failing contact; not tested.
+- The bad-trial rule's usual match m_i, compared across the channels of a run (R, median and 1.4826 × MAD over channels), has channel 0 on 11-12 at −5.22. The next lowest of the 82 channels in the four runs is −2.54 (channel 31, 11-11 no light), so cuts of 3, 4 and 5 give the same answer. Clean normal data would give 0.126 channels below −4 in the four runs together (simulated, 20,000 sets, seed 0).
+- 11-12 without channel 0: 21 channels, 43 of 50 edges, 3 to 5 neighbours per channel, still one connected graph. The bad-trial rule then drops the same 9 trials, and its cut stays at 4 (26,604 channel-trials, 0.84 expected). The lowest R among the channels left is −3.04 (their spread is smaller without channel 0), so a second pass would drop nothing at 4.
+- Card: talk profile, 203 × 256 mm. `sls.check_figure(min_font_pt=6)` reports only space preferences, left because the card carries equations and text between its panels. No critique was run (a method card). Not committed until approved.
+**Decisions:**
+- propose one rule for all runs rather than leaving channel 0 out by hand · Claude · block below · open
+- order: the channel rule once, on all trials, then the bad-trial rule · Claude · block below · open
+- card examples: trial 99 (channel 0's trial of median c among those kept) and channel 19 (the channel of median match) · Claude · display · open (Aditya's)
+- run script 14 now · Claude · its math is approved (3 ms kernels 2026-12-21, bad-trial rule 2026-12-22) and its three runs are the same whether or not the channel rule is approved · done
+**State:** the bad-channel rule waits for Aditya's answer (posted in chat 2026-12-22 with the card). Nothing about it is in the pipeline. All 11-12 reruns wait for it: scripts 13, 18, 20, 13 `--null`, 25, 24 and 24 `--null`. Started right after this commit: `.venv\Scripts\python scripts/14_tp_vertices_days.py`, stdout to `cache/14_run_overlap1_mask.log`, fits to `cache/14_days_overlap1_mask.pkl` (08-23, 11-11 no light, 11-11 light; 3 ms kernels and the bad-trial rule). The old outputs are the `_9ms` copies. Until script 13 is rerun, `paper_figures.py` would mix new other-day fits with old 11-12 ones, so don't run it. The block, word for word:
+
+```
+Method decision: leave a channel out of a run when it follows its graph neighbours far less closely than the run's other channels do (a second new exclusion in MATH §1.1)
+Asked: you didn't ask for this one. The bad-trial rule you approved on 2026-12-22 compares each channel with its own median, so it cannot find a channel that is off in every trial, and channel 0 on 11-12 is one. The reruns you approved on 2026-12-21 would use that channel. Leaving it out later would mean refitting all of 11-12 a second time.
+Current method: every channel on the lab's list of good channels for the day is used, except channel 29 (MATH §1.1). On 11-12 that is 22 channels, channel 0 among them. Its match c to its neighbours is 0.45 to 0.72 over the 320 trials, median 0.59; the other 21 channels have medians of 0.92 to 0.99. Its trace is 0.33 times the size of its neighbours' mean; the others are 0.91 to 1.21.
+Proposed: c_ni is the match of the bad-trial rule for trial n and channel i, over the same changes.
+m_i = the median over all trials of the run of atanh c_ni
+R_i = (m_i − M) / S, with M = the median of m_j over the run's channels and S = 1.4826 × the median of |m_j − M| over them
+Leave channel i out of every fit and score of its run if R_i is below −4, the cut of the bad-trial rule. The channel rule runs once, first, on all trials. The graph keeps the edges among the channels that are left, and the bad-trial rule then runs on those. A channel with no neighbour is not tested. Channel 29 stays on the fixed list.
+In script 35 it leaves out 1 of the 82 channels in the four runs: channel 0 on 11-12, R = −5.22. The next lowest is −2.54 (channel 31, 11-11 without light). 11-12 then has 21 channels, 43 of 50 edges and 3 to 5 neighbours per channel, and the bad-trial rule drops the same 9 trials. The other three runs do not change. By chance, clean channels would cross the cut 0.13 times in the four runs together (simulated).
+The code is one function next to the bad-trial rule, called first in the loaders of scripts 12 and 14. Its tests on synthetic data: a channel at a third of its neighbours' size with its own noise is left out; clean channels are all kept; with no channel left out, the loaders return what they return now.
+In plain words: for each channel I take its usual match over the session and compare it with the other channels' usual match that day. A channel goes if it is more than 4 spreads below the others. Only channel 0 on 11-12 does. It follows the same waves as its neighbours, but at about a third of the size and with its own noise on top.
+Alternatives:
+- Keep channel 0, the current method.
+- Leave channel 0 out of 11-12 by hand. Same result, but no rule for any other session.
+- A rule on size in place of match, for example below half of the neighbours' mean. It would also leave out only channel 0 (the next smallest is 0.63, on 08-23), but a channel of the right size with the wrong signal would pass.
+- Scale every channel to the same size. That corrects the size but raises channel 0's own noise with it, and it changes the units of every fit.
+- A cut at 3 or 5 spreads. Same result on these runs.
+Why: GDAR gives each edge one weight for both directions. If one channel records a fraction g of the signal, the two directions need weights that differ 1/g² times, 9 times for g = 0.33. One weight cannot fit both, on any of channel 0's 7 edges. The site itself is not quieter: on 07-28 and 08-04 channel 0 was normal (median c 0.99 and 0.98, size 1.02 and 1.03). The lab's lists of good channels leave it out on 11-11 and 11-16, the sessions before and after, but keep it on 11-12. That fits a failing contact, which I have not tested. The measure and the cut are the ones you approved, and no model's gain was used. I don't know yet how much the 11-12 results change.
+```
+
+**Resume:** (1) Aditya's answer to the block. (2) On approval: the function in `gdar_tp/bad_trials.py` with its tests, called first in both loaders; MATH §1.1, D1, §13 and §14 item 14; the card committed as `docs/method-cards/<that entry's ID>.png`; a check that the loaders leave out channel 0 on 11-12 and nothing else. On "keep channel 0": MATH §14 item 14 closed with his words. (3) The 11-12 reruns, in the order and with the commands of L-2026-12-22-c's Resume (2), after the `_alltrials` copies; script 14 is done if its log ends with "done". (4) The block SE, after the reruns. (5) The explainer.
+
 ### L-2026-12-22-c · Bad-trial rule approved and in the loaders: every fit and score now leaves out the same 11 of 1,334 trials; no fit rerun yet
 commit: 7b49135+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:** Math approved by Aditya 2026-12-22: "Approve" (gate block "drop a trial from every fit and score when one channel follows its graph neighbours far less closely than that channel usually does (a new exclusion in MATH §1.1)", word for word in L-2026-12-22-b). Equations: MATH §1.1, "Bad-trial rule". Picture card as approved: `docs/method-cards/L-2026-12-22-c.png`.

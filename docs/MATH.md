@@ -1284,9 +1284,13 @@ Each needs Aditya's decision through the gate. The current method is listed firs
     made it (§3, "The 3 ms checks").*
 13. **Bins or no bins, and how events enter** (§15, proposed 2026-12-03): the clock without bins (A), or weights read from the
     data with brief event kicks as inputs (B).
-14. **Channel 0 on 11-12** (§1.1): used now. It matches its graph neighbours poorly in most trials (median $c$ 0.59 with 7
-    neighbours; the next lowest channel there has 0.92). The bad-trial rule compares each channel with its own median, so it cannot
-    find a channel like this. Dropping it would mean refitting every 11-12 result (found 2026-12-22, L-2026-12-22-b).
+14. **Channel 0 on 11-12** (§1.1): used now. Its match $c$ to its 7 graph neighbours is 0.45 to 0.72 over the 320 trials (median 0.59;
+    the other channels' medians are 0.92 to 0.99), and its trace has 0.33 times the size of its neighbours' mean (the others 0.91 to
+    1.21). The bad-trial rule compares each channel with its own median, so it cannot find a channel like this. Dropping it means
+    refitting every 11-12 result (found 2026-12-22, L-2026-12-22-b).
+    *2026-12-22: proposed, not approved: the same match compared across the channels of a run, with the same cut of 4 spreads. It
+    drops channel 0 on 11-12 and none of the other 81 channels of the four runs (`scripts/35_bad_channels_card.py`; block in
+    L-2026-12-22-d).*
 
 ## 15. Proposed: a fit without bins, with event kicks (B coded for synthetic checks)
 
