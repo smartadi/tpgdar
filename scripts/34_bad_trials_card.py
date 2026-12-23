@@ -1,15 +1,15 @@
-r"""Bad-trial rule proposed for review finding 1 (not approved yet): how closely each channel's changes follow its graph
-neighbours' in every trial of the four runs, which trials a cut would drop, and the method card.
+r"""The bad-trial rule of MATH §1.1 (review finding 1): how closely each channel's changes follow its graph neighbours' in every
+trial of the four runs, which trials the rule drops, a check that the loaders drop the same ones, and the method card.
 
 Aditya, 2026-12-22, "Use the defaults", to three questions: drop the whole trial rather than one channel in it; measure each
 channel's match to its graph neighbours, which uses no model's gain; fix the cut from that measure across all sessions before
-any rerun. This script computes the proposed measure and what it would drop. It changes no fit and no loader; the rule goes
-into the loaders only after Aditya approves its method block (L-2026-12-22-b).
+any rerun. Math approved by Aditya 2026-12-22: "Approve" (the block in L-2026-12-22-b, whose numbers this script made). The rule
+is `gdar_tp/bad_trials.py`, called in the loaders of scripts 12 and 14. Here it runs on all trials (drop_bad=False).
 
   c_{n,i}  sum_t dx_{n,i}(t) dbar_{n,i}(t) / sqrt(sum_t dx_{n,i}(t)^2 sum_t dbar_{n,i}(t)^2): dx the change of channel i from
            one sample to the next in trial n, dbar the mean change of its neighbours N_i in the GDAR graph, on the data as
            loaded (MATH §1.1). The sums leave out every change that touches a sample the step mask drops (MATH §1.1): the
-           noart step windows (script 13's STEPS, every run) and, in the two 11-11 runs, the light artefact windows (script
+           noart step windows (script 12's STEPS, every run) and, in the two 11-11 runs, the light artefact windows (script
            14's ART). Scripts 13, 14, 18 and 24 drop these samples; scripts 12, 12b, 12d and 19 keep the steps in. The
            review's measure (script 33, part 2) is the same over the whole segment; it is kept for comparison.
   r_{n,i}  (atanh c_{n,i} - m_i) / s_i, with m_i the median of atanh c over the run's trials and s_i = 1.4826 times the
@@ -19,13 +19,14 @@ into the loaders only after Aditya approves its method block (L-2026-12-22-b).
 
 Runs: H 2021-11-12 (script 12's loader); 2021-08-23 no stim, 2021-11-11 no light and 2021-11-11 light (script 14's).
 
-Run:  .venv\Scripts\python scripts/34_bad_trials_card.py      (about 20 s; recordings read only)
+Run:  .venv\Scripts\python scripts/34_bad_trials_card.py      (about 30 s; recordings read only)
 Outputs:
   out/34_bad_trials.log        per run: the changes used, the channels' usual match and spread, the channels with the lowest
                                usual match and their number of neighbours, the trials the rule drops and the channel with
                                the lowest r in each, the same at 3 and 5 spreads, and three other rules for comparison (the
                                review's c over the whole segment, a fixed 0.90 on c, the robust cut on c without atanh);
-                               channel 24's examples on 11-12; check_figure's report on the card
+                               channel 24's examples on 11-12; the trials the loaders of scripts 12 and 14 keep, against the
+                               trial numbers of the approved block; check_figure's report on the card
   out/34_bad_trials_card.png   the method card: (1) channel 24 and its neighbours' mean in the trial of median c and the
                                trial of lowest c on 11-12; (2) channel 24's atanh c across 11-12's trials with its median and
                                the cut; (3) min_i r_{n,i} for every trial of the four runs, with the cut. Also .pdf.
@@ -44,19 +45,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 s12 = importlib.import_module("12_tp_vs_gdar_ios")
-s13 = importlib.import_module("13_tp_vertices_ios")
 s14 = importlib.import_module("14_tp_vertices_days")
+from gdar_tp.bad_trials import CUT as CUT_SPREADS  # noqa: E402
+from gdar_tp.bad_trials import bad_trials, neighbour_match, robust_z, used_changes  # noqa: E402
 
 import steinmetzlab_style as sls  # noqa: E402
 
 OUTDIR = os.path.join(ROOT, "out")
 LOG = os.path.join(OUTDIR, "34_bad_trials.log")
 CARD = os.path.join(OUTDIR, "34_bad_trials_card")
-CUT_SPREADS = 4.0            # the proposed cut, in spreads s_i below the channel's median m_i
 OTHER_SPREADS = (3.0, 5.0)   # for comparison only
 FIXED_C = 0.90               # the review's cut on c itself, chosen after seeing the gains; for comparison only
-MAD_TO_SD = 1.4826           # makes the median absolute deviation equal the SD for normal data
 EXAMPLE_CH = 24              # the channel of review finding 1
+N_SIM, SEED = 2000, 0        # repeats of the four runs in the chance check
+# the trial numbers that the approved block says the rule drops (L-2026-12-22-b)
+APPROVED = {"11-12": (13, 17, 23, 28, 33, 34, 38, 40, 41), "08-23 no stim": (452,), "11-11 no light": (478,),
+            "11-11 light": ()}
 KEEP, DROP, NEIGH = sls.PALETTE["indigo"], sls.PALETTE["ochre"], "0.55"
 
 
@@ -67,60 +71,50 @@ def log(*a):
         fh.write(msg + "\n")
 
 
-def neighbour_match(X, A, keep=None):
-    """c (trials, channels): sum_t dx_i dbar_i / sqrt(sum_t dx_i^2 sum_t dbar_i^2), dx the change per sample, dbar the mean
-    change of the graph neighbours, summed over the changes where keep is True (all by default). NaN for a channel with no
-    neighbour."""
-    dX = np.diff(X, axis=1)
-    if keep is not None:
-        dX = dX[:, keep]
-    c = np.full((X.shape[0], X.shape[2]), np.nan)
-    for i in range(X.shape[2]):
-        if not A[i].any():
-            continue
-        a, nb = dX[:, :, i], dX[:, :, A[i]].mean(2)
-        c[:, i] = (a * nb).sum(1) / np.sqrt((a * a).sum(1) * (nb * nb).sum(1))
-    return c
-
-
-def robust_z(v):
-    """(v - m) / s per channel, m the median over trials and s = 1.4826 x the median absolute deviation. Also m and s."""
-    m = np.nanmedian(v, 0)
-    s = MAD_TO_SD * np.nanmedian(np.abs(v - m), 0)
-    return (v - m) / s, m, s
-
-
-def left_out(stimmed):
-    """The windows (ms after target) whose samples the step mask drops in scripts 13, 14, 18 and 24 (MATH §1.1): the noart
-    steps when the step mask is on, and the light artefact windows in the 11-11 runs (script 14 masks them in both)."""
-    return (tuple(s13.STEPS) if s13.MASK else ()) + (tuple(s14.ART) if stimmed is not None else ())
-
-
-def used_changes(t, windows):
-    """True for each change x(t+1) - x(t) whose two samples both lie outside the windows."""
-    art = np.zeros(len(t), bool)
-    for a, b in windows:
-        art |= (t >= a) & (t < b)
-    return ~(art[:-1] | art[1:])
-
-
 def load_runs():
-    runs = {"11-12": s12.load()}
+    """All trials of the four runs, with their numbers and the windows (ms after target) whose samples the rule leaves out: the
+    noart steps in every run and the light artefact in both 11-11 runs, as the loaders pass them."""
+    runs = {"11-12": s12.load(drop_bad=False)}
     with np.load(s12.SEGS, allow_pickle=True) as z:
         runs["11-12"]["num"] = z["trial_num"][z["move_ms"] < 3000]
-    runs["11-12"]["windows"] = left_out(None)
+    runs["11-12"]["windows"] = s12.STEPS
     for name, (date, stimmed) in s14.RUNS.items():
-        d = s14.load(date, stimmed)
+        d = s14.load(date, stimmed, drop_bad=False)
         with np.load(s12.SEGS.replace("2021-11-12", date), allow_pickle=True) as z:
             ok = z["move_ms"] < 3000
             if stimmed is not None:
                 ok &= z["stimmed"] == stimmed
             d["num"] = z["trial_num"][ok]
-        d["windows"] = left_out(stimmed)
+        d["windows"] = s12.STEPS + (s14.ART if stimmed is not None else ())
         runs[name] = d
     for name, d in runs.items():
         assert len(d["num"]) == len(d["X"]) and np.all(np.diff(d["num"]) > 0), f"{name}: trials are not in recording order"
     return runs
+
+
+def chance(runs):
+    """Channel-trials below the cut in the four runs when every atanh c is normal and no trial is bad, with m and s estimated from
+    the run's own trials as the rule does: mean over N_SIM simulated sets of the four runs, and its SE."""
+    rng = np.random.default_rng(SEED)
+    count = np.zeros(N_SIM)
+    for d in runs.values():
+        n, N = len(d["X"]), int(d["A"].any(1).sum())
+        for k in range(N_SIM):
+            count[k] += (robust_z(rng.standard_normal((n, N)))[0] < -CUT_SPREADS).sum()
+    return count.mean(), count.std(ddof=1) / np.sqrt(N_SIM)
+
+
+def check_loaders(runs):
+    """With the rule on, the loaders must return every trial except the approved block's, with the same data and event times."""
+    log("\nthe loaders of scripts 12 and 14 with the rule on, against the trial numbers of the approved block:")
+    for name, d in runs.items():
+        got = s12.load() if name == "11-12" else s14.load(*s14.RUNS[name])
+        stay = ~np.isin(d["num"], APPROVED[name])
+        assert int((~stay).sum()) == len(APPROVED[name]), f"{name}: a trial number of the block is not in the run"
+        same = all(np.array_equal(got[k], d[k][stay] if k in s12.PER_TRIAL else d[k]) for k in got)
+        log(f"  {name}: {len(got['X'])} of {len(stay)} trials kept, numbers {list(APPROVED[name])} left out; every array "
+            f"{'equals' if same else 'DIFFERS FROM'} the full run without them")
+        assert same, f"{name}: the loader does not drop exactly the approved trials"
 
 
 def main():
@@ -135,9 +129,9 @@ def main():
         keep = used_changes(d["t"], d["windows"])
         c = neighbour_match(d["X"], d["A"], keep)
         c_all = neighbour_match(d["X"], d["A"])
-        r, m, s = robust_z(np.arctanh(c))
+        drop, r = bad_trials(d["X"], d["A"], d["t"], d["windows"])
+        _, m, s = robust_z(np.arctanh(c))
         low = np.nanmin(r, 1)
-        drop = low < -CUT_SPREADS
         res[name] = dict(c=c, c_all=c_all, z=np.arctanh(c), r=r, m=m, s=s, low=low, arg=np.nanargmin(r, 1), drop=drop,
                          n_used=int(keep.sum()))
         n_pairs += int(np.isfinite(r).sum())
@@ -169,6 +163,9 @@ def main():
     log(f"\nall four runs: {n_pairs} channel-trials, {sum(len(v['low']) for v in res.values())} trials. The proposal drops "
         f"{sum(int(v['drop'].sum()) for v in res.values())} trials. Expected number of channel-trials below the cut if r were "
         "normal: " + "; ".join(f"{k:g} spreads {n_pairs * norm.cdf(-k):.3f}" for k in (3.0, 4.0, 5.0)))
+    sim, se = chance(runs)
+    log(f"the same count at {CUT_SPREADS:g} spreads with m and s estimated from each run's own trials, as the rule does: {sim:.2f} "
+        f"(SE {se:.2f}; normal atanh c, {N_SIM:,} simulated sets of the four runs, seed {SEED})")
     whole = [k for k in range(1, 10) if n_pairs * norm.cdf(-k) < 1]
     assert whole[0] == CUT_SPREADS, "the cut is not the smallest whole number with fewer than one expected crossing"
 
@@ -190,6 +187,7 @@ def main():
         raw = float((x * xb).sum() / np.sqrt((x * x).sum() * (xb * xb).sum()))
         log(f"  {label}: trial number {int(d['num'][n])}, c {q['c'][n, j]:.3f}, r {q['r'][n, j]:.2f}, dropped "
             f"{bool(q['drop'][n])}; the same correlation on the traces themselves, not their changes, {raw:.3f}")
+    check_loaders(runs)
     card(runs, res, j, nb, typ, bad, n_pairs, len(review), int(q["drop"][review].sum()), int(keep.sum()))
 
 

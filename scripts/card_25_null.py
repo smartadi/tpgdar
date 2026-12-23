@@ -122,10 +122,11 @@ def recordings_gain():
 
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    D = s12.load()
+    D = s12.load(drop_bad=False)                # the card was approved on all 320 trials, before the bad-trial rule
     X, t, go, touch = D["X"], D["t"], D["go"], D["touch"]
     nd = np.load(NULL20)
     xw, y = nd["X_wave"], nd["X_nowave"]
+    assert xw.shape == X.shape, "script 20's null data are from other trials than the card's"
     m = xw - y                                  # the centred wave of every trial (script 20: both sets centred)
     c = int(np.argmax((m ** 2).mean((0, 1))))
     e = (m[:, :, c] ** 2).sum(1)

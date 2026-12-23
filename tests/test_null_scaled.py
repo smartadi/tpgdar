@@ -89,8 +89,9 @@ def test_build_limiting_cases():
 
 
 def test_event_columns_match_design_width():
-    cols = s25.event_columns(8, 8 * (222 + 122 + 111))
-    assert [c.stop - c.start for c in cols] == [8 * 222, 8 * 122, 8 * 111]
+    """One kernel value per 3 ms sample since 2026-12-21 (MATH §3): 666, 366 and 333 per reach direction."""
+    cols = s25.event_columns(8, 8 * (666 + 366 + 333))
+    assert [c.stop - c.start for c in cols] == [8 * 666, 8 * 366, 8 * 333]
     with pytest.raises(AssertionError):
         s25.event_columns(8, 100)
 

@@ -77,7 +77,7 @@ def main():
     with open(s21.OUT, "rb") as fh:
         res = pickle.load(fh)
     d2 = dict(np.load(s21.DATA.format(check=2)))
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # script 21's sets have the event times of all 320 trials
     fo = s12.folds(D["ang"])
     keep = d2["keep"]
     J = keep.shape[1]

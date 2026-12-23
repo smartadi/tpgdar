@@ -69,7 +69,7 @@ def main():
     os.makedirs(OUTDIR, exist_ok=True)
     if os.path.exists(LOG):
         os.remove(LOG)
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # sized before the bad-trial rule, on all 320 trials, as the assert below expects
     t = D["t"]
     n, T = len(D["go"]), len(t)
     lab = s13.warped_labels(D)

@@ -1191,8 +1191,29 @@ before any rerun; checks 1 and 2 have limits. The 9 ms runs are kept as `cache/*
   In plan, move and post GDAR predicts the 9 ms wave alone worse than the recordings. The 9 ms wave's extra power lies on either
   side of 111 Hz (1/9 ms). The 3 ms wave's error is above the trial average's in every phase; not explained. Both waves change
   most at +13 and +913 ms, the `noart` jumps (MATH §1.1). Figure: `out/32_evoked_steps.png`.
-- Every other evoked-removed number in this file, and both nulls, still come from 9 ms bins. The reruns wait for a rule on bad
-  channels (`docs/REVIEW_2026-12-19.md`, finding 1).
+- Every other evoked-removed number in this file, and both nulls, still come from 9 ms bins. The reruns come with the bad-trial rule
+  of the next section.
 
 Sources: `cache/13_run_nullnowave.log` and `cache/13_run_nullnowave_9ms.log` (rows 1); `cache/12b_run.log` and
 `cache/12b_run_9ms.log`, the order runs (rows 2 to 4); `out/32_evoked_steps.log`, parts 1 to 5 (check 3 and the verdicts).
+
+## Bad-trial rule: the trials it drops (`34`, the loaders of `12` and `14`), 2026-12-22
+
+A trial is dropped from every fit and score when one channel's match to its graph neighbours is more than 4 spreads below that
+channel's own median over the run (MATH §1.1, approved by Aditya 2026-12-22, L-2026-12-22-c). No fit has been rerun with it yet.
+Every other number in this file on these runs is from all trials.
+
+| run | trials | dropped (trial numbers) | lowest match on channel | left |
+|---|---|---|---|---|
+| 11-12 | 320 | 9 (13, 17, 23, 28, 33, 34, 38, 40, 41) | 24 in 8 trials, 21 in 1 | 311 |
+| 08-23 | 404 | 1 (452) | 2 | 403 |
+| 11-11, unlit | 303 | 1 (478) | 25 | 302 |
+| 11-11, lit | 307 | 0 | | 307 |
+
+- All 9 trials on 11-12 are among the 13 that the review found on channel 24 (`docs/REVIEW_2026-12-19.md`, finding 1). The rule
+  keeps the other four, 26, 35, 37 and 39.
+- Clean normal data would give 1.46 channel-trials below the cut in the four runs (SE 0.03, simulated), so one or two of the 11
+  dropped trials may be clean.
+- The loaders of scripts 12 and 14 return exactly the other 1,323 trials, with unchanged data and event times.
+
+Source: `out/34_bad_trials.log`.

@@ -90,6 +90,7 @@ gdar_tp/
   tpgdar.py      stacked TP-GDAR: sufficient stats, two-stage and joint (ALS) fits
   control.py     LMI polytopic state feedback (cvxpy), companion form, checks
   metrics.py     prediction error, flow correlation, rank/energy
+  bad_trials.py  drops a trial when a channel stops following its graph neighbours (MATH §1.1)
   io.py          placeholder (real-data loading lives in scripts/09-11)
   viz.py         plotting helpers
   sim/

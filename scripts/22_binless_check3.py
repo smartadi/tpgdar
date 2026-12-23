@@ -603,7 +603,7 @@ def main():
         if os.path.exists(LOG):
             os.remove(LOG)
         res = dict(meta=dict(windows=WINDOWS, mus=MUS, quick=QUICK, n_iter=N_ITER, tol=TOL), sets={}, fits=[], choice={})
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # script 21's sets, on the event times of all 320 trials (MATH §15.10)
     if QUICK:
         D = {k: (v[:60] if k in ("X", "go", "touch", "ang") else v) for k, v in D.items()}
     for name in SETS:

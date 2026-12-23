@@ -126,13 +126,13 @@ def part1(runs):
 
 def part2():
     log("\n=== part 2: coupling of each channel to its graph neighbours, median over trials (lowest trial)")
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # the review looked at all trials, before the bad-trial rule it led to
     with np.load(s12.SEGS, allow_pickle=True) as z:
         num = z["trial_num"][z["move_ms"] < 3000]
     assert np.all(np.diff(num) > 0), "trials are not in recording order"
     sessions = {"11-12": D}
     for name, (date, stimmed) in s14.RUNS.items():
-        sessions[name] = s14.load(date, stimmed)
+        sessions[name] = s14.load(date, stimmed, drop_bad=False)
     cp = {}
     for name, d in sessions.items():
         cp[name] = coupling(d["X"], d["A"])

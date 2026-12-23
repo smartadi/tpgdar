@@ -50,9 +50,11 @@ target onset, sampled at 1 kHz, from the `noart` signal (µV) in `yazdanlab/iosr
 | 2021-11-11, light on | 307 | 22 | 48 | 92 of 667 (light artefact windows) | 145,470 | 228 to 12,132 |
 
 Sources: `cache/13_run_default.log`, `cache/14_run_overlap1_mask.log`, `cache/13_vertices_H_2021-11-12_overlap1_mask.pkl`. Targets
-are counted in their own bin (D6), summed over trials.
+are counted in their own bin (D6), summed over trials. These counts are from before the bad-trial rule of 2026-12-22 (§1.1), which
+leaves 311, 403, 302 and 307 trials. The other columns change when the fits are rerun.
 
-**D2. Preprocessing** (§1.1). Channel 29 (B14) and trials with a movement time of 3000 ms or more are dropped. Each segment is
+**D2. Preprocessing** (§1.1). Channel 29 (B14) and trials with a movement time of 3000 ms or more are dropped. Since 2026-12-22 the
+trials found by the bad-trial rule of §1.1 are dropped too. Each segment is
 decimated by 3 (`scipy.signal.decimate`, zero phase), so $f_s = 1000/3$ Hz and sample $k = 0, \dots, T-1$ sits at
 $t_k = -500 + 3k$ ms, with $T = 667$. Each trial's channel means over the whole segment are then subtracted:
 
@@ -323,6 +325,7 @@ and approved for synthetic checks only (2026-12-04, §15.9); A and B on the reco
 |---|---|---|---|
 | preprocessing and graph | D2 to D4 | 1.1 | preprocessing approved 2026-12-21; the graph threshold (D4) was not asked |
 | step mask | D8 | 1.1 | approved 2026-11-23; default 2026-12-01 |
+| bad-trial rule | D2 | 1.1 | approved 2026-12-22; the results are still from all trials |
 | 16 warped bins | D6 | 2.3 | approved 2026-12-21 |
 | overlap | $\Delta = 1$ | 2.4 | approved 2026-11-23; default 2026-12-01 |
 | evoked kernels | D10 | 3 | approved 2026-12-21 with 3 ms bins; the evoked-removed results are still from 9 ms bins |
@@ -377,7 +380,8 @@ and script 13's are not comparable.
   target onset at 1 kHz (2000 samples). Read only.
 - **Days:** H 2021-11-12 and H 2021-08-23 (no stimulation); H 2021-11-11 (stimulation day, lit and unlit trials fitted
   separately). Trial and channel counts are in `RESULTS.md`.
-- **Exclusions:** channel 29 (B14) dropped (`BAD`); trials with movement time ≥ 3000 ms dropped.
+- **Exclusions:** channel 29 (B14) dropped (`BAD`); trials with movement time ≥ 3000 ms dropped; since 2026-12-22, trials found by
+  the bad-trial rule at the end of this section dropped.
 - **Decimation:** by 3 with `scipy.signal.decimate(..., zero_phase=True)` (default IIR filter), giving 333.33 Hz.
 - **Centring:** each trial's channel means over the whole 2 s segment are subtracted. No other scaling (data stay in µV).
 - **Event times:** go = `plan_ms`, touch = go + `move_ms`, both re target onset. Reach direction = `angle` mod 360.
@@ -395,16 +399,51 @@ and script 13's are not comparable.
   options already added to scripts 13 and 18"); made the default by Aditya 2026-12-01 (§2.4). Scripts 12, 12b, 12d and 19 keep
   the steps in.
 
-Code: `scripts/12_tp_vs_gdar_ios.py: load`, `scripts/14_tp_vertices_days.py: load, artefact_targets`,
-`scripts/13_tp_vertices_ios.py: step_mask`.
+**Bad-trial rule (every fit and score, since 2026-12-22).** A trial is dropped when one channel follows its graph neighbours far less
+closely than that channel usually does. With $`\Delta x_{n,i}(t) = x_{n,i}(t+1) - x_{n,i}(t)`$ the change of channel $i$ from one
+sample to the next in trial $n$ (µV, after the centring), $`\mathcal{N}_i`$ its neighbours in the graph above, and $U$ the changes used:
+
+```math
+\begin{aligned}
+\overline{\Delta x}_{n,i}(t) &= \frac{1}{|\mathcal{N}_i|} \sum_{j \in \mathcal{N}_i} \Delta x_{n,j}(t) \cr
+c_{n,i} &= \frac{\sum_{t \in U} \Delta x_{n,i}(t)\ \overline{\Delta x}_{n,i}(t)}{\sqrt{\sum_{t \in U} \Delta x_{n,i}(t)^2\ \sum_{t \in U} \overline{\Delta x}_{n,i}(t)^2}} \cr
+r_{n,i} &= \frac{\mathrm{atanh}(c_{n,i}) - m_i}{s_i}, \qquad m_i = \mathrm{median}_n\ \mathrm{atanh}(c_{n,i}), \qquad s_i = 1.4826\ \mathrm{median}_n\ |\mathrm{atanh}(c_{n,i}) - m_i|
+\end{aligned}
+```
+
+Trial $n$ is dropped from every fit and score of its run if $`\min_i r_{n,i} \lt -4`$.
+
+- **Changes used.** $U$ leaves out every change that touches a sample in the step windows (every run) or in the light artefact
+  windows (both 11-11 runs). It holds 652 of 666 changes on 11-12 and 08-23, and 604 on 11-11, with or without `--no-mask`.
+- **Medians** are over all trials of the run, before any is dropped. A channel with no neighbour is not tested (there is none in the
+  four runs). The loader stops with an error if a tested channel's match is undefined in a trial, for example on a flat channel.
+- **The cut** is the smallest whole number $k$ with $`N\thinspace\Phi(-k) \lt 1`$, where $N$ = 26,924 channel-trials in the four runs and $\Phi$
+  is the standard normal CDF: 0.85 at 4, 36.3 at 3. It stays at 4 for these runs.
+- **Chance.** The 0.85 takes $r$ as normal with $m_i$ and $s_i$ known. With both estimated from the run's own trials, as the rule does,
+  a simulation of clean normal data gives 1.46 channel-trials below −4 in the four runs (SE 0.03). One or two of the dropped trials
+  may therefore be clean.
+- **Dropped:** 11 of 1,334 trials. On 11-12, 9 of 320 (numbers 13, 17, 23, 28, 33, 34, 38, 40 and 41; lowest $r$ on channel 24 in 8
+  and on channel 21 in 1); on 08-23, 1 of 404 (452, channel 2); on 11-11, 1 of 303 unlit (478, channel 25) and 0 of 307 lit.
+- **Folds** are drawn on the trials that remain, so other trials can change fold too.
+- **Limit.** Each channel is compared with its own median, so the rule cannot find a channel that is off in every trial (§14, item 14).
+- **Kept on all trials** (`drop_bad=False`): the synthetic sets of scripts 21 and 22, and the checks, cards and slides already
+  reported (scripts 23, 32, 33, 34 and the finished card and deck figures).
+
+Approved by Aditya 2026-12-22, "Approve" (gate block "drop a trial from every fit and score when one channel follows its graph
+neighbours far less closely than that channel usually does (a new exclusion in MATH §1.1)", L-2026-12-22-b; coded in
+L-2026-12-22-c). Numbers: `out/34_bad_trials.log`. Picture card: `docs/method-cards/L-2026-12-22-c.png`. Results on these runs from
+before 2026-12-22, here and in `RESULTS.md`, are from all trials.
+
+Code: `scripts/12_tp_vs_gdar_ios.py: load, drop_bad_trials`, `scripts/14_tp_vertices_days.py: load, artefact_targets`,
+`scripts/13_tp_vertices_ios.py: step_mask`, `gdar_tp/bad_trials.py: bad_trials` (tests in `tests/test_bad_trials.py`).
 
 **Differs:** none from the code. On 11-11 the artefact drop leaves plan 1/4 (§2.3) with 246 unlit and 228 lit targets, against
 5,740 to 12,452 (unlit) and 6,227 to 12,132 (lit) in the other bins; with $\Delta = 1$ (§2.4) its weighted count, its own samples plus
 the shares it borrows from its neighbours, is 1,233 and 1,266. On 08-23 the step mask leaves plan 1/4 with 3,512 targets (`cache/14_run_overlap1_mask.log`).
 
 **Status:** exclusions, decimation and centring approved by Aditya 2026-12-21, "Approve" (number 1 of
-`docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a). The graph threshold was not on that page. The step mask has its own approval
-(above).
+`docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a). The graph threshold was not on that page. The step mask and the bad-trial rule
+have their own approvals (above).
 
 ### 1.2 OS-Pulse rules (scripts 10 and 11)
 
@@ -1139,12 +1178,13 @@ of `docs/APPROVALS_PAPER_2026-12-19.md`, L-2026-12-21-a); the use in §16 had it
 Approvals came through the method gate: a decision block in chat, then Aditya's next message. Dates are local (Pacific); the
 transcripts stamp UTC. Each row below gives the words. The research-log entries of the approvals from 2026-11-21 on carry the
 `Math approved by Aditya` line (L-2026-11-21-c, L-2026-11-22-a, L-2026-11-22-b, L-2026-11-23-b, L-2026-11-23-c, L-2026-12-01-a,
-L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b, L-2026-12-21-a); the earlier ones don't.
+L-2026-12-04-b, L-2026-12-10-a, L-2026-12-11-b, L-2026-12-21-a, L-2026-12-22-a, L-2026-12-22-c); the earlier ones don't.
 
 | § | What | Status | Date | Aditya's words | Gate block (its first line) | Log |
 |---|---|---|---|---|---|---|
 | 1.1 | IOS Reach preprocessing: exclusions, decimation, centring (not the graph threshold) | approved | 2026-12-21 | "Approve" | the nine methods of `docs/APPROVALS_PAPER_2026-12-19.md`, number 1 ("Approve" accepts every row) | L-2026-11-02-a, L-2026-12-21-a |
 | 1.1 | step mask (`--mask`, scripts 13 and 18) | approved | 2026-11-23 | "Approve" | "add scripts/20_null_evoked.py, which builds the null data you approved as (b); keep the step mask (a) and the --null options already added to scripts 13 and 18" | L-2026-11-23-c |
+| 1.1 | bad-trial rule: a trial is dropped when a channel's match to its graph neighbours is more than 4 spreads below that channel's median | approved | 2026-12-22 | "Approve" | "drop a trial from every fit and score when one channel follows its graph neighbours far less closely than that channel usually does (a new exclusion in MATH §1.1)" | L-2026-12-22-b (block), L-2026-12-22-c (code) |
 | 1.1, 2.4 | default fit: $\Delta = 1$ overlapping bins with the step mask, scripts 13, 14 and 18 (`--overlap 0 --no-mask` for the old fit) | approved | 2026-12-01 | "ok lets finalize the method, dont do the ppt anymore" | "make 1-bin overlapping bins plus the step mask the default fit in scripts 13, 18 and 14" | L-2026-12-01-a |
 | 8.7 | null test: fixed GDAR plus each trial's real evoked wave | approved | 2026-11-23 | "Approve" | same block | L-2026-11-23-c |
 | 1.2 | OS-Pulse rules | not yet approved | | | | L-2026-10-26-b |
@@ -1244,6 +1284,9 @@ Each needs Aditya's decision through the gate. The current method is listed firs
     made it (§3, "The 3 ms checks").*
 13. **Bins or no bins, and how events enter** (§15, proposed 2026-12-03): the clock without bins (A), or weights read from the
     data with brief event kicks as inputs (B).
+14. **Channel 0 on 11-12** (§1.1): used now. It matches its graph neighbours poorly in most trials (median $c$ 0.59 with 7
+    neighbours; the next lowest channel there has 0.92). The bad-trial rule compares each channel with its own median, so it cannot
+    find a channel like this. Dropping it would mean refitting every 11-12 result (found 2026-12-22, L-2026-12-22-b).
 
 ## 15. Proposed: a fit without bins, with event kicks (B coded for synthetic checks)
 

@@ -63,7 +63,7 @@ MASK = "--no-mask" not in sys.argv     # MATH §1.1 step mask; on by default sin
 NULL = "nowave" if "--null-nowave" in sys.argv else ("wave" if "--null" in sys.argv else None)
 SUFFIX = ((f"_overlap{OVERLAP:g}" if OVERLAP else "") + ("_mask" if MASK else "")
           + {None: "", "wave": "_null", "nowave": "_nullnowave"}[NULL])
-STEPS = ((-3.0, 15.0), (897.0, 915.0))    # ms after target: the noart steps (script 12c)
+STEPS = s12.STEPS                      # ms after target: the noart steps (script 12c)
 NULL_DATA = os.path.join(ROOT, "cache", "20_null_H_2021-11-12.npz")
 CACHE = os.path.join(ROOT, "cache", f"13_vertices_H_2021-11-12{SUFFIX}.pkl")
 log = s12.log
@@ -354,7 +354,9 @@ def main():
     D = s12.load()
     if NULL:
         z = np.load(NULL_DATA)
-        D["X"] = z["X_wave" if NULL == "wave" else "X_nowave"]
+        x_null = z["X_wave" if NULL == "wave" else "X_nowave"]
+        assert x_null.shape == D["X"].shape, "the null data do not match the recordings' trials: run scripts/20_null_evoked.py first"
+        D["X"] = x_null
         log(f"NULL TEST: simulated data from {os.path.basename(NULL_DATA)} ({'fixed GDAR plus the real evoked wave' if NULL == 'wave' else 'fixed GDAR only'})")
     lab = warped_labels(D)
     log("samples per bin:", [int((lab == g).sum()) for g in range(lab.max() + 1)])

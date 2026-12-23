@@ -40,6 +40,7 @@ import pickle
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import parent_process
 
 import numpy as np
 from scipy.signal import decimate
@@ -47,6 +48,7 @@ from scipy.stats import wilcoxon
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from gdar_tp.bad_trials import bad_trials  # noqa: E402
 from gdar_tp.sym_tp import fit_gls_pooled, fit_sym_tp, gls_quads, symmetric_basis, theta_of  # noqa: E402
 from gdar_tp.tpgdar import (fit_joint, fit_per_condition, fit_pooled,  # noqa: E402
                             resid_cov_sum, row_columns)
@@ -66,6 +68,8 @@ FIG = os.path.join(ROOT, "figures")
 DEC = 3
 FS = 1000.0 / DEC
 BAD = [29]                  # B14 on Hydrogen, as in iosreach/scripts/lti_phase.py
+STEPS = ((-3.0, 15.0), (897.0, 915.0))    # ms after target: the noart steps (script 12c, MATH §1.1)
+PER_TRIAL = ("X", "go", "touch", "ang")   # the loaded arrays with one entry per trial
 EVOKED_BIN_MS = 3           # one evoked kernel value per 3 ms sample (MATH §3); 9 ms before 2026-12-21, approved by Aditya 2026-12-21
 GRAPH_TH = 1.5
 NFOLD = 5
@@ -95,7 +99,21 @@ def fold_map(fn, jobs):
 
 
 # ------------------------------------------------------------------------------- data
-def load():
+def drop_bad_trials(D, num, windows):
+    """D without the trials that the bad-trial rule drops (MATH §1.1, approved by Aditya 2026-12-22).
+
+    D holds every trial of one run, ``num`` their numbers in the session (for the log), and ``windows`` the times (ms after
+    target) whose samples the rule leaves out: the noart steps, and the light artefact on the stimulation day.
+    """
+    bad, _ = bad_trials(D["X"], D["A"], D["t"], windows)
+    if parent_process() is None:             # this script's fold jobs load the data again; log it once
+        log(f"bad-trial rule (MATH §1.1): {int(bad.sum())} of {len(bad)} trials dropped, trial numbers {num[bad].tolist()}")
+    return {k: v[~bad] if k in PER_TRIAL else v for k, v in D.items()}
+
+
+def load(drop_bad=True):
+    """H 2021-11-12 as every fit and score uses it.  ``drop_bad=False`` keeps the trials that the bad-trial rule drops, for the
+    checks and synthetic sets that were made on all 320 trials."""
     z = np.load(SEGS, allow_pickle=True)
     ch = z["channels"]
     assert int(z["stimmed"].sum()) == 0
@@ -114,7 +132,8 @@ def load():
     go = z["plan_ms"][ok].astype(float)
     touch = go + z["move_ms"][ok]
     ang = z["angle"][ok].astype(int) % 360
-    return dict(X=X, t=t, pos=pos, A=A, go=go, touch=touch, ang=ang, ch=ch[keep])
+    D = dict(X=X, t=t, pos=pos, A=A, go=go, touch=touch, ang=ang, ch=ch[keep])
+    return drop_bad_trials(D, z["trial_num"][ok], STEPS) if drop_bad else D
 
 
 def labels(D):

@@ -44,7 +44,9 @@ K = s13.K
 log = s12.log
 
 
-def load(date, stimmed):
+def load(date, stimmed, drop_bad=True):
+    """One run of RUNS as script 12's loader gives 11-12.  The bad-trial rule (MATH §1.1) compares each trial with its own run's
+    trials and leaves out the noart steps and, on the stim day, the light artefact; ``drop_bad=False`` keeps every trial."""
     z = np.load(s12.SEGS.replace("2021-11-12", date), allow_pickle=True)
     ch = z["channels"]
     keep = ~np.isin(ch, s12.BAD)
@@ -62,8 +64,10 @@ def load(date, stimmed):
     pos = np.array([p[int(c)] for c in ch[keep]], float)
     d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
     go = z["plan_ms"][ok].astype(float)
-    return dict(X=X, t=t, pos=pos, A=(d <= s12.GRAPH_TH + 1e-9) & (d > 0), go=go, touch=go + z["move_ms"][ok],
-                ang=z["angle"][ok].astype(int) % 360, ch=ch[keep])
+    D = dict(X=X, t=t, pos=pos, A=(d <= s12.GRAPH_TH + 1e-9) & (d > 0), go=go, touch=go + z["move_ms"][ok],
+             ang=z["angle"][ok].astype(int) % 360, ch=ch[keep])
+    windows = s12.STEPS + (ART if stimmed is not None else ())
+    return s12.drop_bad_trials(D, z["trial_num"][ok], windows) if drop_bad else D
 
 
 def artefact_targets(t):

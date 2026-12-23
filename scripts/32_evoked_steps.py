@@ -186,7 +186,7 @@ def main():
         os.remove(LOG)
     ok1, ok2 = part1()
 
-    D = s12.load()
+    D = s12.load(drop_bad=False)                        # reported on all 320 trials, before the bad-trial rule
     X, t = D["X"], D["t"]
     n, T, N = X.shape
     n_dir = len(np.unique(D["ang"]))

@@ -124,6 +124,7 @@ def wave(D):
     Xr = s12.remove_evoked(X, Z, np.ones(len(X), bool))
     m = X - Xr
     xn = np.load(s13.NULL_DATA)["X_wave"]
+    assert xn.shape == X.shape, "script 20's null data are from other trials than the deck's"
     sel = (t >= -400) & (t <= 1400)
     tt = t[sel]
     mx, mm = X.mean(0)[sel], m.mean(0)[sel]
@@ -384,7 +385,7 @@ def single_trials():
 def main():
     real.style()
     os.makedirs(real.OUT, exist_ok=True)
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # the finished deck shows all 320 trials, before the bad-trial rule
     wave(D)
     steps(D)
     weight_shapes()

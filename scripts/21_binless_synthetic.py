@@ -502,7 +502,7 @@ def main():
             plot(res)
         return
     t0 = time.time()
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # the sets have the event times of all 320 trials (MATH §15.9)
     if QUICK:
         D = {k: (v[:60] if k in ("X", "go", "touch", "ang") else v) for k, v in D.items()}
     with open(s13.CACHE, "rb") as fh:

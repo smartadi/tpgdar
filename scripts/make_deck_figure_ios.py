@@ -112,7 +112,7 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    D = s12.load()
+    D = s12.load(drop_bad=False)         # the finished slides show all 320 trials, before the bad-trial rule
     go, touch, ang, ch, X = D["go"], D["touch"], D["ang"], D["ch"], D["X"]
     n, _, N = X.shape
     move = touch - go
