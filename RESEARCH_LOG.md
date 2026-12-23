@@ -2,6 +2,18 @@
 
 Newest on top. Format and rules: research-hub `agents/logging.md`. One entry per logical unit of work, committed together with that work. Issues and the hub worklog cite entries by ID.
 
+### L-2026-12-22-f · Three plots for Aditya that explain TP-GDAR and its newest results
+commit: 04589f3+this · branch: master · issues: none · pc: Pinnacle
+**Did/Found:** Aditya: "Just gimme a few plots explaining this model and results". New `scripts/37_summary_plots.py` (5 s) reads script 14's saved fits, old and new, and fits nothing. Gains, weights and edge maps come from the helpers of `paper_figures.py`, so they mean the same as in the paper's Figs. 1, 3 and 4. Plots in `out/37_summary/` (phone size, sent to him), every number in `numbers.log` there. `check_figure` reports only spacing preferences. No critique was run (plots for him, not for a paper or talk).
+- `a_model`: 11-11 unlit, response left in, rank 2. GDAR's one network next to TP-GDAR's three vertex networks on one colour scale, and their weights over the 16 bins.
+- `b_every_run`: rank 2 weights on 08-23, 11-11 unlit and 11-11 lit, response left in and removed. In all six fits the hold network has its largest weight in the first hold bin, the move network in the second or third move bin (0.679 to 0.917), and the post network in the third or fourth post bin (0.285 to 0.528), where the hold network's weight has increased again. The jackknife bands are wide on 11-11 unlit with the response removed.
+- `c_gain`: the gains of RESULTS.md's last section: response left in at ranks 2 and 3 and for the separate fits; response removed at rank 3, old fits against new.
+- He first asked to see "the video again". The only video files in this repo and the paper's are `figures/17_consensus.gif` and `.mp4` (2026-11-04, the control demo on 9 nodes), and I found none sent in this session. He moved on to the plots before I asked which one he meant.
+**Decisions:**
+- the example run of `a_model` (of the refitted runs without laser, the one with the most electrodes) and rank 2 for maps and weights · Claude · display · open (Aditya's)
+**State:** nothing else changed. The bad-channel block of L-2026-12-22-d still waits for Aditya. The method gate only finds the block in messages sent after his previous message, so post it again with the question; a bare "approve" now would be refused.
+**Resume:** as in L-2026-12-22-e.
+
 ### L-2026-12-22-e · Script 14 rerun on 08-23 and 11-11: with 3 ms kernels most of the extra gain with the evoked response removed is gone; the bad-channel rule still waits for Aditya
 commit: 006f00b+this · branch: master · issues: none · pc: Pinnacle
 **Did/Found:** The rerun started in L-2026-12-22-d finished (exit 0; `cache/14_run_overlap1_mask.log`, `cache/14_days_overlap1_mask.pkl`). K = 16, 1-bin overlap, step mask, 3 ms kernels, bad-trial rule: 403, 302 and 307 trials. New `scripts/36_rerun_compare.py` (2 s) reads the old and new saved fits, fits nothing, and writes `out/36_rerun_compare.log`. Its gains and fold SEs equal the ones script 14 printed. Table and details: RESULTS.md, last section.
